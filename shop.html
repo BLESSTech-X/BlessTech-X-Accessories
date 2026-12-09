@@ -1428,11 +1428,15 @@ function buildProductShareCaption(p, productUrl) {
     'Smart CHOICES. Better CONNECTED 💙\n\n' +
     productUrl;
 }
-function shareProduct(p) {
+async function shareProduct(p) {
   if (!p) return;
   const productUrl = window.location.origin + '/product.html?id=' + encodeURIComponent(p.slug);
-  const waText = encodeURIComponent(buildProductShareCaption(p, productUrl));
-  window.open('https://wa.me/?text=' + waText, '_blank', 'noopener');
+  const caption = buildProductShareCaption(p, productUrl);
+  const fallbackUrl = 'https://wa.me/?text=' + encodeURIComponent(caption);
+  if (window.PhoneYa2ShareMedia) {
+    try { await window.PhoneYa2ShareMedia.share({title:p.title||'PhoneYa2 product',text:caption,url:productUrl,image:p.image||'',fallbackUrl}); }
+    catch (_) { window.open(fallbackUrl, '_blank', 'noopener,noreferrer'); }
+  } else window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
 }
 function shareFacebookProduct(p) {
   if (!p) return;
@@ -2134,5 +2138,5 @@ s0.parentNode.insertBefore(s1,s0);
   <script src="/phoneya2-performance.js?v=20261021-scroll-boost1" defer></script>
 <script src="/navigation-boost.js?v=20261026-instant-nav1" defer></script>
   <script src="/seasonal-experience.js?v=20261108-auto-calendar3" defer></script>
-</body>
+<script src="/share-media.js?v=20261210-1" defer></script>\n</body>
 </html>
