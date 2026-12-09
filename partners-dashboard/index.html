@@ -654,8 +654,15 @@ async function sharePartnerWebsite(){
  if(!data?.partner?.published){toast('⚠️ Publish your website before sharing it with customers.');go('website');return;}
  const title=data.partner.business_name||'My business';
  const message='Visit our website: '+url;
+ const fallbackUrl='https://wa.me/?text='+encodeURIComponent(message);
  try{
-  if(navigator.share){await navigator.share({title,text:message});return;}
+  if(window.PhoneYa2ShareMedia){
+   const result=await window.PhoneYa2ShareMedia.share({title,text:message,url,image:data.partner.logo_url||data.partner.logo||'',fallbackUrl});
+   if(result.shared)toast(result.attached?'Website and logo ready to share!':'Website link ready to share!');
+   else if(!result.cancelled)toast('⚠️ Could not share the website. Please try again.');
+   return;
+  }
+  if(navigator.share){await navigator.share({title,text:message,url});return;}
   if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);toast('Website invitation copied. Share it with your customers!');return;}
   const field=document.createElement('textarea');field.value=message;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();if(copied)toast('Website invitation copied. Share it with your customers!');else toast(message);
  }catch(error){if(error?.name!=='AbortError')toast('⚠️ Could not share the link. Please try again.');}
@@ -874,7 +881,7 @@ async function boot(){
  catch(error){$('workspace-load-error').classList.remove('hidden');$('workspace-load-error').textContent='Your session is active, but the workspace could not finish loading. Please retry.';console.error('Partner workspace rendering failed',error);}
 }$('posts').addEventListener('click',event=>{const edit=event.target.closest('[data-edit-post]');if(edit){event.preventDefault();event.stopPropagation();editPost(data.posts.find(x=>String(x.id)===String(edit.dataset.editPost)));return}const del=event.target.closest('[data-delete-post]');if(del){event.preventDefault();event.stopPropagation();remove('post.delete',del.dataset.deletePost)}});window.addEventListener('pagehide',()=>{try{sessionStorage.setItem('phoneya2-partner-section',active);sessionStorage.setItem('phoneya2-partner-scroll',String(window.scrollY||0))}catch{}});window.addEventListener('popstate',()=>{const section=validSection(location.hash.slice(1));go(section,{fromHistory:true,scroll:false})});$('signin-menu-toggle').onclick=()=> $('signin-menu').classList.toggle('open');document.addEventListener('click',e=>{if(!e.target.closest('.auth-menu-wrap'))$('signin-menu').classList.remove('open')});nav();updatePublishForm();boot();
 })();
-</script><script src="/partners-dashboard/onboarding.js?v=20261112-popup-tutorial1" defer></script></body></html><style>.publish-field-label{display:block;margin:0 0 6px;color:var(--muted,#718096);font-size:11px;font-weight:800;letter-spacing:.2px}</style>
+</script><script src="/partners-dashboard/onboarding.js?v=20261112-popup-tutorial1" defer></script><script src="/share-media.js?v=20261210-1" defer></script>\n</body></html><style>.publish-field-label{display:block;margin:0 0 6px;color:var(--muted,#718096);font-size:11px;font-weight:800;letter-spacing:.2px}</style>
 <style>
 /* Paid Partner Studio members get a compact, persistent app-style navigation bar */
 #mobile-nav.bottom-nav{display:none!important}
