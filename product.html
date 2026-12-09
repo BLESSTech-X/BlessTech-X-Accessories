@@ -1568,11 +1568,15 @@ function copyProductShareText() {
   } else fallback();
 }
 
-window.shareProductWhatsApp = function() {
+window.shareProductWhatsApp = async function() {
   if (!currentProd) return;
   const productUrl = window.location.origin + '/product.html?id=' + encodeURIComponent(currentProd.slug);
   const message = buildProductShareCaption(currentProd, productUrl);
-  window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener');
+  const fallbackUrl = 'https://wa.me/?text=' + encodeURIComponent(message);
+  if (window.PhoneYa2ShareMedia) {
+    try { await window.PhoneYa2ShareMedia.share({title:currentProd.title||'PhoneYa2 product',text:message,url:productUrl,image:currentProd.image||'',fallbackUrl}); }
+    catch (_) { window.open(fallbackUrl, '_blank', 'noopener,noreferrer'); }
+  } else window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
 };
 
 function buildShareOpts() {
@@ -1582,9 +1586,9 @@ function buildShareOpts() {
   const waText = encodeURIComponent(buildProductShareCaption(currentProd, productUrl));
   const txt = encodeURIComponent(buildProductShareCaption(currentProd, '').replace(/\n\n$/, ''));
   const opts = [
-    {lbl:'WhatsApp',  icon:'fa-brands fa-whatsapp',   bg:'#25d366', href:'https://wa.me/?text='+waText},
-    {lbl:'Facebook',  icon:'fa-brands fa-facebook-f',  bg:'#1877f2', href:'https://www.facebook.com/sharer/sharer.php?u='+encodedUrl},
-    {lbl:'X / Twitter',icon:'fa-brands fa-x-twitter', bg:'#000',    href:'https://twitter.com/intent/tweet?text='+txt+'&url='+encodedUrl},
+    {lbl:'WhatsApp · Image', icon:'fa-brands fa-whatsapp', bg:'#25d366', action:'image-share'},
+    {lbl:'More · Image', icon:'fa-solid fa-share-nodes', bg:'#173f73', action:'image-share'},
+    {lbl:'Facebook', icon:'fa-brands fa-facebook-f', bg:'#1877f2', href:'https://www.facebook.com/sharer/sharer.php?u='+encodedUrl},
     {lbl:'Copy Caption & Link', icon:'fa-solid fa-link', bg:'var(--c5)',action:'copy', copyUrl: productUrl}
   ];
   const container = document.getElementById('share-opts');
@@ -1595,6 +1599,8 @@ function buildShareOpts() {
     d.addEventListener('click', () => {
       if (o.action==='copy') {
         copyProductShareText();
+      } else if (o.action==='image-share') {
+        shareProductWhatsApp();
       } else {
         window.open(o.href,'_blank','noopener');
       }
@@ -2513,5 +2519,5 @@ s0.parentNode.insertBefore(s1,s0);
 
 .py2-product-attributes{margin:16px 0;padding:16px;border:1px solid #e4e8f0;border-radius:14px;background:#f8fafc}.py2-product-attributes h2{font-size:15px;margin:0 0 10px;color:#172033}.py2-product-attributes dl{display:grid;gap:8px;margin:0}.py2-product-attributes dl>div{display:grid;grid-template-columns:minmax(110px,.7fr) 1.3fr;gap:12px;padding-bottom:8px;border-bottom:1px solid #e6eaf0}.py2-product-attributes dl>div:last-child{border-bottom:0;padding-bottom:0}.py2-product-attributes dt{font-size:12px;font-weight:700;color:#667085}.py2-product-attributes dd{margin:0;font-size:13px;color:#172033;font-weight:600}@media(max-width:520px){.py2-product-attributes dl>div{grid-template-columns:1fr;gap:2px}}
 </style>
-</body>
+<script src="/share-media.js?v=20261210-1" defer></script>\n</body>
 </html>
