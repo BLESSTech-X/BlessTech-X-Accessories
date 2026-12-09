@@ -31,4 +31,19 @@
   return {shared:false,attached:false};
  }
  window.PhoneYa2ShareMedia={share};
+ document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-share-post]');
+  if(!button)return;
+  event.preventDefault();
+  if(button.dataset.shareBusy==='1')return;
+  button.dataset.shareBusy='1';
+  const title=button.dataset.shareTitle||'PhoneYa2 business update';
+  const url=new URL(button.dataset.shareUrl||location.href,location.origin).href;
+  const body=String(button.dataset.shareText||'').trim();
+  const caption=(body?body+'\\n\\n':'')+'Discover this update on PhoneYa2: '+url+'\\n\\nSmart CHOICES. Better CONNECTED 💙';
+  const fallbackUrl='https://wa.me/?text='+encodeURIComponent(caption);
+  share({title,text:caption,url,image:button.dataset.shareImage||'',fallbackUrl})
+   .catch(error=>{console.warn('PhoneYa2 post share failed:',error);window.open(fallbackUrl,'_blank','noopener,noreferrer')})
+   .finally(()=>{button.dataset.shareBusy='0'});
+ });
 })();
