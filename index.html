@@ -3386,7 +3386,9 @@ async function init() {
     setText('py2-stat-from', Number.isFinite(lowestPrice) ? 'ZMW ' + lowestPrice.toLocaleString() : '—');
   }
   renderLiveCatalogueStats(products);
-  loadPublicPhoneYa2Analytics();
+  // Traffic figures sit below the main shopping content; fetch them only when the browser is idle.
+  if ('requestIdleCallback' in window) requestIdleCallback(loadPublicPhoneYa2Analytics, { timeout: 2500 });
+  else window.setTimeout(loadPublicPhoneYa2Analytics, 1800);
 
   async function loadPublicPhoneYa2Analytics() {
     const ids = { visits: 'py2-traffic-visits', users: 'py2-traffic-users', views: 'py2-traffic-views', events: 'py2-traffic-events' };
