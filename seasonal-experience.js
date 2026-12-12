@@ -34,7 +34,7 @@ function automaticSeason(today=localDay()){
 function inSchedule(){return !!(settings.scheduled&&settings.start&&settings.end&&localDay()>=settings.start.slice(0,10)&&localDay()<=settings.end.slice(0,10))}
 function pageCovered(){const p=location.pathname.toLowerCase();if(settings.coverage==='shopping')return p==='/'||/^\/(shop|product|cart|checkout|account)(\.html)?$/.test(p);if(settings.coverage==='content')return /blog|about|contact|policy|newsletter|advertis|agent/.test(p);return true}
 function active(){const campaignLive=settings.autoSchedule!==false?!!automaticSeason():!!settings.enabled&&(!settings.scheduled||inSchedule());return pageCovered()&&(campaignLive||params.has('py2-seasonal-preview'))}
-function safeImage(value){try{const u=new URL(value,location.origin);return (u.protocol==='https:'||u.origin===location.origin)?u.href:''}catch{return ''}}
+function safeImage(value){try{const u=new URL(value,location.origin);if(!(u.protocol==='https:'||u.origin===location.origin))return '';if(u.hostname==='images.unsplash.com'){u.searchParams.set('auto','format');u.searchParams.set('fit','crop');u.searchParams.set('fm','webp');u.searchParams.set('q','65');u.searchParams.set('w',u.pathname.includes('1669130183532')?'800':'1000')}return u.href}catch{return ''}}
 function safeDestination(value){try{const u=new URL(value||'/shop.html',location.origin);return u.origin===location.origin||u.protocol==='https:'?u.href:'/shop.html'}catch{return '/shop.html'}}
 function themeKey(){return String(settings.theme||'default').toLowerCase().replace(/[^a-z0-9-]/g,'-')}
 function themeLabel(){const labels={christmas:'Christmas',valentines:'Valentine’s Day',easter:'Easter',halloween:'Halloween','black-friday':'Black Friday','new-year':'New Year','mothers-day':'Mother’s Day','fathers-day':'Father’s Day','back-to-school':'Back to School',summer:'Summer',independence:'Zambian Independence'};return labels[themeKey()]||'Seasonal'}
@@ -121,7 +121,7 @@ function apply(){
  decorateHeadings();decorateBrand();applyHeroTreatment();createCampaignBanner();makeSnow();showPopup();
 }
 async function loadPublishedSettings(){
- const response=await fetch(CONFIG+'?v='+encodeURIComponent(document.documentElement.dataset.seasonalVersion||'live')+'&t='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+ const response=await fetch(CONFIG+'?v='+encodeURIComponent(document.documentElement.dataset.seasonalVersion||'live'),{cache:'default',credentials:'same-origin'});
  if(!response.ok)throw new Error('Decap seasonal settings file unavailable: '+response.status);
  const data=await response.json();
  if(!data||typeof data!=='object'||Array.isArray(data))throw new Error('Seasonal settings file is not a valid JSON object');
@@ -137,7 +137,7 @@ async function load(){
   // Decap-managed season preset files are the single source for creative content and images.
   const selectedTheme=themeKey();
   try{
-   const presetResponse=await fetch('/content/settings/seasonal-presets/'+encodeURIComponent(selectedTheme)+'.json?v='+Date.now(),{cache:'no-store',credentials:'same-origin'});
+   const presetResponse=await fetch('/content/settings/seasonal-presets/'+encodeURIComponent(selectedTheme)+'.json',{cache:'default',credentials:'same-origin'});
    if(presetResponse.ok){
     const preset=await presetResponse.json();
     if(preset&&typeof preset==='object'&&!Array.isArray(preset))settings={...settings,...preset};
