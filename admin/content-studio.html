@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#071629">
+<title>PhoneYa2 · Command Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/phoneya2-command-studio.css?v=20261212-1">
+</head>
+<body>
+<div class="studio-layout">
+<aside class="studio-side">
+ <div class="studio-brand"><div class="studio-logo">P<span>2</span></div><div><b>PhoneYa2</b><small>COMMAND STUDIO</small></div></div>
+ <div class="side-label">WEBSITE CONTENT</div>
+ <nav class="studio-nav" aria-label="Content Studio navigation">
+  <button data-view="overview" class="active"><i>⌂</i> Overview</button>
+  <button data-view="products"><i>▣</i> Products</button>
+  <button data-view="categories"><i>▦</i> Product categories</button>
+  <button data-view="blog"><i>▤</i> Blog & updates</button>
+  <button data-view="comments"><i>✉</i> Blog comments</button>
+  <div class="side-label">WEBSITE SETTINGS</div>
+  <button data-view="homepage"><i>⌂</i> Homepage</button>
+  <button data-view="site-settings"><i>⚙</i> Site settings</button>
+  <button data-view="campaigns"><i>✦</i> Seasonal campaigns</button>
+  <button data-view="media"><i>▧</i> Media library</button>
+ </nav>
+ <div class="side-bottom"><div class="studio-user"><span class="studio-avatar">P</span><div><b>PhoneYa2 Admin</b><small>Authenticated session</small></div></div><a href="/admin/command-center.html">← Back to Command Centre</a></div>
+</aside>
+<div class="studio-maincol">
+ <header class="studio-topbar"><div class="studio-crumb"><span>PhoneYa2</span><b>/</b><strong id="studioCrumb">Content overview</strong></div><div class="studio-top-actions"><span id="studioSaveState" class="save-state"><i></i> All changes saved</span><a class="btn" href="/admin/command-center.html">Command Centre ↗</a><button class="btn primary" id="studioPublishTop" type="button">Publish changes ↑</button></div></header>
+ <main class="studio-main">
+  <section class="studio-view active" id="studio-view-overview">
+   <div class="pagehead"><div><div class="eyebrow">PHONEYA2 WEBSITE MANAGEMENT</div><h1>Content Studio</h1><p>Manage the storefront experience, product catalogue and website content from one workspace.</p></div><span class="connection-pill"><i></i> GITHUB · MAIN</span></div>
+   <div class="studio-stats" id="studioStats"><div class="stat"><label>Products</label><strong>—</strong><small>Website catalogue</small></div><div class="stat"><label>Categories</label><strong>—</strong><small>Product groups</small></div><div class="stat"><label>Blog posts</label><strong>—</strong><small>Published content</small></div><div class="stat"><label>Media assets</label><strong>—</strong><small>Website images</small></div></div>
+   <section class="studio-panel overview-panel"><div class="panel-head"><div><h2>Website workspace</h2><p>Choose a section to manage its content.</p></div><span class="panel-kicker">CONTENT MANAGEMENT</span></div><div class="workspace-grid" id="studioWorkspace"></div></section>
+   <section class="studio-panel"><div class="panel-head"><div><h2>Publishing status</h2><p>Changes are committed to the main branch. Cloudflare Pages builds the live site from GitHub.</p></div></div><div id="studioPublishNotice" class="publish-status"><span class="status-icon">✓</span><div><b>Connected to PhoneYa2 website repository</b><small>Publishing uses the existing secure server-side GitHub connection.</small></div></div></section>
+  </section>
+  <section class="studio-view" id="studio-view-products"><div class="pagehead"><div><div class="eyebrow">CATALOGUE MANAGEMENT</div><h1>Products</h1><p>Product information, pricing, images, visibility and presentation.</p></div><button class="btn primary" data-new="products">＋ Add product</button></div><div id="studioEditor-products" class="editor-root"><div class="loading">Loading products…</div></div></section>
+  <section class="studio-view" id="studio-view-categories"><div class="pagehead"><div><div class="eyebrow">CATALOGUE STRUCTURE</div><h1>Product categories</h1><p>Organise the categories customers use to browse the PhoneYa2 shop.</p></div><button class="btn primary" data-new="categories">＋ Add category</button></div><div id="studioEditor-categories" class="editor-root"><div class="loading">Loading categories…</div></div></section>
+  <section class="studio-view" id="studio-view-blog"><div class="pagehead"><div><div class="eyebrow">EDITORIAL CONTENT</div><h1>Blog & updates</h1><p>Publish product news, buying guides, tips and PhoneYa2 updates.</p></div><button class="btn primary" data-new="blog">＋ Create post</button></div><div id="studioEditor-blog" class="editor-root"><div class="loading">Loading blog posts…</div></div></section>
+  <section class="studio-view" id="studio-view-comments"><div class="pagehead"><div><div class="eyebrow">COMMUNITY CONTENT</div><h1>Blog comments</h1><p>Review and moderate comments submitted by readers.</p></div></div><div id="studioEditor-comments" class="editor-root"><div class="loading">Loading comments…</div></div></section>
+  <section class="studio-view" id="studio-view-homepage"><div class="pagehead"><div><div class="eyebrow">STOREFRONT EXPERIENCE</div><h1>Homepage</h1><p>Control homepage headings, messages and promotional presentation.</p></div></div><div id="studioEditor-homepage" class="editor-root"><div class="loading">Loading homepage settings…</div></div></section>
+  <section class="studio-view" id="studio-view-site-settings"><div class="pagehead"><div><div class="eyebrow">GLOBAL WEBSITE INFORMATION</div><h1>Site settings</h1><p>Manage shared wording, contact details and website-wide information.</p></div></div><div id="studioEditor-site-settings" class="editor-root"><div class="loading">Loading site settings…</div></div></section>
+  <section class="studio-view" id="studio-view-campaigns"><div class="pagehead"><div><div class="eyebrow">SEASONAL EXPERIENCE</div><h1>Seasonal campaigns</h1><p>Manage campaign controls and saved seasonal creative content.</p></div></div><div id="studioEditor-campaigns" class="editor-root"><div class="loading">Loading campaign settings…</div></div></section>
+  <section class="studio-view" id="studio-view-media"><div class="pagehead"><div><div class="eyebrow">ASSET MANAGEMENT</div><h1>Media library</h1><p>Upload, browse and reuse images across the PhoneYa2 website.</p></div><label class="media-upload-zone" for="studioMediaUpload"><span class="upload-symbol">↑</span><span><b>Upload images</b><small>JPG, PNG, WebP or AVIF · up to 5 MB each</small></span></label><input id="studioMediaUpload" type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden></div><div id="studioMediaStatus" class="editor-note">Your uploaded images are stored in the website repository and can be selected in content editors.</div><div id="studioMediaGrid" class="media-grid"><div class="loading">Loading media library…</div></div></section>
+ </main>
+</div>
+</div>
+<div id="studioToast" class="studio-toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+<script src="/admin/phoneya2-command-studio.js?v=20261212-1" defer></script>
+</body></html>
