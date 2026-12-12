@@ -29,6 +29,11 @@ jobs:
         run: node scripts/verify-inline-js.js
       - name: Validate required pages, product index and sitemap
         run: node scripts/verify-phoneya2-build.js
+      - name: Validate PhoneYa2 Content Studio JavaScript
+        run: |
+          node --check admin/phoneya2-command-studio.js
+          node --check functions/api/content-studio.js
+          node --check functions/api/content-studio-upload.js
       - name: Validate Campaign Studio JavaScript
         run: |
           node --check functions/api/campaigns.js
