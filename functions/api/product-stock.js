@@ -12,18 +12,23 @@ export async function onRequest({request,env}){
  if(!env.DB)return new Response(JSON.stringify({ok:true,stock:{}}),{headers});
  try{
   // Bring newly published/updated catalogue products into the stock ledger before reading it.
-  const catalogue=await getProducts({request,env});
-  const signature=catalogue.map(p=>[p.slug,p.title,p.price,p.stock].join(":")).join("|");
-  if(signature && (signature!==syncedCatalogSignature || Date.now()-syncedCatalogAt>300000)){
-   if(!syncInFlight){
-    syncInFlight=syncProductCodes(env.DB,catalogue).then(()=>{
-     syncedCatalogSignature=signature;
-     syncedCatalogAt=Date.now();
-    }).finally(()=>{syncInFlight=null;});
+  const url=new URL(request.url);
+  // Storefront pages already have the published catalogue. Fast reads only need current D1 stock
+  // and optional agent custody; catalogue reconciliation remains available to management flows.
+  if(url.searchParams.get("fast")!=="1"){
+   const catalogue=await getProducts({request,env});
+   const signature=catalogue.map(p=>[p.slug,p.title,p.price,p.stock].join(":")).join("|");
+   if(signature && (signature!==syncedCatalogSignature || Date.now()-syncedCatalogAt>300000)){
+    if(!syncInFlight){
+     syncInFlight=syncProductCodes(env.DB,catalogue).then(()=>{
+      syncedCatalogSignature=signature;
+      syncedCatalogAt=Date.now();
+     }).finally(()=>{syncInFlight=null;});
+    }
+    await syncInFlight;
    }
-   await syncInFlight;
   }
-  const url=new URL(request.url),ref=String(url.searchParams.get("ref")||"").trim().toUpperCase();
+  const ref=String(url.searchParams.get("ref")||"").trim().toUpperCase();
   let agentId="";
   if(/^[A-Z0-9_-]{3,40}$/.test(ref)){
    const agent=await env.DB.prepare("SELECT agent_id FROM agent_accounts WHERE referral_code=? AND status='active'").bind(ref).first();
