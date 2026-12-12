@@ -6,7 +6,7 @@ const links=[
  {label:'Advertising',icon:'📣',href:'/ads-admin/',match:['/ads-admin/']},
  {label:'Communications',icon:'✉',href:'/admin/communications.html',match:['communications.html']},
  {label:'Blog comments',icon:'▤',href:'/admin/comments.html',match:['comments.html']},
- {label:'Content studio',icon:'✎',href:'/admin/',match:['/admin/']}
+ {label:'PhoneYa2 Studio',icon:'✎',href:'/admin/content-studio.html',match:['content-studio.html']}
 ];
 const path=location.pathname;
 function visible(el){return !!el&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none'}
