@@ -191,7 +191,7 @@
     const icons={overview:'⌂',assistant:'✦',actions:'⚡',orders:'▤',network:'◎',inventory:'▣',money:'＄',analytics:'▥',growth:'↗',experiments:'⌁',health:'♥',resources:'⚙',notifications:'♧',communications:'✉',campaigns:'📣','seasonal-studio':'🎄',customers:'♙'};
     nav.querySelectorAll('.workspace-tab').forEach(tab=>{
       const id=tab.id.replace('tab-','');
-      const label=tab.querySelector('.cc-header-tab-label')?.textContent?.trim()||tab.getAttribute('aria-label')||tab.textContent.replace(/^\\S+\\s*/,'').trim()||tab.textContent.trim();
+      const label=tab.querySelector('.cc-header-tab-label')?.textContent?.trim()||tab.getAttribute('aria-label')||tab.textContent.trim()||tab.textContent.trim();
       if(!tab.classList.contains('cc-header-tab')||!tab.querySelector('.cc-header-tab-label')){
         tab.classList.add('cc-header-tab');tab.setAttribute('aria-label',label);tab.title=label;tab.replaceChildren();
         const icon=document.createElement('span');icon.className='cc-header-tab-icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[id]||'•';
