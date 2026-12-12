@@ -405,6 +405,7 @@ body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{displa
 <script src="/admin/command-center-campaigns.js?v=20261213-deeplink1"></script>
 <script src="/admin/command-center-communications.js?v=20261213-approval1"></script>
 <script src="/admin/command-center-orders.js?v=20261213-native1"></script>
+<script src="/admin/command-center-agents.js?v=20261213-native1"></script>
 <script>
 (function(){
 'use strict';
@@ -1062,8 +1063,8 @@ function setupWorkspace(){
   else if(url.pathname==='/admin/orders.html'){e.preventDefault();activateWorkspaceTab('orders',true);}
   else if(url.pathname==='/admin/campaigns.html'){e.preventDefault();activateWorkspaceTab('campaigns',true);const campaignId=url.searchParams.get('campaign');if(campaignId)setTimeout(()=>window.PY2NativeCampaigns?.focusCampaign(campaignId),180);}
  });
- targets.agents.innerHTML='<div class="panel"><div class="section-head"><div><h2>Agent Network Operations</h2><p>Applications, product codes, sale approvals, commission verification and agent earnings.</p></div></div><iframe title="PhoneYa2 Agent Dashboard and Sales Approval Workspace" src="/agents/admin-network.html" loading="lazy" style="display:block;width:100%;height:calc(100vh - 205px);min-height:1250px;border:0;border-radius:12px;background:#fff" allow="clipboard-read; clipboard-write"></iframe></div>';
- const mountAdminWorkspace=(target,url,title,minHeight)=>{const shell=document.createElement('div');shell.className='panel';shell.style.cssText='padding:0;overflow:hidden;background:#f5f7fb';const frame=document.createElement('iframe');frame.title=title;frame.src=url;frame.loading='lazy';frame.style.cssText='display:block;width:100%;height:calc(100vh - 190px);min-height:'+minHeight+'px;border:0;background:#f5f7fb';frame.setAttribute('allow','clipboard-read; clipboard-write');shell.append(frame);target.append(shell);};
+ if(window.PY2NativeAgents?.mount)window.PY2NativeAgents.mount(targets.agents);else targets.agents.innerHTML='<div class="panel">Agent Network could not initialise. Refresh the Command Centre.</div>';
+
  if(window.PY2NativeCommunications?.mount)window.PY2NativeCommunications.mount(targets.communications);else targets.communications.innerHTML='<div class="panel">Communication Centre could not initialise. Refresh the Command Centre.</div>';
  if(window.PY2NativeCampaigns?.mount)window.PY2NativeCampaigns.mount(targets.campaigns);else targets.campaigns.innerHTML='<div class="panel">Campaign Studio could not initialise. Refresh the Command Centre.</div>';
  const notifications=document.createElement('section');notifications.className='notification-panel';notifications.innerHTML='<div class="notification-toolbar"><div><div class="eyebrow">BUSINESS ACTIVITY</div><h2 style="margin:3px 0">Notifications</h2><p class="muted" style="margin:0">New events and important issues across PhoneYa2.</p></div><button type="button" class="notification-mark-all" id="cc-notifications-mark-all">Mark all as read</button></div><div class="notification-filters" role="group" aria-label="Notification filter"><button class="notification-filter" data-notification-filter="all" aria-pressed="true">All</button><button class="notification-filter" data-notification-filter="unread" aria-pressed="false">Unread</button><button class="notification-filter" data-notification-filter="read" aria-pressed="false">Read</button></div><div id="cc-notification-list" class="notification-list" aria-live="polite" style="margin-top:14px"><div class="notification-empty">Loading notifications…</div></div>';
