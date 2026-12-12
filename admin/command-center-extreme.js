@@ -211,17 +211,20 @@
       toggle.innerHTML='<span></span><span></span><span></span>';
       topbar.insertBefore(toggle,nav);
     }
-    const closeMenu=()=>{document.body.classList.remove('cc-nav-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open sections menu');nav.setAttribute('aria-hidden','true');};
-    nav.setAttribute('aria-hidden',String(!document.body.classList.contains('cc-nav-open')));
+    nav.hidden=false;
+    nav.setAttribute('aria-hidden','false');
     if(toggle.dataset.bound!=='1'){
       toggle.dataset.bound='1';
-      toggle.addEventListener('click',()=>{const open=!document.body.classList.contains('cc-nav-open');document.body.classList.toggle('cc-nav-open',open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close sections menu':'Open sections menu');nav.setAttribute('aria-hidden',String(!open));});
-      nav.addEventListener('click',e=>{if(e.target.closest('.workspace-tab'))closeMenu();});
-      document.addEventListener('click',e=>{if(document.body.classList.contains('cc-nav-open')&&!nav.contains(e.target)&&!toggle.contains(e.target))closeMenu();});
-      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('cc-nav-open')){closeMenu();toggle.focus();}});
+      toggle.addEventListener('click',()=>{
+        nav.hidden=!nav.hidden;
+        toggle.setAttribute('aria-expanded',String(!nav.hidden));
+        toggle.setAttribute('aria-label',nav.hidden?'Show sections navigation':'Hide sections navigation');
+        if(!nav.hidden)nav.querySelector('.workspace-tab')?.focus({preventScroll:true});
+      });
+      nav.addEventListener('click',e=>{if(e.target.closest('.workspace-tab')){nav.hidden=false;toggle.setAttribute('aria-expanded','true');}});
     }
+    document.body.classList.remove('cc-nav-open','cc-nav-collapsed','py2-admin-shell-active');
     document.querySelectorAll('.cc-nav-overlay,#cc-bottom-navigation,.py2-admin-sidebar,#cc-secondary-navigation,.cc-secondary-navigation').forEach(el=>el.remove());
-    document.body.classList.remove('cc-nav-collapsed','py2-admin-shell-active');
     nav.dataset.headerNav='1';
     // Guard against duplicate tablists left by older injected layouts or cached scripts.
     document.querySelectorAll('[aria-label="Command Centre sections"],[aria-label="Command Centre page navigation"]').forEach(el=>{if(el!==nav)el.remove();});
