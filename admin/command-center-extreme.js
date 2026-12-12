@@ -190,7 +190,7 @@
     const icons={
       overview:'⌂',assistant:'✦',actions:'⚡',orders:'▤',network:'◎',
       inventory:'▣',money:'＄',analytics:'▥',growth:'↗',experiments:'⌁',
-      health:'♥',resources:'⚙', 'seasonal-studio':'🎄',customers:'♙'
+      health:'♥',resources:'⚙',notifications:'♧',communications:'✉',campaigns:'📣', 'seasonal-studio':'🎄',customers:'♙'
     };
     nav.querySelectorAll('.workspace-tab').forEach(tab=>{
       const id=tab.id.replace('tab-','');
@@ -296,23 +296,9 @@
     tools.addEventListener('click',event=>{if(event.target.closest('.cc-float-tool-item'))close();});
   }
   function setupBottomNavigation(){
-    if($('#cc-bottom-navigation'))return;
-    const workspace=$('#workspace-nav');if(!workspace)return;
-    if(!$('#tab-overview')){
-      if(workspace.dataset.bottomNavWatching!=='1'){
-        workspace.dataset.bottomNavWatching='1';
-        new MutationObserver(()=>{if($('#tab-overview'))setupBottomNavigation();}).observe(workspace,{childList:true,subtree:true});
-      }
-      return;
-    }
-    const definitions=[['overview','⌂','Home'],['actions','⚡','Actions'],['orders','▤','Orders'],['analytics','▥','Analytics']];
-    const nav=document.createElement('nav');nav.id='cc-bottom-navigation';nav.className='cc-bottom-navigation';nav.setAttribute('aria-label','Main Command Centre navigation');
-    definitions.forEach(([id,icon,label])=>{const source=$('#tab-'+id);if(!source)return;const button=document.createElement('button');button.type='button';button.className='cc-bottom-tab';button.dataset.target=id;button.innerHTML='<span class="cc-bottom-icon" aria-hidden="true">'+icon+'</span><span>'+label+'</span>';button.addEventListener('click',()=>source.click());nav.append(button);});
-    const more=document.createElement('button');more.type='button';more.className='cc-bottom-tab';more.dataset.target='more';more.innerHTML='<span class="cc-bottom-icon" aria-hidden="true">☰</span><span>More</span>';more.addEventListener('click',()=>{const toggle=$('#cc-menu-toggle');if(toggle){if(!document.body.classList.contains('cc-nav-open'))toggle.click();}else workspace.scrollIntoView({behavior:'smooth',block:'start'});});nav.append(more);
-    document.body.append(nav);
-    const quickTools=$('.cc-float-tools');if(quickTools&&quickTools.parentElement!==document.body)document.body.append(quickTools);
-    const sync=()=>{const active=workspace.querySelector('.workspace-tab[aria-selected="true"]')?.id?.replace('tab-','')||'overview';nav.querySelectorAll('.cc-bottom-tab').forEach(button=>button.classList.toggle('is-active',button.dataset.target===active||(button.dataset.target==='more'&&!definitions.some(x=>x[0]===active))));};
-    workspace.addEventListener('click',event=>{if(event.target.closest('.workspace-tab'))setTimeout(sync,0);});new MutationObserver(sync).observe(workspace,{subtree:true,attributes:true,attributeFilter:['aria-selected']});sync();
+    // The header-attached workspace menu is the single navigation for all sections.
+    // Remove the duplicate fixed bottom navigation from earlier layouts.
+    $('#cc-bottom-navigation')?.remove();
   }
   function init() {
     createPalette(); addQuickActions(); updateRefreshStamp(); watchGuidedNavigation(); setupFloatingTools(); setupBottomNavigation();
