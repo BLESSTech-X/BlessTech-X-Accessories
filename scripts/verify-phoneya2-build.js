@@ -171,10 +171,13 @@ try {
   const storefrontNotifications = fs.readFileSync(storefrontNotificationsPath, 'utf8');
   const nativeCommunications = fs.readFileSync(path.join(root, 'admin', 'command-center-communications.js'), 'utf8');
   const nativeCampaigns = fs.readFileSync(path.join(root, 'admin', 'command-center-campaigns.js'), 'utf8');
+  const nativeOrders = fs.readFileSync(path.join(root, 'admin', 'command-center-orders.js'), 'utf8');
   const navigationController = fs.readFileSync(path.join(root, 'admin', 'command-center-extreme.js'), 'utf8');
   const navigationStyles = fs.readFileSync(path.join(root, 'admin', 'command-center-extreme.css'), 'utf8');
   if (!commandCentre.includes('command-center-communications.js') || !commandCentre.includes('PY2NativeCommunications.mount')) fail('Communication Centre must mount as a native Command Centre section.');
   if (!commandCentre.includes('command-center-campaigns.js') || !commandCentre.includes('PY2NativeCampaigns.mount')) fail('Campaign Studio must mount as a native Command Centre section.');
+  if (!commandCentre.includes('command-center-orders.js') || !commandCentre.includes('PY2NativeOrders.mount') || !nativeOrders.includes('/api/orders?admin=1')) fail('Order Desk must mount natively and use the existing authenticated orders API.');
+  if (commandCentre.includes('workspace-modal') || commandCentre.includes('openWorkspaceModal(') || commandCentre.includes('data-dashboard-embed')) fail('Command Centre must not use the generic iframe workspace modal.');
   if (commandCentre.includes('mountAdminWorkspace(targets.communications') || commandCentre.includes('mountAdminWorkspace(targets.campaigns')) fail('Communications and Campaigns must not be mounted in iframes.');
   if (!commandCentre.includes('data-approve-notification') || !commandCentre.includes("action:'approve_campaign'") || !commandCentre.includes('notificationWorkItems')) fail('Notification approvals must connect to a real linked campaign action.');
   if (!nativeCampaigns.includes('focusCampaign') || !nativeCampaigns.includes('window.PY2NativeCampaigns={mount,focusCampaign}')) fail('Native Campaign Studio must support work-queue deep links.');
