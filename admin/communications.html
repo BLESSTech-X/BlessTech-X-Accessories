@@ -92,6 +92,33 @@ $("export").addEventListener("click",()=>{const cols=["created_at","sent_at","re
 init();
 })();
 </script>
-  <script src="/password-visibility.js" defer></script>
+  <script>
+(function(){
+function enhance(){
+ var host=document.getElementById("automations");if(!host)return;
+ host.querySelectorAll(".automation").forEach(function(card){
+  if(card.dataset.followupControl)return;
+  var title=card.querySelector("strong");if(!title||title.textContent.trim()!=="Customer follow-ups")return;
+  card.dataset.followupControl="1";
+  var state=card.querySelector(".tag");
+  var enabled=!!(state&&state.textContent.trim()==="Enabled");
+  var button=document.createElement("button");button.type="button";button.className="btn dark";button.style.marginTop="10px";button.textContent=enabled?"Pause automation":"Enable automation";
+  button.addEventListener("click",async function(){
+   button.disabled=true;
+   try{
+    var response=await fetch("/api/communications",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({action:"set_automation",automation_key:"customer_follow_up",enabled:!enabled})});
+    var data=await response.json().catch(function(){return {};});if(!response.ok)throw new Error(data.error||"Could not update automation.");
+    button.textContent=data.enabled?"Enabled — refresh to confirm":"Paused — refresh to confirm";
+    button.disabled=true;
+   }catch(error){button.textContent=error.message;button.disabled=false;}
+  });
+  card.appendChild(button);
+ });
+}
+var root=document.getElementById("automations");
+if(root){new MutationObserver(enhance).observe(root,{childList:true,subtree:true});enhance();}
+})();
+</script>
+<script src="/password-visibility.js" defer></script>
 <script src="/admin/shared-admin.js?v=20261102-workspace2" defer></script>
 </body></html>
