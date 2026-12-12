@@ -118,7 +118,7 @@
 #dashboard[data-cc-theme="dark"] :where(th){background:#1d304c!important;color:#f4f7ff!important}
 #dashboard[data-cc-theme="dark"] :where(td){color:#e4ecfa!important}
 </style>
-<link rel="stylesheet" href="/admin/command-center-extreme.css?v=20261212-single-header-nav3">
+<link rel="stylesheet" href="/admin/command-center-extreme.css?v=20261213-auditnav1">
 <link rel="stylesheet" href="/admin/shared-admin.css?v=20261102-compactmenu1">
 <style>
 .py2-partner-workspace{padding:0!important;overflow:hidden}
@@ -236,7 +236,6 @@ body[data-cc-theme="dark"] .cc-float-tools-grouped .cc-float-tools-toggle{color:
 body[data-cc-theme="dark"] .cc-float-tools-grouped .cc-float-btn{background:#1b2a43!important;color:#f2f6ff!important;border:1px solid #536887!important;box-shadow:0 0 14px #3478f633,0 8px 20px #0008!important}
 body[data-cc-theme="dark"] .cc-float-tools-grouped .cc-float-btn:hover{background:#2b4264!important;color:#fff!important;border-color:#86b6ff!important}
 body[data-cc-theme="dark"] .cc-float-tools-grouped .cc-float-btn[aria-pressed="true"]{background:#174b3d!important;border-color:#53d6a5!important;color:#d8fff0!important}
-body[data-cc-theme="dark"] .cc-bottom-navigation{background:rgba(8,14,27,.98)!important;border-color:#34435d!important;box-shadow:0 -8px 28px #0009!important}
 #dashboard[data-cc-theme="dark"] .cc-bottom-tab{color:#c3cee1!important}
 #dashboard[data-cc-theme="dark"] .cc-bottom-tab.is-active{background:linear-gradient(135deg,#ff812b,#e64b18)!important;color:#fff!important}
 #dashboard.cc-focus-mode .intro,#dashboard.cc-focus-mode .comment-shortcut,#dashboard.cc-focus-mode .modules,#dashboard.cc-focus-mode .resource-toolbar,#dashboard.cc-focus-mode .footer-note,#dashboard.cc-focus-mode .growth-links{display:none!important}
@@ -253,7 +252,7 @@ body .cc-float-tools-grouped .cc-float-icon{font-size:17px;line-height:1}
 body .cc-float-tools-grouped .cc-float-label{font-size:10px;line-height:1.1}
 body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{display:inline-block;animation:ccFullRefreshSpin .8s linear infinite}
 @keyframes ccFullRefreshSpin{to{transform:rotate(360deg)}}
-@media(max-width:700px){#dashboard .cc-float-tools-grouped .cc-float-btn{min-width:54px;min-height:50px}#dashboard .wrap{padding-bottom:110px}}
+@media(max-width:700px){#dashboard .cc-float-tools-grouped .cc-float-btn{min-width:54px;min-height:50px}}
 @media(prefers-reduced-motion:reduce){#dashboard .cc-float-btn,#cc-system-overview .cc-overview-grid>.ga4-chart-card,#cc-system-overview .cc-overview-metrics>.stat{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -403,8 +402,8 @@ body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{displa
   <div class="footer-note">PhoneYa2 Command Centre · Private administration area · <span id="last-updated">Data not refreshed yet</span></div>
 </section>
 </main>
-<script src="/admin/command-center-campaigns.js?v=20261212-native1"></script>
-<script src="/admin/command-center-communications.js?v=20261212-native2"></script>
+<script src="/admin/command-center-campaigns.js?v=20261213-deeplink1"></script>
+<script src="/admin/command-center-communications.js?v=20261213-approval1"></script>
 <script src="/admin/command-center-orders.js?v=20261213-native1"></script>
 <script>
 (function(){
@@ -1388,8 +1387,8 @@ const savedChartRange=localStorage.getItem('phoneya2_cc_chart_days')||'7';window
  document.querySelectorAll('[data-chart-days]').forEach(b=>{const active=b.dataset.chartDays===String(window.phoneya2ChartDays);b.setAttribute('aria-pressed',String(active));b.addEventListener('click',()=>{window.phoneya2ChartDays=b.dataset.chartDays==='all'?'all':Number(b.dataset.chartDays);localStorage.setItem('phoneya2_cc_chart_days',String(window.phoneya2ChartDays));document.querySelectorAll('[data-chart-days]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));const subtitle=document.querySelector('#view-analytics .section-head p');if(subtitle&&subtitle.textContent.startsWith('Compare order volume'))subtitle.textContent=window.phoneya2ChartDays==='all'?'Orders created across all recorded history':'Orders created across the last '+window.phoneya2ChartDays+' days';drawChart();});});$('voice-toggle').addEventListener('click',()=>setVoiceBriefing(!voiceBriefingEnabled));$('lab-skip').addEventListener('click',closeLabSequence);window.addEventListener('keydown',e=>{if(e.key==='Escape')closeLabSequence();});$('ga4-refresh').addEventListener('click',refreshGa4);$('health-refresh').addEventListener('click',checkHealth);$('logout').addEventListener('click',signOut);window.addEventListener('resize',()=>{if(!$('dashboard').classList.contains('hidden')){drawChart();drawProductPerformanceChart();if(ga4ReportData)drawTrafficSourceChart(ga4ReportData);}});$('clock').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});init().catch(e=>message('login-message',e.message||'Could not initialize sign-in.','error'));
 })();
 </script>
-  <script src="/admin/command-center-extreme.js?v=20261212-single-header-nav3" defer></script>
-  <script src="/admin/work-queue.js?v=20261105-loginbrief3" defer></script>
+  <script src="/admin/command-center-extreme.js?v=20261213-auditnav1" defer></script>
+  <script src="/admin/work-queue.js?v=20261213-review1" defer></script>
 
   <script src="/admin/seasonal-studio.js?v=20261031-nav-restored2" defer></script>
   <script src="/admin/customer-studio.js?v=20261212-retention1" defer></script>
