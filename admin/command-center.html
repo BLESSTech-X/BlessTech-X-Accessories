@@ -419,7 +419,7 @@ body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{displa
 'use strict';
 const $=id=>document.getElementById(id);
 const ADMIN_EMAIL='singbless89@gmail.com';
-let client=null,session=null,orders=[],products=[],ga4Summary=null,ga4ReportData=null,notificationRows=[],notificationFilter='all',notificationUnread=0,notificationCounts={},lastInventoryCheck=0,financialPeriod='30d',financialRequest=0;
+let client=null,session=null,orders=[],products=[],ga4Summary=null,ga4ReportData=null,notificationRows=[],notificationWorkItems=[],notificationFilter='all',notificationUnread=0,notificationCounts={},lastInventoryCheck=0,financialPeriod='30d',financialRequest=0;
 const statusNames=['pending','confirmed','processing','shipped','delivered','cancelled'];
 const money=n=>'ZMW '+Number(n||0).toLocaleString('en-ZM',{minimumFractionDigits:2,maximumFractionDigits:2});
 function message(target,text,type){const el=$(target);el.textContent=text||'';el.className=text?'message '+(type||''):'';}
@@ -988,19 +988,37 @@ function updateNotificationBadges(){
  const set=(id,value)=>{const el=$(id);if(!el)return;const n=Number(value||0);el.textContent=n>99?'99+':String(n);el.hidden=n<1;};
  set('cc-notification-badge',notificationUnread);set('cc-orders-badge',notificationCounts.orders);set('cc-inventory-badge',notificationCounts.inventory);set('cc-resources-badge',Number(notificationCounts.communications||0)+Number(notificationCounts.newsletter||0)+Number(notificationCounts.products||0)+Number(notificationCounts.blog||0)+Number(notificationCounts.website||0)+Number(notificationCounts.operations||0));
 }
+function notificationWorkItem(n){
+ const eventKey=String(n?.event_key||''),related=String(n?.related_id||'');
+ const sourceKey=eventKey.startsWith('published:products:')?'product-published:'+related:eventKey.startsWith('published:blog:')?'blog-published:'+related:'notification:'+eventKey;
+ return notificationWorkItems.find(item=>item.source_key===sourceKey)||notificationWorkItems.find(item=>related&&String(item.related_id||'')===related&&item.category===n.category)||null;
+}
 function renderNotificationList(){
  const host=$('cc-notification-list');if(!host)return;
  const rows=notificationRows.filter(n=>notificationFilter==='all'||(notificationFilter==='unread'?!Number(n.is_read):!!Number(n.is_read)));
  if(!rows.length){host.innerHTML='<div class="notification-empty"><div style="font-size:28px;margin-bottom:8px">♧</div><strong>'+(notificationFilter==='unread'?'You are all caught up.':notificationFilter==='read'?'No read notifications yet.':'No notifications yet.')+'</strong><div style="font-size:12px;margin-top:5px">New PhoneYa2 activity will appear here automatically.</div></div>';return;}
  const icons={orders:'🛍️',inventory:'📦',communications:'✉️',newsletter:'👥',products:'✨',blog:'📰',website:'🌐',operations:'⚙️'};
  const cta={orders:'Review order',inventory:'Review stock',communications:'Open communications',newsletter:'Review campaign',products:'View product',blog:'Review article',website:'Open site health',operations:'Review task'};
- host.innerHTML=rows.map(n=>{const approvalRequired=/approval required|requires approval|pending approval|needs approval|awaiting approval/i.test(String(n.title||'')+' '+String(n.message||''));return '<article class="notification-item '+(!Number(n.is_read)?'unread':'')+'">'+(n.image_url?'<img class="notification-thumb" src="'+notificationEscape(n.image_url)+'" alt="" loading="lazy" onerror="this.hidden=true">':'<div class="notification-symbol">'+(icons[n.category]||'🔔')+'</div>')+'<div><h3>'+notificationEscape(n.title)+'</h3><p>'+notificationEscape(n.message)+'</p><div class="notification-meta"><span>'+notificationEscape(n.category)+'</span><span>·</span><span>'+notificationEscape(notificationTime(n.created_at))+'</span><span>·</span><strong>'+notificationEscape(n.priority||'normal').toUpperCase()+'</strong></div>'+(approvalRequired?'<button type="button" class="notification-open" data-approval-review="'+notificationEscape(n.id)+'">Review & approve →</button>':'<a class="notification-open" href="'+notificationEscape(n.destination||'/admin/command-center.html')+'" data-notification-open="'+notificationEscape(n.id)+'">'+notificationEscape(cta[n.category]||'Open details')+' →</a>')+'</div>'+(Number(n.is_read)?'<span aria-label="Read" style="font-size:10px;color:#8790a2">Read</span>':'<span class="notification-unread-dot" aria-label="Unread"></span>')+'</article>';}).join('');
+ host.innerHTML=rows.map(n=>{
+  const task=notificationWorkItem(n),campaignPending=!!(task&&task.status==='pending'&&task.campaign_id);
+  const approvalRequired=campaignPending||/approval required|requires approval|pending approval|needs approval|awaiting approval/i.test(String(n.title||'')+' '+String(n.message||''));
+  const action=campaignPending?'<div class="notification-actions"><button type="button" class="notification-open notification-approve" data-approve-notification="'+notificationEscape(task.id)+'" data-notification-id="'+notificationEscape(n.id)+'">'+(task.campaign_publish?'Approve & publish':'Approve draft')+' →</button><a class="notification-open" href="/admin/campaigns.html?campaign='+encodeURIComponent(task.campaign_id)+'" data-notification-open="'+notificationEscape(n.id)+'">View campaign →</a></div>':approvalRequired?'<button type="button" class="notification-open" data-approval-review="'+notificationEscape(n.id)+'">Open review queue →</button>':'<a class="notification-open" href="'+notificationEscape(n.destination||'/admin/command-center.html')+'" data-notification-open="'+notificationEscape(n.id)+'">'+notificationEscape(cta[n.category]||'Open details')+' →</a>';
+  return '<article class="notification-item '+(!Number(n.is_read)?'unread':'')+'">'+(n.image_url?'<img class="notification-thumb" src="'+notificationEscape(n.image_url)+'" alt="" loading="lazy" onerror="this.hidden=true">':'<div class="notification-symbol">'+(icons[n.category]||'🔔')+'</div>')+'<div><h3>'+notificationEscape(n.title)+'</h3><p>'+notificationEscape(n.message)+'</p><div class="notification-meta"><span>'+notificationEscape(n.category)+'</span><span>·</span><span>'+notificationEscape(notificationTime(n.created_at))+'</span><span>·</span><strong>'+notificationEscape(n.priority||'normal').toUpperCase()+'</strong></div>'+action+'</div>'+(Number(n.is_read)?'<span aria-label="Read" style="font-size:10px;color:#8790a2">Read</span>':'<span class="notification-unread-dot" aria-label="Unread"></span>')+'</article>';
+ }).join('');
 }
 function showNotificationError(message){const host=$('cc-notification-list');if(host)host.innerHTML='<div class="notification-error">'+notificationEscape(message)+'</div>';}
 async function loadAdminNotifications(){
  if(!session)return;
- try{const data=await api('/api/admin-notifications?limit=150');notificationRows=Array.isArray(data.notifications)?data.notifications:[];notificationUnread=Number(data.unread||0);notificationCounts=data.unread_by_category||{};updateNotificationBadges();renderNotificationList();return true;}
- catch(error){console.warn('Command Centre notifications unavailable:',error.message);showNotificationError(error.message);updateNotificationBadges();return false;}
+ try{
+  const [data,queue]=await Promise.all([
+   api('/api/admin-notifications?limit=150'),
+   api('/api/admin-work-queue').catch(error=>{console.warn('Approval queue unavailable while loading notifications:',error.message);return{items:[]};})
+  ]);
+  notificationRows=Array.isArray(data.notifications)?data.notifications:[];
+  notificationWorkItems=Array.isArray(queue.items)?queue.items:[];
+  notificationUnread=Number(data.unread||0);notificationCounts=data.unread_by_category||{};
+  updateNotificationBadges();renderNotificationList();return true;
+ }catch(error){console.warn('Command Centre notifications unavailable:',error.message);showNotificationError(error.message);updateNotificationBadges();return false;}
 }
 async function refreshData(options={}){const button=$('refresh');if(button&&!options.silent)button.disabled=true;if(!options.silent)message('global-message','Refreshing live business data…','');try{
  let offset=0,allOrders=[],page=await api('/api/orders?admin=1&summary=1&offset=0');
@@ -1045,15 +1063,72 @@ function setupWorkspace(){
  const defs=[['overview','Overview','◈'],['assistant','AI Assistant','✧'],['actions','Today’s Actions','⚡'],['money','Money','💰'],['analytics','Analytics','↗'],['orders','Orders','▤'],['inventory','Stock','▦'],['network','Partners','👥'],['agents','Agents','◎'],['health','Site Health','⌁'],['growth','Growth Insights','✦'],['experiments','Growth Lab','🧪'],['resources','Tools','⚙'],['notifications','Notifications','♧'],['communications','Communications','✉'],['campaigns','Campaigns','📣']],targets={};
  defs.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.className='workspace-tab';b.id='tab-'+v[0];b.setAttribute('role','tab');b.setAttribute('aria-controls','view-'+v[0]);b.setAttribute('aria-selected',String(i===0));b.tabIndex=i===0?0:-1;b.textContent=v[2]+' '+v[1];if(v[0]==='notifications'){const badge=document.createElement('span');badge.className='notification-count';badge.id='cc-notification-badge';badge.hidden=true;b.append(badge);}else if(v[0]==='orders'||v[0]==='inventory'||v[0]==='resources'){const badge=document.createElement('span');badge.className='notification-count';badge.id='cc-'+v[0]+'-badge';badge.hidden=true;b.append(badge);}b.addEventListener('click',()=>activateWorkspaceTab(v[0],true));b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const all=[...nav.querySelectorAll('[role="tab"]')],n=(i+(e.key==='ArrowRight'?1:defs.length-1))%defs.length;all[n].focus();activateWorkspaceTab(defs[n][0],true);}});nav.append(b);const p=document.createElement('section');p.className='workspace-view';p.id='view-'+v[0];p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby','tab-'+v[0]);p.hidden=i!==0;viewsHost.append(p);targets[v[0]]=p;});
  const place=(node,tab)=>{if(node)targets[tab].append(node);};
- dashboard.addEventListener('click',e=>{const link=e.target.closest('a[href="/admin/communications.html"],a[href="/admin/campaigns.html"]');if(!link)return;e.preventDefault();activateWorkspaceTab(link.getAttribute('href').includes('communications')?'communications':'campaigns',true);});
+ dashboard.addEventListener('click',e=>{
+  const link=e.target.closest('a[href]');if(!link)return;
+  const url=new URL(link.href,location.href);if(url.origin!==location.origin)return;
+  if(url.pathname==='/admin/communications.html'){e.preventDefault();activateWorkspaceTab('communications',true);}
+  else if(url.pathname==='/admin/campaigns.html'){e.preventDefault();activateWorkspaceTab('campaigns',true);const campaignId=url.searchParams.get('campaign');if(campaignId)setTimeout(()=>window.PY2NativeCampaigns?.focusCampaign(campaignId),180);}
+ });
  targets.agents.innerHTML='<div class="panel"><div class="section-head"><div><h2>Agent Network Operations</h2><p>Applications, product codes, sale approvals, commission verification and agent earnings.</p></div></div><iframe title="PhoneYa2 Agent Dashboard and Sales Approval Workspace" src="/agents/admin-network.html" loading="lazy" style="display:block;width:100%;height:calc(100vh - 205px);min-height:1250px;border:0;border-radius:12px;background:#fff" allow="clipboard-read; clipboard-write"></iframe></div>';
  const mountAdminWorkspace=(target,url,title,minHeight)=>{const shell=document.createElement('div');shell.className='panel';shell.style.cssText='padding:0;overflow:hidden;background:#f5f7fb';const frame=document.createElement('iframe');frame.title=title;frame.src=url;frame.loading='lazy';frame.style.cssText='display:block;width:100%;height:calc(100vh - 190px);min-height:'+minHeight+'px;border:0;background:#f5f7fb';frame.setAttribute('allow','clipboard-read; clipboard-write');shell.append(frame);target.append(shell);};
  if(window.PY2NativeCommunications?.mount)window.PY2NativeCommunications.mount(targets.communications);else targets.communications.innerHTML='<div class="panel">Communication Centre could not initialise. Refresh the Command Centre.</div>';
  if(window.PY2NativeCampaigns?.mount)window.PY2NativeCampaigns.mount(targets.campaigns);else targets.campaigns.innerHTML='<div class="panel">Campaign Studio could not initialise. Refresh the Command Centre.</div>';
  const notifications=document.createElement('section');notifications.className='notification-panel';notifications.innerHTML='<div class="notification-toolbar"><div><div class="eyebrow">BUSINESS ACTIVITY</div><h2 style="margin:3px 0">Notifications</h2><p class="muted" style="margin:0">New events and important issues across PhoneYa2.</p></div><button type="button" class="notification-mark-all" id="cc-notifications-mark-all">Mark all as read</button></div><div class="notification-filters" role="group" aria-label="Notification filter"><button class="notification-filter" data-notification-filter="all" aria-pressed="true">All</button><button class="notification-filter" data-notification-filter="unread" aria-pressed="false">Unread</button><button class="notification-filter" data-notification-filter="read" aria-pressed="false">Read</button></div><div id="cc-notification-list" class="notification-list" aria-live="polite" style="margin-top:14px"><div class="notification-empty">Loading notifications…</div></div>';
  targets.notifications.append(notifications);
- notifications.addEventListener('click',async e=>{const review=e.target.closest('[data-approval-review]');if(review){const item=notificationRows.find(n=>n.id===review.dataset.approvalReview);review.disabled=true;review.textContent='Opening approvals…';try{const response=await fetch('/api/admin-work-queue',{credentials:'same-origin',cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not load approval tasks.');document.getElementById('tab-actions')?.click();setTimeout(()=>{const queue=document.querySelector('#view-actions .work-queue');queue?.scrollIntoView({behavior:'smooth',block:'start'});queue?.querySelector('.work-refresh')?.click();},250);if(item&&!Number(item.is_read)){await api('/api/admin-notifications',{method:'POST',body:JSON.stringify({action:'mark_read',id:item.id})});await loadAdminNotifications();}}catch(error){review.disabled=false;review.textContent='Try review & approve';showNotificationError(error.message);}return;}const filter=e.target.closest('[data-notification-filter]');if(filter){notificationFilter=filter.dataset.notificationFilter;notifications.querySelectorAll('[data-notification-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===filter)));renderNotificationList();return;}const mark=e.target.closest('#cc-notifications-mark-all');if(mark){mark.disabled=true;try{await api('/api/admin-notifications',{method:'POST',body:JSON.stringify({action:'mark_all_read'})});await loadAdminNotifications();}catch(error){showNotificationError(error.message);}finally{mark.disabled=false;}return;}const open=e.target.closest('[data-notification-open]');if(open){const item=notificationRows.find(n=>n.id===open.dataset.notificationOpen);if(item&&!Number(item.is_read)){try{await api('/api/admin-notifications',{method:'POST',body:JSON.stringify({action:'mark_read',id:item.id})});await loadAdminNotifications();}catch(error){console.warn('Could not mark notification read:',error);}}}});
- notifications.addEventListener('click',e=>{const open=e.target.closest('[data-notification-open]');if(open){const item=notificationRows.find(n=>n.id===open.dataset.notificationOpen);if(item?.destination){e.preventDefault();const destination=item.destination;if(destination==='/admin/orders.html'){openWorkspaceModal('Order Desk',destination);loadAdminNotifications();}else{window.location.href=destination;}}}});
+ notifications.addEventListener('click',async e=>{
+ const approve=e.target.closest('[data-approve-notification]');
+ if(approve){
+  const task=notificationWorkItems.find(x=>String(x.id)===approve.dataset.approveNotification),item=notificationRows.find(x=>x.id===approve.dataset.notificationId);
+  if(!task||!task.campaign_id){showNotificationError('The linked campaign approval is no longer available. Refresh notifications and the Action Centre.');return;}
+  const prompt=task.campaign_publish?'Approve and publish this campaign to the PhoneYa2 homepage? No email will be sent.':'Approve this campaign draft? Approval does not send email.';
+  if(!confirm(prompt))return;
+  approve.disabled=true;approve.textContent='Approving…';
+  try{
+   const result=await api('/api/admin-work-queue',{method:'POST',body:JSON.stringify({action:'approve_campaign',id:task.id})});
+   if(!result.success)throw new Error(result.error||'Campaign approval was not confirmed.');
+   if(item&&!Number(item.is_read))await api('/api/admin-notifications',{method:'POST',body:JSON.stringify({action:'mark_read',id:item.id})});
+   message('global-message',result.message||'Campaign approval saved.','success');
+   await loadAdminNotifications();
+   setTimeout(()=>document.querySelector('#view-actions .work-refresh')?.click(),250);
+  }catch(error){showNotificationError(error.message);approve.disabled=false;approve.textContent=task.campaign_publish?'Try approve & publish':'Try approve draft';}
+  return;
+ }
+ const review=e.target.closest('[data-approval-review]');
+ if(review){
+  const item=notificationRows.find(n=>n.id===review.dataset.approvalReview);
+  review.disabled=true;review.textContent='Opening review queue…';
+  try{
+   const queue=await api('/api/admin-work-queue');notificationWorkItems=Array.isArray(queue.items)?queue.items:notificationWorkItems;
+   const current=item?notificationWorkItem(item):null;
+   document.getElementById('tab-actions')?.click();
+   setTimeout(()=>{
+    const section=document.querySelector('#view-actions .work-queue');if(!section)return;
+    const category=current?.category||item?.category,filter=section.querySelector('.work-filter');
+    if(filter&&category){filter.value=category;filter.dispatchEvent(new Event('change',{bubbles:true}));}
+    section.querySelector('.work-refresh')?.click();
+    const row=current?.id?section.querySelector('.work-item[data-id="'+CSS.escape(String(current.id))+'"]'):null;
+    row?.scrollIntoView({behavior:'smooth',block:'center'});
+   },280);
+   if(item&&!Number(item.is_read)){await api('/api/admin-notifications',{method:'POST',body:JSON.stringify({action:'mark_read',id:item.id})});await loadAdminNotifications();}
+  }catch(error){review.disabled=false;review.textContent='Try opening review queue';showNotificationError(error.message);}
+  return;
+ }
+ const filter=e.target.closest('[data-notification-filter]');
+ if(filter){notificationFilter=filter.dataset.notificationFilter;notifications.querySelectorAll('[data-notification-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===filter)));renderNotificationList();return;}
+ const mark=e.target.closest('#cc-notifications-mark-all');
+ if(mark){mark.disabled=true;try{await api('/api/admin-notifications',{method:'POST',body:JSON.stringify({action:'mark_all_read'})});await loadAdminNotifications();}catch(error){showNotificationError(error.message);}finally{mark.disabled=false;}return;}
+ const open=e.target.closest('[data-notification-open]');
+ if(open){const item=notificationRows.find(n=>n.id===open.dataset.notificationOpen);if(item&&!Number(item.is_read)){try{await api('/api/admin-notifications',{method:'POST',body:JSON.stringify({action:'mark_read',id:item.id})});await loadAdminNotifications();}catch(error){console.warn('Could not mark notification read:',error);}}}
+});
+notifications.addEventListener('click',e=>{
+ const open=e.target.closest('[data-notification-open]');if(!open)return;
+ const item=notificationRows.find(n=>n.id===open.dataset.notificationOpen);if(!item?.destination&&!open.href)return;
+ e.preventDefault();const url=new URL(open.href,location.href);
+ if(url.pathname==='/admin/orders.html'){openWorkspaceModal('Order Desk',url.pathname+url.search);loadAdminNotifications();}
+ else if(url.pathname==='/admin/campaigns.html'){activateWorkspaceTab('campaigns',true);const id=url.searchParams.get('campaign');if(id)setTimeout(()=>window.PY2NativeCampaigns?.focusCampaign(id),180);}
+ else if(url.pathname==='/admin/communications.html'){activateWorkspaceTab('communications',true);}
+ else{window.location.href=url.href;}
+});
  place(stats,'overview');
  if(growths[0]){const cards=[...growths[0].children];place(cards[0],'overview');place(cards[1],'overview');growths[0].remove();}
  if(growths[1]){const cards=[...growths[1].children];place(cards[0],'analytics');place(cards[1],'overview');growths[1].remove();}
@@ -1118,10 +1193,10 @@ function renderGrowthInsights(growthView,ctx){
  '<section class="gi-section"><div class="gi-section-head"><div><h3>Performance snapshot</h3><p>GA4 reporting period and rolling 30-day order data. Measurements stay distinct.</p></div></div><div class="gi-metrics">'+metric('Active users',growthVisitors.toLocaleString(),'Unique active visitors · GA4')+metric('Sessions',growthSessions.toLocaleString(),'Website visits · GA4')+metric('Page views',growthViews.toLocaleString(),'Page views · GA4')+metric('Recorded orders',growthOrders.toLocaleString(),'Created in last 30 days')+metric('Target progress',growthOrders+' / 30',Math.round(pct)+'% of rolling target')+metric('Orders remaining',growthGap.toLocaleString(),'To reach 30 orders')+'</div><div class="gi-progress"><div><strong>Monthly order target</strong><span>'+growthOrders+' of 30 orders</span></div><div class="growth-track"><div class="growth-fill" style="width:'+pct+'%"></div></div><small>Order count is not revenue, confirmed payment or profit.</small></div></section>'+
  '<div class="gi-two-col"><section class="gi-section"><div class="gi-section-head"><div><h3>Acquisition intelligence</h3><p>Which sources are bringing sessions?</p></div></div><div class="gi-data-list">'+rows(topSources,'source')+'</div><p class="gi-footnote">Share is across returned source rows; this is not sales attribution.</p></section><section class="gi-section"><div class="gi-section-head"><div><h3>Content people view</h3><p>Most-viewed pages returned by GA4.</p></div></div><div class="gi-data-list">'+rows(topPages,'page')+'</div><p class="gi-footnote">Page views indicate attention, not purchases.</p></section></div>'+
  '<div class="gi-two-col"><section class="gi-section"><div class="gi-section-head"><div><h3>Product interest</h3><p>Pages matching product/shop URL patterns.</p></div></div><div class="gi-data-list">'+rows(productPages,'page')+'</div><p class="gi-footnote">URL-based estimate, not verified GA4 view_item events.</p></section><section class="gi-section"><div class="gi-section-head"><div><h3>Products customers bought</h3><p>Non-cancelled order line items · last 30 days.</p></div></div><div class="gi-data-list">'+bestRows+'</div><p class="gi-footnote">Based on product names and quantities saved with existing orders.</p></section></div>'+
- '<section class="gi-section"><div class="gi-section-head"><div><h3>Growth opportunities</h3><p>Recommendations generated from currently available records.</p></div><span class="gi-live-label">EVIDENCE-BASED</span></div><div class="gi-opportunities">'+opp+'</div><div class="gi-next-move"><div><span>RECOMMENDED NEXT MOVE</span><strong>'+esc(growthNext)+'</strong></div><div class="growth-links"><a href="/admin/orders.html">Open Orders ↗</a><a href="/admin/" target="_blank" rel="noopener noreferrer">Review catalogue ↗</a><button class="btn" type="button" id="growth-open-lab">Plan a test</button></div></div></section>'+
+ '<section class="gi-section"><div class="gi-section-head"><div><h3>Growth opportunities</h3><p>Recommendations generated from currently available records.</p></div><span class="gi-live-label">EVIDENCE-BASED</span></div><div class="gi-opportunities">'+opp+'</div><div class="gi-next-move"><div><span>RECOMMENDED NEXT MOVE</span><strong>'+esc(growthNext)+'</strong></div><div class="growth-links"><a href="/admin/orders.html">Open Orders ↗</a><a href="/admin/" target="_blank" rel="noopener noreferrer">Review catalogue ↗</a><button class="btn" type="button" data-open-growth-lab>Plan a test</button></div></div></section>'+
  '<div class="gi-two-col"><section class="gi-section"><div class="gi-section-head"><div><h3>Customer journey signals</h3><p>Separate measurements, not a user-level funnel.</p></div></div><div class="gi-journey-row"><span>Page views</span><b>'+growthViews.toLocaleString()+'</b></div><div class="gi-journey-row"><span>Sessions</span><b>'+growthSessions.toLocaleString()+'</b></div><div class="gi-journey-row"><span>Active users</span><b>'+growthVisitors.toLocaleString()+'</b></div><div class="gi-journey-row"><span>Recorded orders</span><b>'+growthOrders.toLocaleString()+'</b></div><p class="gi-footnote">'+(ratio===null?'Order-to-page-view ratio unavailable until page views load.':'Directional ratio: '+ratio.toFixed(2)+' orders per 100 page views; not a verified checkout conversion rate.')+'</p></section><section class="gi-section"><div class="gi-section-head"><div><h3>Readiness before promotion</h3><p>Operational checks affecting customer experience.</p></div></div><div class="gi-readiness-grid">'+metric('Pending orders',pending,'Require follow-up')+metric('Low-stock products',low.length,'Three or fewer units')+metric('Out of stock',out.length,'Replenish before promotion')+'</div><p class="gi-footnote">Campaign-attributed revenue, customer-level journeys and verified profit are not connected here.</p></section></div>'+
  '<section class="gi-section gi-experiment-cta"><div><span class="gi-kicker">FROM INSIGHT TO ACTION</span><h3>Turn the next opportunity into a measured experiment.</h3><p>Set a hypothesis, choose one change, define the success metric and compare results.</p></div><button class="btn primary" type="button" id="growth-open-lab">Open Growth Lab →</button></section>';
- growthView.querySelectorAll('#growth-open-lab').forEach(b=>b.addEventListener('click',()=>activateWorkspaceTab('experiments',true)));
+ growthView.querySelectorAll('[data-open-growth-lab]').forEach(b=>b.addEventListener('click',()=>activateWorkspaceTab('experiments',true)));
  growthView.querySelector('#gi-refresh')?.addEventListener('click',async()=>{const b=growthView.querySelector('#gi-refresh');b.disabled=true;await refreshGa4();b.disabled=false;});
 }
 
