@@ -22,6 +22,29 @@ const jsonFiles={
 const groupMap={overview:"Overview",products:"Products",categories:"Product categories",blog:"Blog & updates",comments:"Blog comments",homepage:"Homepage","site-settings":"Site settings",campaigns:"Seasonal campaigns",media:"Media library"};
 let state={view:"overview",records:{},previews:{},files:{},current:null,media:[],dirty:false,busy:false,modalOriginal:null};
 const yaml=()=>{if(!window.jsyaml)throw Error("The content editor could not load its YAML support. Refresh and try again.");return window.jsyaml;};
+let studioSchema=null;
+async function loadStudioSchema(){const r=await fetch("/admin/config.yml",{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw Error("Could not load Decap configuration.");studioSchema=yaml().load(await r.text());}
+function collectionSchema(kind){
+ const rows=studioSchema?.collections||[];
+ if(kind==="products")return rows.find(x=>x.name==="products")?.fields||[];
+ if(kind==="categories")return rows.find(x=>x.name==="product_categories")?.fields||[];
+ if(kind==="blog")return rows.find(x=>x.name==="blog_posts")?.fields||[];
+ if(kind==="comments")return rows.find(x=>x.name==="blog_comments")?.fields||[];
+ if(kind==="presets")return rows.find(x=>x.name==="seasonal_presets")?.fields||[];
+ if(kind==="json"){const file=(rows.find(x=>x.name==="site_content")?.files||[]).find(x=>x.file===state.current?.path);return file?.fields||[];}
+ return [];
+}
+function schemaFieldsAt(path){
+ let kind=state.current?.isNew?state.current.kind:(state.current?.kind==="json"?"json":state.current?.kind);
+ let fields=collectionSchema(kind);
+ for(const part of path){if(typeof part==="number")continue;const f=(fields||[]).find(x=>x.name===part);fields=f?(f.fields||(f.field?[f.field]:[])):[];}
+ return fields||[];
+}
+function schemaDefault(f){if(Object.prototype.hasOwnProperty.call(f||{},"default"))return clone(f.default);if(f?.widget==="boolean")return false;if(f?.widget==="list")return [];if(f?.widget==="object")return buildSchemaObject(f.fields||[]);if(f?.widget==="number")return 0;if(f?.widget==="other-product-setup")return {enabled:false};return "";}
+function buildSchemaObject(fields){const o={};(fields||[]).forEach(f=>{if(f?.name&&f.widget!=="hidden")o[f.name]=schemaDefault(f);});return o;}
+function applySchemaDefaults(obj,fields){(fields||[]).forEach(f=>{if(!f?.name)return;if(!(f.name in obj))obj[f.name]=schemaDefault(f);if(f.widget==="object"&&obj[f.name]&&typeof obj[f.name]==="object")applySchemaDefaults(obj[f.name],f.fields||[]);if(f.widget==="list"&&f.fields&&Array.isArray(obj[f.name]))obj[f.name].forEach(x=>{if(x&&typeof x==="object")applySchemaDefaults(x,f.fields);});});return obj;}
+function schemaLabel(f,k){return f?.label||String(k||f?.name||"").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());}
+
 function markDirty(){state.dirty=true;$("#studioSaveState").innerHTML="<i style='background:#d69b42'></i> Unsaved changes";$("#studioPublishTop").textContent="Publish changes ↑";}
 function clearDirty(){state.dirty=false;$("#studioSaveState").innerHTML="<i></i> All changes saved";$("#studioPublishTop").textContent="Publish changes ↑";}
 function parseMarkdown(raw){const m=String(raw).match(/^---\s*\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);if(!m)return {data:{},body:String(raw)};return {data:yaml().load(m[1])||{},body:String(raw).slice(m[0].length).replace(/^\r?\n/,"")};}
@@ -45,6 +68,7 @@ async function loadPreviews(view){
  state.previews[view]=cache;
 }
 async function loadAll(){
+ await loadStudioSchema();
  const entries=Object.entries(collections),settings=Object.entries(jsonFiles);
  await Promise.all([
   ...entries.map(async([key,config])=>{try{state.records[key]=await loadDirectory(config.dir);}catch(error){state.records[key]=[];console.warn("Could not load",key,error);}}),
@@ -65,45 +89,83 @@ function card(r,data,i,view){
  return '<details class="visual-content-card visual-content-disclosure"><summary class="visual-card-summary"><span class="visual-card-summary-media '+(!img?"no-image":"")+'">'+thumb+'</span><span class="visual-card-summary-copy"><span class="visual-card-meta"><span>'+String(i+1).padStart(2,"0")+'</span><span class="content-status '+status+'">'+esc(d.status||(d.publish===false?"Draft":"Content"))+'</span></span><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p></span></summary><div class="visual-card-media '+(!img?"no-image":"")+'">'+full+'</div><div class="visual-card-body"><div class="visual-card-meta"><span>'+String(i+1).padStart(2,"0")+'</span><span class="content-status '+status+'">'+esc(d.status||(d.publish===false?"Draft":"Content"))+'</span></div><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><div class="visual-card-foot"><button class="btn small" data-open-path="'+esc(r.path)+'" data-view-kind="'+view+'">Edit ✎</button><span class="visual-card-order">GitHub</span></div></div></details>';
 }
 async function readRecord(path,kind){const d=await api(path);const isJson=path.endsWith(".json");let parsed;if(isJson)parsed={data:JSON.parse(d.content),body:""};else parsed=parseMarkdown(d.content);state.current={path,sha:d.sha,kind:isJson?"json":kind,data:parsed.data,body:parsed.body,isNew:false};openEditor();}
-async function newRecord(view){const kind=view==="products"?"products":view==="categories"?"categories":"blog";const data=kind==="products"?{title:"",date_added:new Date().toISOString(),price:0,original_price:0,stock:0,publish:true,category:"",sales_hook:"",offer_label:"",offer_details:"",sales_priority:"standard",description:"",image:"",gallery:[],video_url:"",order_note:"",featured:false,visibility:{shop:true,search:true,homepage:false,featured:false,offers:false,blog:false,community:false,agents:false}}:kind==="categories"?{title:"",icon:"",description:"",sort_order:100,active:true}:{title:"",date:new Date().toISOString(),category:"Buying Guides",excerpt:"",sales_message:"",sales_cta_label:"",sales_cta_url:"",featured_image:"",author:"PhoneYa2",featured:false,publish:false,tags:[]};state.current={path:"",sha:null,kind,data,body:"",isNew:true};openEditor();}
+async function newRecord(view){
+ const kind=view==="products"?"products":view==="categories"?"categories":"blog",data=buildSchemaObject(collectionSchema(kind));
+ if(kind==="products"){data.date_added=new Date().toISOString();data.stock=0;data.price=0;data.publish=true;data.visibility={shop:true,search:true,homepage:false,featured:false,offers:false,blog:false,community:false,agents:false};}
+ if(kind==="blog"){data.date=new Date().toISOString();data.author="PhoneYa2";data.category="Buying Guides";data.publish=false;}
+ state.current={path:"",sha:null,kind,data,body:"",isNew:true};openEditor();
+}
 function ensureModal(){let m=$("#studioItemModal");if(m)return m;m=document.createElement("div");m.id="studioItemModal";m.className="item-modal";m.hidden=true;m.innerHTML='<div class="item-modal-backdrop"></div><section class="item-modal-card" role="dialog" aria-modal="true"><header class="item-modal-head"><div><span class="item-modal-kicker">PHONEYA2 CONTENT EDITOR</span><h2 id="studioModalTitle">Edit content</h2></div><button class="item-modal-close" type="button">×</button></header><div class="item-modal-content" id="studioModalContent"></div><footer class="item-modal-foot"><button class="btn" type="button" id="studioModalCancel">Cancel</button><button class="btn primary" type="button" id="studioModalSave">Save item</button></footer></section>';document.body.append(m);return m;}
-function inputControl(key,value,path,target){const wrap=document.createElement("div");wrap.className="field";const label=document.createElement("label");label.textContent=key.replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());wrap.append(label);let input;if(typeof value==="boolean"){input=document.createElement("input");input.type="checkbox";input.checked=value;input.addEventListener("change",()=>{setAt(path,input.checked,target);label.textContent=label.textContent.split(" · ")[0]+(input.checked?" · Enabled":" · Disabled");});wrap.classList.add("full");const row=document.createElement("div");row.className="checkfield";row.append(input,document.createTextNode(value?"Enabled":"Disabled"));wrap.append(row);return wrap;}const multiline=typeof value==="string"&&(value.length>100||/description|body|excerpt|message|text|details|subtitle|answer|comment|bio|caption|note|terms/i.test(key));input=document.createElement(multiline?"textarea":"input");if(!multiline)input.type=typeof value==="number"?"number":"text";input.value=value??"";if(multiline){input.rows=4;wrap.classList.add("full");}if(path[0]==="products"&&key==="stock"){input.disabled=true;input.title="Stock is managed in the main Command Centre inventory workspace.";}input.addEventListener("input",()=>setAt(path,typeof value==="number"?(input.value===""?0:Number(input.value)):input.value,target));wrap.append(input);if(/image|photo|avatar|logo|banner|background|cover|featured_image|popup|gallery|photos/i.test(key)){wrap.classList.add("full");const preview=document.createElement("img");preview.className="image-preview";preview.alt="Image preview";preview.src=resolveImage(value);preview.hidden=!value;preview.onerror=()=>preview.hidden=true;wrap.append(preview);const actions=document.createElement("div");actions.className="image-manager";const upload=document.createElement("button");upload.type="button";upload.className="image-manager-upload";upload.innerHTML='<span class="image-manager-icon">↑</span><span><b>Upload image</b><small>Choose from your device</small></span>';const choose=document.createElement("button");choose.type="button";choose.className="image-manager-library";choose.innerHTML='<span>▦</span> Browse media library';const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp,image/avif";picker.hidden=true;const setImage=url=>{input.value=url;input.dispatchEvent(new Event("input",{bubbles:true}));preview.src=resolveImage(url);preview.hidden=!url;};upload.onclick=()=>picker.click();picker.onchange=async()=>{const file=picker.files?.[0];if(!file)return;try{const fd=new FormData();fd.append("file",file);const r=await fetch("/api/content-studio-upload",{method:"POST",credentials:"same-origin",body:fd});const d=await r.json();if(!r.ok)throw Error(d.error||"Upload failed");setImage(d.url);state.media=[];toast("Image uploaded and selected.");}catch(e){toast(e.message);}picker.value="";};choose.onclick=async()=>{const panel=wrap.querySelector(".image-picker-panel");if(panel){panel.remove();return;}const p=document.createElement("div");p.className="image-picker-panel";p.innerHTML='<div class="loading">Loading media…</div>';wrap.append(p);try{await loadMedia(true);p.innerHTML=state.media.length?'<div class="image-picker-grid">'+state.media.map(m=>'<button type="button" class="image-picker-option" data-select-media="'+esc(m.url)+'"><img src="'+esc(m.url)+'" alt=""><small>'+esc(m.filename)+'</small></button>').join("")+'</div>':'<div class="empty">No images uploaded yet.</div>';}catch(e){p.textContent=e.message;}};actions.append(upload,choose,picker);wrap.append(actions);}return wrap;}
-function setAt(path,value,target=state.editTarget||state.current?.data){if(!target)return;let ref=target;for(let i=0;i<path.length-1;i++)ref=ref[path[i]];ref[path[path.length-1]]=value;markDirty();}
-function renderObject(obj,path,root,target=state.editTarget||state.current?.data){
- const grid=document.createElement("div");grid.className="field-grid";
- for(const [k,v] of Object.entries(obj||{})){
-  if(k==="_comment"||k==="_id")continue;
-  if(Array.isArray(v)){
-   const block=document.createElement("section");block.className="content-library field full";
-   const head=document.createElement("div");head.className="library-head";
-   head.innerHTML='<h2>'+esc(k.replace(/_/g," "))+' <span class="library-count">'+v.length+'</span></h2>';
-   const add=document.createElement("button");add.type="button";add.className="btn primary";add.textContent="+ Add";
-   add.onclick=()=>{const fresh=v.length&&typeof v[0]==="object"?{}:"";v.push(fresh);markDirty();if(fresh&&typeof fresh==="object")openArrayModal(path.concat(k),v.length-1,target);else if(state.current)openEditor(false);else setView(state.view);};
-   head.append(add);block.append(head);
-   if(v.length&&typeof v[0]!=="object"){
-    const list=document.createElement("div");list.className="simple-list";
-    v.forEach((item,i)=>{const row=document.createElement("div");row.className="simple-list-row";row.style.cssText="display:flex;gap:7px;margin:7px 0;align-items:flex-start";
-     const input=/image|gallery|photos|images/i.test(k)?inputControl(k,item,path.concat(k,i),target):null;
-     if(input){input.style.flex="1";row.append(input);}else{const textInput=document.createElement("input");textInput.value=String(item??"");textInput.addEventListener("input",()=>setAt(path.concat(k,i),textInput.value,target));row.append(textInput);}
-     const remove=document.createElement("button");remove.type="button";remove.className="btn danger small";remove.textContent="×";remove.onclick=()=>{v.splice(i,1);markDirty();if(state.current)openEditor(false);else setView(state.view);};
-     row.append(remove);list.append(row);
-    });block.append(list);
-   }else{
-    const cards=document.createElement("div");cards.className="visual-content-grid";
-    v.forEach((item,i)=>{const title=item?.title||item?.question||item?.product||item?.commenter||item?.name||item?.caption||("Image "+(i+1));const img=imageValue(item);const el=document.createElement("article");el.className="visual-content-card";el.innerHTML='<div class="visual-card-media '+(!img?"no-image":"")+'">'+(img?'<img loading="lazy" src="'+esc(img)+'" alt="'+esc(title)+'">':"✦")+'</div><div class="visual-card-body"><div class="visual-card-meta">'+String(i+1).padStart(2,"0")+'</div><h3>'+esc(title)+'</h3><p>'+esc(summary(item)||"Open to edit this entry.")+'</p><div class="visual-card-foot"><button class="btn small" type="button">Edit ✎</button><button class="btn small danger" type="button">Delete</button></div></div>';
-     el.querySelector(".btn").onclick=()=>openArrayModal(path.concat(k),i,target);
-     el.querySelector(".danger").onclick=()=>{if(confirm("Remove this entry?")){v.splice(i,1);markDirty();if(state.current)openEditor(false);else setView(state.view);}};
-     cards.append(el);
-    });block.append(cards);
-   }
-   grid.append(block);
-  }else if(v&&typeof v==="object"){
-   const block=document.createElement("section");block.className="field full nested";const title=document.createElement("b");title.textContent=k.replace(/_/g," ");title.style.cssText="display:block;margin-bottom:10px;font:800 11px Manrope;color:#31536e";block.append(title);renderObject(v,path.concat(k),block,target);grid.append(block);
-  }else grid.append(inputControl(k,v,path.concat(k),target));
+function inputControl(key,value,path,target,field){
+ field=field||{};const widget=field.widget||(typeof value==="boolean"?"boolean":typeof value==="number"?"number":"string");
+ const wrap=document.createElement("div");wrap.className="field";if(["text","markdown","image","relation","other-product-setup"].includes(widget))wrap.classList.add("full");
+ const label=document.createElement("label");label.textContent=schemaLabel(field,key);wrap.append(label);
+ const hint=field.hint||field.description||"";let input;
+ const update=v=>setAt(path,v,target);
+ if(widget==="hidden")return wrap;
+ if(widget==="boolean"){const row=document.createElement("div");row.className="checkfield";input=document.createElement("input");input.type="checkbox";input.checked=!!value;const status=document.createElement("span");status.textContent=input.checked?"Enabled":"Disabled";input.onchange=()=>{update(input.checked);status.textContent=input.checked?"Enabled":"Disabled";};row.append(input,status);wrap.append(row);}
+ else if(["select","relation","category-select"].includes(widget)){
+  input=document.createElement("select");const empty=document.createElement("option");empty.value="";empty.textContent=widget==="relation"?"Choose a product":"Select an option";input.append(empty);
+  let opts=field.options||[];
+  if(widget==="relation"){opts=(state.records.products||[]).map(r=>({value:r.path.split("/").pop().replace(/\.md$/i,""),label:(state.previews.products||{})[r.path]?.title||fileTitle(r.path)}));}
+  opts.forEach(x=>{const o=document.createElement("option");o.value=typeof x==="object"?x.value:x;o.textContent=typeof x==="object"?(x.label||x.value):x;input.append(o);});
+  if(widget==="category-select"){
+   const note=document.createElement("small");note.className="field-hint";const actions=document.createElement("div");actions.className="field-actions";
+   const refresh=document.createElement("button");refresh.type="button";refresh.className="btn small";refresh.textContent="Refresh categories";
+   const create=document.createElement("button");create.type="button";create.className="btn small";create.textContent="＋ Create category";create.onclick=()=>setView("categories");
+   const load=async()=>{try{const r=await fetch("/content/product-categories/index.json",{cache:"no-store"});if(!r.ok)throw Error("Category index is not published yet.");const rows=await r.json();input.querySelectorAll("option:not(:first-child)").forEach(o=>o.remove());rows.filter(x=>x?.slug&&x.active!==false).forEach(x=>{const o=document.createElement("option");o.value=x.slug;o.textContent=x.title||x.slug;input.append(o);});input.value=value||"";note.textContent="Categories are loaded from Product Categories.";}catch(e){note.textContent=e.message;}};
+   refresh.onclick=load;actions.append(refresh,create);wrap.append(input,actions,note);load();
+  }else{input.value=value??"";wrap.append(input);}
+  input.addEventListener("change",()=>update(input.value));
+ }else if(widget==="image"){
+  input=document.createElement("input");input.type="text";input.value=value||"";input.placeholder="Image path or URL";
+  const preview=document.createElement("img");preview.className="image-preview";preview.alt="Image preview";preview.src=resolveImage(value);preview.hidden=!value;preview.onerror=()=>preview.hidden=true;
+  input.oninput=()=>{update(input.value);preview.src=resolveImage(input.value);preview.hidden=!input.value;};wrap.append(input,preview);
+  const actions=document.createElement("div");actions.className="image-manager";const upload=document.createElement("button");upload.type="button";upload.className="image-manager-upload";upload.textContent="↑ Upload image";const browse=document.createElement("button");browse.type="button";browse.className="image-manager-library";browse.textContent="▦ Browse media library";const picker=document.createElement("input");picker.type="file";picker.accept="image/jpeg,image/png,image/webp,image/avif";picker.hidden=true;
+  const setImage=url=>{input.value=url;update(url);preview.src=resolveImage(url);preview.hidden=!url;};upload.onclick=()=>picker.click();picker.onchange=async()=>{const file=picker.files?.[0];if(!file)return;try{const fd=new FormData();fd.append("file",file);const r=await fetch("/api/content-studio-upload",{method:"POST",credentials:"same-origin",body:fd});const d=await r.json();if(!r.ok)throw Error(d.error||"Upload failed");setImage(d.url);state.media=[];toast("Image uploaded and selected.");}catch(e){toast(e.message);}picker.value="";};
+  browse.onclick=async()=>{let panel=wrap.querySelector(".image-picker-panel");if(panel){panel.remove();return;}panel=document.createElement("div");panel.className="image-picker-panel";panel.textContent="Loading media…";wrap.append(panel);try{await loadMedia(true);panel.innerHTML=state.media.length?'<div class="image-picker-grid">'+state.media.map(m=>'<button type="button" class="image-picker-option" data-select-media="'+esc(m.url)+'"><img src="'+esc(m.url)+'" alt=""><small>'+esc(m.filename)+'</small></button>').join("")+'</div>':'<div class="empty">No images uploaded yet.</div>';}catch(e){panel.textContent=e.message;}};
+  actions.append(upload,browse,picker);wrap.append(actions);
+ }else if(widget==="datetime"||widget==="date"){
+  input=document.createElement("input");input.type=field.date_format&&!field.time_format?"date":"datetime-local";const v=String(value||"");input.value=v?(input.type==="date"?v.slice(0,10):v.slice(0,16)):"";input.onchange=()=>update(input.value?(input.type==="date"?input.value:new Date(input.value).toISOString()):"");wrap.append(input);
+ }else if(widget==="number"){
+  input=document.createElement("input");input.type="number";input.value=value??field.default??0;if(field.min!==undefined)input.min=field.min;if(field.max!==undefined)input.max=field.max;if(field.step!==undefined)input.step=field.step;input.oninput=()=>update(input.value===""?"":Number(input.value));wrap.append(input);
+ }else{
+  const multiline=widget==="text"||widget==="markdown"||(typeof value==="string"&&(value.length>100||/description|body|excerpt|message|text|details|subtitle|answer|comment|bio|caption|note|terms/i.test(key)));
+  input=document.createElement(multiline?"textarea":"input");if(!multiline)input.type="text";input.value=value??"";if(multiline){input.rows=4;wrap.classList.add("full");}input.oninput=()=>update(input.value);wrap.append(input);
  }
+ if(path[0]==="products"&&key==="stock"){const c=wrap.querySelector("input,select,textarea");if(c){c.disabled=true;c.title="Stock is managed in the main Command Centre inventory workspace.";}}
+ if(field.required===true){const c=wrap.querySelector("input,select,textarea");if(c)c.required=true;label.textContent+=" *";}
+ if(hint){const n=document.createElement("small");n.className="field-hint";n.textContent=hint;wrap.append(n);}
+ return wrap;
+}
+function setAt(path,value,target=state.editTarget||state.current?.data){if(!target)return;let ref=target;for(let i=0;i<path.length-1;i++)ref=ref[path[i]];ref[path[path.length-1]]=value;markDirty();}
+function renderObject(obj,path,root,target=state.editTarget||state.current?.data,fieldsOverride){
+ const fields=fieldsOverride||schemaFieldsAt(path),grid=document.createElement("div");grid.className="field-grid";const seen=new Set();
+ (fields||[]).forEach(f=>{
+  if(!f?.name||f.widget==="hidden")return;const k=f.name;seen.add(k);if(!(k in obj))obj[k]=schemaDefault(f);const v=obj[k],p=path.concat(k);
+  if(f.widget==="other-product-setup"){
+   if(!obj[k]||typeof obj[k]!=="object")obj[k]={enabled:false};const block=document.createElement("section");block.className="field full nested";
+   const custom=[{name:"brand",label:"Brand",widget:"string"},{name:"variant",label:"Variant / Model",widget:"string"},{name:"size",label:"Size / Volume",widget:"string"},{name:"scent_family",label:"Scent Family",widget:"string"},{name:"concentration",label:"Fragrance Concentration",widget:"string"},{name:"scent_notes",label:"Scent Notes",widget:"text"},{name:"specifications",label:"Additional Specifications",widget:"text"}];
+   const toggle=inputControl("enabled",obj[k].enabled,p.concat("enabled"),target,{label:"Other PhoneYa2 Product",widget:"boolean"});block.append(toggle);
+   if(obj[k].enabled){applySchemaDefaults(obj[k],custom);renderObject(obj[k],p,block,target,custom);}grid.append(block);
+  }else if(f.widget==="object"){
+   const block=document.createElement("section");block.className="field full nested";const h=document.createElement("b");h.textContent=schemaLabel(f,k);block.append(h);renderObject(v||{},p,block,target,f.fields||[]);grid.append(block);
+  }else if(f.widget==="list"){
+   if(!Array.isArray(obj[k]))obj[k]=[];const arr=obj[k],block=document.createElement("section");block.className="content-library field full";const head=document.createElement("div");head.className="library-head";const h=document.createElement("h2");h.textContent=schemaLabel(f,k)+" ";const count=document.createElement("span");count.className="library-count";count.textContent=arr.length;h.append(count);const add=document.createElement("button");add.type="button";add.className="btn primary";add.textContent="+ Add";add.onclick=()=>{const child=f.fields|| (f.field?[f.field]:[]),item=f.fields?buildSchemaObject(child):schemaDefault(f.field||{widget:"string"});arr.push(item);markDirty();if(f.fields)openArrayModal(p,arr.length-1,target,child);else if(state.current)openEditor(false);else renderSettings(state.view);};head.append(h,add);block.append(head);
+   if(f.fields){const cards=document.createElement("div");cards.className="visual-content-grid";arr.forEach((item,i)=>{const name=item?.title||item?.question||item?.product||item?.commenter||item?.name||item?.value||("Entry "+(i+1)),img=imageValue(item),el=document.createElement("article");el.className="visual-content-card";el.innerHTML='<div class="visual-card-media '+(!img?"no-image":"")+'">'+(img?'<img loading="lazy" src="'+esc(img)+'" alt="">':"✦")+'</div><div class="visual-card-body"><h3>'+esc(name)+'</h3><p>'+esc(summary(item)||"Open to edit this entry.")+'</p><div class="visual-card-foot"><button class="btn small">Edit ✎</button><button class="btn small danger">Delete</button></div></div>';el.querySelector(".btn").onclick=()=>openArrayModal(p,i,target,child);el.querySelector(".danger").onclick=()=>{if(confirm("Remove this entry?")){arr.splice(i,1);markDirty();if(state.current)openEditor(false);else renderSettings(state.view);}};cards.append(el);});block.append(cards);}
+   else arr.forEach((item,i)=>{const row=document.createElement("div");row.className="simple-list-row";row.append(inputControl(f.field?.name||k,item,p.concat(i),target,f.field||{label:f.label,widget:"string"}));const del=document.createElement("button");del.type="button";del.className="btn danger small";del.textContent="×";del.onclick=()=>{arr.splice(i,1);markDirty();if(state.current)openEditor(false);else renderSettings(state.view);};row.append(del);block.append(row);});
+   grid.append(block);
+  }else grid.append(inputControl(k,v,p,target,f));
+ });
+ Object.entries(obj||{}).forEach(([k,v])=>{if(seen.has(k)||k==="_comment"||k==="_id")return;if(v&&typeof v==="object"&&!Array.isArray(v)){const block=document.createElement("section");block.className="field full nested";const h=document.createElement("b");h.textContent=schemaLabel(null,k);block.append(h);renderObject(v,path.concat(k),block,target,[]);grid.append(block);}else grid.append(inputControl(k,v,path.concat(k),target,{name:k,label:schemaLabel(null,k),widget:typeof v==="boolean"?"boolean":typeof v==="number"?"number":"string"}));});
  root.append(grid);
 }
-function openArrayModal(path,index,target=state.editTarget||state.current?.data){const arr=path.reduce((o,k)=>o[k],target),original=arr[index],item=clone(original);const modal=ensureModal();$("#studioModalTitle").textContent="Edit "+(item.title||item.question||item.product||item.name||"entry");const content=$("#studioModalContent");content.innerHTML="";renderObject(item,path.concat(index),content,item);const close=save=>{if(save){arr[index]=item;markDirty();}modal.hidden=true;if(state.current)openEditor(false);else setView(state.view);};$("#studioModalSave").onclick=()=>close(true);$("#studioModalCancel").onclick=()=>close(false);$(".item-modal-close",modal).onclick=()=>close(false);$(".item-modal-backdrop",modal).onclick=()=>close(false);modal.hidden=false;}
+function openArrayModal(path,index,target=state.editTarget||state.current?.data,fieldsOverride){
+ const arr=path.reduce((o,k)=>o[k],target),item=clone(arr[index]),modal=ensureModal(),fields=fieldsOverride||schemaFieldsAt(path);applySchemaDefaults(item,fields);
+ $("#studioModalTitle").textContent="Edit "+(item.title||item.question||item.product||item.name||"entry");const content=$("#studioModalContent");content.innerHTML="";renderObject(item,path.concat(index),content,item,fields);
+ const close=save=>{if(save){arr[index]=item;markDirty();}modal.hidden=true;if(state.current)openEditor(false);else renderSettings(state.view);};
+ $("#studioModalSave").onclick=()=>close(true);$("#studioModalCancel").onclick=()=>close(false);$(".item-modal-close",modal).onclick=()=>close(false);$(".item-modal-backdrop",modal).onclick=()=>close(false);modal.hidden=false;
+}
 function openEditor(focus=true){const c=state.current;if(!c)return;const modal=ensureModal();state.editTarget=c.data;$("#studioModalTitle").textContent=(c.isNew?"Create ":"Edit ")+(c.data.title||c.data.season_label||c.data.commenter||"website content");const content=$("#studioModalContent");content.innerHTML="";const intro=document.createElement("div");intro.className="editor-note";intro.textContent=c.kind==="products"?"Product stock is managed by the existing Inventory workspace. Stock is read-only here; all other product content is managed in this studio.":"Changes are saved directly to the website repository when you save.";content.append(intro);renderObject(c.data,[],content);if(c.kind==="blog"){const body=document.createElement("div");body.className="field full";const label=document.createElement("label");label.textContent="Article body · Markdown";const ta=document.createElement("textarea");ta.rows=15;ta.value=c.body||"";ta.addEventListener("input",()=>{c.body=ta.value;markDirty();});body.append(label,ta);content.append(body);}if(c.kind==="products"){const stock=content.querySelector('input');/* stock values are preserved; product inventory remains in the main Command Centre. */}$("#studioModalSave").onclick=async()=>{modal.hidden=true;await saveCurrent();};$("#studioModalCancel").onclick=()=>{modal.hidden=true;};$(".item-modal-close",modal).onclick=()=>{modal.hidden=true;};$(".item-modal-backdrop",modal).onclick=()=>{modal.hidden=true;};modal.hidden=false;}
 async function saveCurrent(){const c=state.current;if(!c)return;try{let path=c.path,content;if(c.kind==="json")content=JSON.stringify(c.data,null,2)+"\n";else content=makeMarkdown(c.data,c.body||"");if(c.isNew){path=collections[c.kind].dir+"/"+slug(c.data.title||c.data.season_label||c.data.commenter)+ (collections[c.kind].kind==="json"?".json":".md");}const d=await api(path,{method:c.isNew?"POST":"PUT",body:JSON.stringify({path,content,sha:c.sha})});toast(d.message||"Saved to GitHub main.");c.path=path;c.sha=d.sha;c.isNew=false;clearDirty();await refreshCurrentList();}catch(e){toast("Save failed: "+e.message);}}
 async function refreshCurrentList(){const v=state.view;if(collections[v])state.records[v]=await loadDirectory(collections[v].dir);renderCollection(v);}
