@@ -39,7 +39,7 @@ for (const file of externalScripts) {
     process.exitCode = 1;
   }
 }
-for (const file of ['admin/command-center-agents.js', 'admin/command-center-partners.js']) {
+for (const file of ['admin/command-center-agents.js', 'admin/command-center-partners.js', 'admin/command-center-comments.js']) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   const match = source.match(/const runnerCode=("(?:\\.|[^"\\])*");/);
   if (!match) throw new Error(file + ': isolated workspace runner code is missing.');
