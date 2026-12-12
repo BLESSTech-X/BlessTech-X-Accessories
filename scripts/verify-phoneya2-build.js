@@ -169,6 +169,19 @@ const storefrontNotificationsPath = path.join(root, 'store-notifications.js');
 try {
   const commandCentre = fs.readFileSync(commandCentrePath, 'utf8');
   const storefrontNotifications = fs.readFileSync(storefrontNotificationsPath, 'utf8');
+  const nativeCommunications = fs.readFileSync(path.join(root, 'admin', 'command-center-communications.js'), 'utf8');
+  const nativeCampaigns = fs.readFileSync(path.join(root, 'admin', 'command-center-campaigns.js'), 'utf8');
+  const navigationController = fs.readFileSync(path.join(root, 'admin', 'command-center-extreme.js'), 'utf8');
+  const navigationStyles = fs.readFileSync(path.join(root, 'admin', 'command-center-extreme.css'), 'utf8');
+  if (!commandCentre.includes('command-center-communications.js') || !commandCentre.includes('PY2NativeCommunications.mount')) fail('Communication Centre must mount as a native Command Centre section.');
+  if (!commandCentre.includes('command-center-campaigns.js') || !commandCentre.includes('PY2NativeCampaigns.mount')) fail('Campaign Studio must mount as a native Command Centre section.');
+  if (commandCentre.includes('mountAdminWorkspace(targets.communications') || commandCentre.includes('mountAdminWorkspace(targets.campaigns')) fail('Communications and Campaigns must not be mounted in iframes.');
+  if (!commandCentre.includes('data-approve-notification') || !commandCentre.includes("action:'approve_campaign'") || !commandCentre.includes('notificationWorkItems')) fail('Notification approvals must connect to a real linked campaign action.');
+  if (!nativeCampaigns.includes('focusCampaign') || !nativeCampaigns.includes('window.PY2NativeCampaigns={mount,focusCampaign}')) fail('Native Campaign Studio must support work-queue deep links.');
+  if (!nativeCommunications.includes('data-review-drafts') || !nativeCommunications.includes('tab-campaigns')) fail('Communications automation review must open the pending campaign draft.');
+  if (!navigationController.includes("e.key==='Escape'") || !navigationController.includes('!nav.contains(e.target)')) fail('The single header menu must support Escape and outside-click dismissal.');
+  if (!navigationStyles.includes('#cc-main-header #workspace-nav.cc-header-navigation') || !navigationStyles.includes('body.cc-nav-open #cc-main-header #workspace-nav.cc-header-navigation')) fail('Command Centre must use one header-attached section menu.');
+
   if (!commandCentre.includes('/admin/work-queue.js')) fail('Command Centre does not load its prepared-work interface.');
   if (!commandCentre.includes('notification-thumb')) fail('Command Centre notification thumbnails are missing.');
   if (!storefrontNotifications.includes('py2-notify-thumb') || !storefrontNotifications.includes('py2-notify-popup-image')) {
@@ -234,7 +247,7 @@ try {
     ['image-backed popup alerts', /work-popup-image/],
     ['searchable prepared-work list', /work-search/],
     ['category filters', /work-filter/],
-    ['owner approval action', /data-work-action="approve"/],
+    ['generic task review action', /Mark reviewed/],
     ['completion and ignore actions', /data-work-action="complete"|data-work-action="ignore"/],
     ['deduplicated staggered popups', /detectNewWork[\s\S]*popupQueue/]
   ]) if (!pattern.test(workQueue)) fail('Prepared-work interface is missing ' + label + '.');
@@ -243,6 +256,7 @@ try {
     fail('Prepared-work API is missing approval handling or truthful campaign status.');
   }
   pass('Prepared-work interface includes image alerts, search, filters and owner-controlled task actions.');
+  if (!api.includes('action==="approve_campaign"')) fail('Prepared-work API must expose a real campaign approval action.');
   const campaignApi = fs.readFileSync(path.join(root, 'functions', 'api', 'campaigns.js'), 'utf8');
   if (!campaignApi.includes('deliveryChannels.includes("email")')) fail('Campaign send endpoint must enforce the saved email delivery channel server-side.');
   pass('Campaign email delivery is restricted by the saved server-side channel selection.');
