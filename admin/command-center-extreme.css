@@ -1815,7 +1815,7 @@ body:has(#dashboard:not(.hidden)) .cc-float-tools.cc-float-tools-grouped{right:1
 .notification-actions .notification-approve:hover{background:#d9f1e3!important;border-color:#9fd8b8!important}
 
 /* Stable single navigation row: visible by default, controlled by the header menu button. */
-#cc-main-header{position:sticky!important;top:0!important;z-index:500!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px 14px!important;overflow:visible!important;min-height:66px!important}
+#cc-main-header{position:sticky!important;top:0!important;z-index:500!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px 14px!important;overflow:visible!important;height:auto!important;min-height:66px!important;padding:9px 18px!important}
 #cc-main-header .brand{flex:0 0 auto!important}
 #cc-main-header #cc-menu-toggle{display:grid!important;place-content:center!important;gap:5px!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;border:1px solid #dbe3ef!important;border-radius:11px!important;background:#fff!important;cursor:pointer!important;pointer-events:auto!important;position:relative!important;z-index:502!important}
 #cc-main-header #cc-menu-toggle span{display:block!important;width:17px!important;height:2px!important;border-radius:2px!important;background:#20324b!important}
@@ -1829,3 +1829,5 @@ body:has(#dashboard:not(.hidden)) .cc-float-tools.cc-float-tools-grouped{right:1
 #dashboard>.intro,#dashboard>#global-message,#dashboard>#heads-up,#workspace-views,#dashboard #overview-chart-grid,#bi-dashboard{margin-left:0!important}
 #workspace-views{min-width:0!important}
 @media(max-width:700px){#cc-main-header{gap:7px!important;padding:9px 12px!important}#cc-main-header .brand{max-width:55vw!important}#cc-main-header .top-right{font-size:10px!important}#cc-main-header #workspace-nav.cc-header-navigation{padding-top:8px!important}}
+
+body:has(#dashboard.hidden) #cc-main-header #workspace-nav{display:none!important}
