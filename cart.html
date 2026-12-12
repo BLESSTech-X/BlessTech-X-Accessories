@@ -721,17 +721,32 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
   }
   async function loadProducts(){
     try{
-      const response=await fetch("/content/products/index.json",{cache:"no-store"});
-      if(!response.ok)throw new Error();
-      const slugs=await response.json();if(!Array.isArray(slugs))throw new Error();
-      const results=await Promise.allSettled(slugs.map(async slug=>{
-        if(typeof slug!=="string"||!/^[a-z0-9][a-z0-9-]{0,100}$/.test(slug))return null;
-        const r=await fetch("/content/products/"+slug+".md",{cache:"no-store"});if(!r.ok)return null;
-        return parseProduct(await r.text(),slug);
-      }));
-      results.forEach(result=>{if(result.status==="fulfilled"&&result.value)products.set(result.value.slug,result.value);});
+      const response=await fetch("/content/products/catalog.json");
+      if(response.ok){
+        const catalog=await response.json();
+        if(Array.isArray(catalog)&&catalog.length){
+          catalog.forEach(p=>{
+            if(!p||typeof p.slug!=="string"||!p.title||!Number.isFinite(Number(p.price))||!Number.isFinite(Number(p.stock)))return;
+            products.set(p.slug,{slug:p.slug,title:String(p.title),price:Number(p.price),stock:Math.max(0,Math.floor(Number(p.stock))),image:String(p.image||"")});
+          });
+        }
+      }
+      if(!products.size)throw new Error("Compact catalogue unavailable");
       render();
-    }catch(_){showNotice("We couldn't load current product details. Please refresh the page or return to the shop.");render(true);}
+    }catch(catalogError){
+      try{
+        const response=await fetch("/content/products/index.json");
+        if(!response.ok)throw new Error();
+        const slugs=await response.json();if(!Array.isArray(slugs))throw new Error();
+        const results=await Promise.allSettled(slugs.map(async slug=>{
+          if(typeof slug!=="string"||!/^[a-z0-9][a-z0-9-]{0,100}$/.test(slug))return null;
+          const r=await fetch("/content/products/"+slug+".md");if(!r.ok)return null;
+          return parseProduct(await r.text(),slug);
+        }));
+        results.forEach(result=>{if(result.status==="fulfilled"&&result.value)products.set(result.value.slug,result.value);});
+        render();
+      }catch(_){showNotice("We couldn't load current product details. Please refresh the page or return to the shop.");render(true);}
+    }
   }
   function showNotice(message){$("notice").textContent=message;$("notice").classList.add("show");}
   function hideNotice(){$("notice").textContent="";$("notice").classList.remove("show");}
