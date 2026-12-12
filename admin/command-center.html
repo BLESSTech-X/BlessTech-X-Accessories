@@ -121,15 +121,6 @@
 <link rel="stylesheet" href="/admin/command-center-extreme.css?v=20261213-auditnav1">
 <link rel="stylesheet" href="/admin/shared-admin.css?v=20261102-compactmenu1">
 <style>
-.py2-partner-workspace{padding:0!important;overflow:hidden}
-.py2-partner-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;padding:22px 22px 14px}
-.py2-partner-head h2{margin:5px 0;font-size:22px}
-.py2-partner-head p{margin:0;color:var(--muted);font-size:12px}
-.py2-partner-kicker{font-size:10px;font-weight:900;letter-spacing:1.5px;color:var(--orange)}
-.py2-partner-shortcuts{display:flex;gap:7px;flex-wrap:wrap;padding:0 22px 15px}
-.py2-partner-shortcuts span{border:1px solid #e6eaf1;background:#f8faff;border-radius:8px;padding:7px 10px;font-size:10px;font-weight:800;color:#566176}
-#py2-partner-admin-frame{display:block;width:100%;height:1700px;border:0;border-top:1px solid var(--line);background:#f5f7fb}
-@media(max-width:600px){.py2-partner-head{padding:16px}.py2-partner-shortcuts{padding:0 16px 13px}#py2-partner-admin-frame{height:1900px}}
 </style>
 <style>
 #cc-system-overview{margin:0 0 16px;padding:20px;border-radius:17px;background:linear-gradient(135deg,#101827,#1b2b48);color:#fff;border:1px solid #263a5c;box-shadow:0 14px 34px #10182716}
@@ -406,6 +397,7 @@ body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{displa
 <script src="/admin/command-center-communications.js?v=20261213-approval1"></script>
 <script src="/admin/command-center-orders.js?v=20261213-native1"></script>
 <script src="/admin/command-center-agents.js?v=20261213-native1"></script>
+<script src="/admin/command-center-partners.js?v=20261213-native1"></script>
 <script>
 (function(){
 'use strict';
@@ -1218,10 +1210,8 @@ function renderCommandCentreExtensions(){
  moneyView.innerHTML=card('PhoneYa2 financial overview','Period-based sales, agent earnings, commissions and payout records.','<div class="resource-filters" role="group" aria-label="Financial reporting period"><button type="button" class="resource-filter" data-financial-period="1d" aria-pressed="'+(financialPeriod==='1d')+'">1 Day</button><button type="button" class="resource-filter" data-financial-period="7d" aria-pressed="'+(financialPeriod==='7d')+'">1 Week</button><button type="button" class="resource-filter" data-financial-period="30d" aria-pressed="'+(financialPeriod==='30d')+'">30 Days</button><button type="button" class="resource-filter" data-financial-period="90d" aria-pressed="'+(financialPeriod==='90d')+'">90 Days</button><button type="button" class="resource-filter" data-financial-period="all" aria-pressed="'+(financialPeriod==='all')+'">All Time</button></div><div id="financial-summary-content" style="margin-top:14px"><p class="muted">Loading financial records…</p></div>','ZK')+card('Financial integrity','Know what is confirmed and what still needs reconciliation.','<div class="health-grid"><div class="health-item"><span class="health-symbol warn">!</span><div><strong>Cash collected</strong><small>Bank and mobile-money receipts are not yet reconciled to orders.</small></div></div><div class="health-item"><span class="health-symbol warn">!</span><div><strong>Gross and net profit</strong><small>Supplier costs, delivery, refunds and operating expenses need a ledger.</small></div></div><div class="health-item"><span class="health-symbol">✓</span><div><strong>Agent commissions</strong><small>Existing commission ledger and payout records are now included separately.</small></div></div><div class="health-item"><span class="health-symbol warn">!</span><div><strong>Advertising and partner income</strong><small>Receipts still need verified financial integration.</small></div></div></div>','🛡️')+card('Order performance','Order activity for the selected period is shown above.','<p class="muted">Cancelled orders are excluded from recorded sales value. Delivered order value is shown separately. Neither figure should be mistaken for confirmed cash received or profit.</p>','📊');
  moneyView.querySelectorAll('[data-financial-period]').forEach(button=>button.addEventListener('click',()=>{financialPeriod=button.dataset.financialPeriod;moneyView.querySelectorAll('[data-financial-period]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));loadFinancialSummary();}));
  loadFinancialSummary();
- const partnerEmbedPanel=network.querySelector('.py2-partner-workspace');
  network.replaceChildren();
- network.innerHTML=card('Agent and affiliate network','Use the current agent system; do not infer agent performance from registrations alone.','<p class="muted">The current PY2-360 Agent Desk is linked below. Live agent counts, referral-attributed eligible orders and paid commission totals are not loaded into this Command Centre overview.</p><div class="growth-links"><a href="/agents/py2-360.html">Open PY2-360 Agent Desk ↗</a><a href="/agents/">Agent system ↗</a></div>','👥')+card('Partner Network','Track leads, paid plans, campaign delivery and renewal opportunities.','<p class="muted">Partner Network Control and the Partner Studio are available, but partner counts, paid receipts, impressions, clicks, renewals and campaign profitability are not currently synchronised into this panel. Check each source dashboard until a verified reporting integration is connected.</p><div class="growth-links"><a href="/partners-admin/index.html">Partner Network Control ↗</a><a href="/partners-dashboard/index.html">Partner Studio ↗</a><a href="/partners/index.html">Join PhoneYa2 Partners ↗</a></div>','📣')+card('Customer and content engine','Turn content and customer signals into measured growth.','<p class="muted">Use GA4 to find pages attracting visits, Search Console to inspect search visibility, the CMS to improve product pages and the Communication Centre to diagnose customer notification issues. Attribute campaign sources before deciding what is working.</p><div class="growth-links"><a href="/admin/communications.html">Communication Centre ↗</a><a href="/admin/campaigns.html">Email Campaigns ↗</a><a href="/admin/" target="_blank" rel="noopener noreferrer">Product CMS ↗</a></div>','🧩');
- if(partnerEmbedPanel)network.append(partnerEmbedPanel);
+ if(window.PY2NativePartners?.mount)window.PY2NativePartners.mount(network);else network.innerHTML='<div class="panel">Partner Network could not initialise. Refresh the Command Centre.</div>';
 
  lab.replaceChildren();
  const labTemplates=[
@@ -1395,7 +1385,7 @@ const savedChartRange=localStorage.getItem('phoneya2_cc_chart_days')||'7';window
   <script src="/admin/customer-studio.js?v=20261212-retention1" defer></script>
   <script src="/password-visibility.js" defer></script>
 <script src="/admin/shared-admin.js?v=20261212-single-header-nav3" defer></script>
-<script src="/admin/partner-network-embed.js?v=20261104-integrated1" defer></script>
+
 
 </body>
 </html>
