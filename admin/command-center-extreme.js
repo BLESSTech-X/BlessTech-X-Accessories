@@ -203,10 +203,22 @@
     nav.setAttribute('aria-label','Command Centre sections');
     if(nav.parentElement!==topbar)topbar.insertBefore(nav,right);
     const caption=$('#cc-topbar-caption');if(caption)caption.remove();
-    // Remove every legacy/secondary navigation surface. The header tablist is authoritative.
-    $('#cc-menu-toggle')?.remove();
+    // Keep one menu control for the same header navigation; never create a second section menu.
+    let toggle=$('#cc-menu-toggle');
+    if(!toggle){
+      toggle=document.createElement('button');toggle.type='button';toggle.id='cc-menu-toggle';toggle.className='cc-menu-togg';
+      toggle.setAttribute('aria-label','Open sections menu');toggle.setAttribute('aria-expanded','false');
+      toggle.innerHTML='<span></span><span></span><span></span>';
+      topbar.insertBefore(toggle,nav);
+    }
+    const closeMenu=()=>{document.body.classList.remove('cc-nav-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open sections menu');};
+    if(toggle.dataset.bound!=='1'){
+      toggle.dataset.bound='1';
+      toggle.addEventListener('click',()=>{const open=!document.body.classList.contains('cc-nav-open');document.body.classList.toggle('cc-nav-open',open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close sections menu':'Open sections menu');});
+      nav.addEventListener('click',e=>{if(e.target.closest('.workspace-tab'))closeMenu();});
+    }
     document.querySelectorAll('.cc-nav-overlay,#cc-bottom-navigation,.py2-admin-sidebar,#cc-secondary-navigation,.cc-secondary-navigation').forEach(el=>el.remove());
-    document.body.classList.remove('cc-nav-open','cc-nav-collapsed','py2-admin-shell-active');
+    document.body.classList.remove('cc-nav-collapsed','py2-admin-shell-active');
     nav.dataset.headerNav='1';
     // Guard against duplicate tablists left by older injected layouts or cached scripts.
     document.querySelectorAll('[aria-label="Command Centre sections"],[aria-label="Command Centre page navigation"]').forEach(el=>{if(el!==nav)el.remove();});
