@@ -9,6 +9,9 @@ const links=[
  {label:'PhoneYa2 Studio',icon:'✎',href:'/admin/content-studio.html',match:['content-studio.html']}
 ];
 const path=location.pathname;
+// The Command Centre owns its complete section navigation in the main header.
+// Do not inject the separate shared-admin sidebar on this page.
+if(path==='/admin/command-center.html'||path==='/admin/command-center')return;
 function visible(el){return !!el&&!el.classList.contains('hidden')&&getComputedStyle(el).display!=='none'}
 function mount(){
  if(document.body.classList.contains('py2-admin-shell-active'))return;
