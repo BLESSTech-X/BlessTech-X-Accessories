@@ -393,11 +393,6 @@ body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{displa
   <div class="footer-note">PhoneYa2 Command Centre · Private administration area · <span id="last-updated">Data not refreshed yet</span></div>
 </section>
 </main>
-<script src="/admin/command-center-campaigns.js?v=20261213-deeplink1"></script>
-<script src="/admin/command-center-communications.js?v=20261213-approval1"></script>
-<script src="/admin/command-center-orders.js?v=20261213-native1"></script>
-<script src="/admin/command-center-agents.js?v=20261213-native2"></script>
-<script src="/admin/command-center-partners.js?v=20261213-native2"></script>
 <script>
 (function(){
 'use strict';
@@ -1047,18 +1042,41 @@ function setupWorkspace(){
  const defs=[['overview','Overview','◈'],['assistant','AI Assistant','✧'],['actions','Today’s Actions','⚡'],['money','Money','💰'],['analytics','Analytics','↗'],['orders','Orders','▤'],['inventory','Stock','▦'],['network','Partners','👥'],['agents','Agents','◎'],['health','Site Health','⌁'],['growth','Growth Insights','✦'],['experiments','Growth Lab','🧪'],['resources','Tools','⚙'],['notifications','Notifications','♧'],['communications','Communications','✉'],['campaigns','Campaigns','📣']],targets={};
  defs.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.className='workspace-tab';b.id='tab-'+v[0];b.setAttribute('role','tab');b.setAttribute('aria-controls','view-'+v[0]);b.setAttribute('aria-selected',String(i===0));b.tabIndex=i===0?0:-1;b.textContent=v[2]+' '+v[1];if(v[0]==='notifications'){const badge=document.createElement('span');badge.className='notification-count';badge.id='cc-notification-badge';badge.hidden=true;b.append(badge);}else if(v[0]==='orders'||v[0]==='inventory'||v[0]==='resources'){const badge=document.createElement('span');badge.className='notification-count';badge.id='cc-'+v[0]+'-badge';badge.hidden=true;b.append(badge);}b.addEventListener('click',()=>activateWorkspaceTab(v[0],true));b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const all=[...nav.querySelectorAll('[role="tab"]')],n=(i+(e.key==='ArrowRight'?1:defs.length-1))%defs.length;all[n].focus();activateWorkspaceTab(defs[n][0],true);}});nav.append(b);const p=document.createElement('section');p.className='workspace-view';p.id='view-'+v[0];p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby','tab-'+v[0]);p.hidden=i!==0;viewsHost.append(p);targets[v[0]]=p;});
  const place=(node,tab)=>{if(node)targets[tab].append(node);};
+ const nativeWorkspaceModules={
+  orders:{src:'/admin/command-center-orders.js?v=20261213-native1',target:targets.orders,label:'Order Desk',ready:()=>!!window.PY2NativeOrders,mount:()=>window.PY2NativeOrders.mount(targets.orders)},
+  agents:{src:'/admin/command-center-agents.js?v=20261213-native2',target:targets.agents,label:'Agent Network',ready:()=>!!window.PY2NativeAgents,mount:()=>window.PY2NativeAgents.mount(targets.agents)},
+  network:{src:'/admin/command-center-partners.js?v=20261213-native2',target:targets.network,label:'Partner Network',ready:()=>!!window.PY2NativePartners,mount:()=>window.PY2NativePartners.mount(targets.network)},
+  communications:{src:'/admin/command-center-communications.js?v=20261213-approval1',target:targets.communications,label:'Communications Centre',ready:()=>!!window.PY2NativeCommunications,mount:()=>window.PY2NativeCommunications.mount(targets.communications)},
+  campaigns:{src:'/admin/command-center-campaigns.js?v=20261213-deeplink1',target:targets.campaigns,label:'Campaign Studio',ready:()=>!!window.PY2NativeCampaigns,mount:()=>window.PY2NativeCampaigns.mount(targets.campaigns)}
+ };
+ function ensureWorkspaceModule(id){
+  const module=nativeWorkspaceModules[id];if(!module)return Promise.resolve();
+  if(module.mounted)return Promise.resolve();
+  if(module.promise)return module.promise;
+  const target=module.target;target.querySelector('[data-module-loader]')?.remove();
+  const loader=document.createElement('div');loader.className='panel workspace-module-loading';loader.dataset.moduleLoader=id;loader.textContent='Loading '+module.label+'…';target.append(loader);
+  const mount=()=>{loader.remove();module.mount();module.mounted=true;};
+  if(module.ready()){try{mount();return Promise.resolve();}catch(error){loader.textContent='Could not open '+module.label+': '+error.message;return Promise.reject(error);}}
+  const script=document.createElement('script');script.src=module.src;script.async=true;
+  module.promise=new Promise((resolve,reject)=>{
+   script.onload=()=>{try{mount();resolve();}catch(error){loader.textContent='Could not open '+module.label+': '+error.message;module.promise=null;reject(error);}};
+   script.onerror=()=>{loader.textContent='Could not load '+module.label+'. Refresh the Command Centre and try again.';module.promise=null;reject(new Error('Could not load '+module.label+'.'));};
+  });
+  document.head.append(script);return module.promise;
+ }
+ window.PY2EnsureWorkspaceModule=ensureWorkspaceModule;
  dashboard.addEventListener('click',e=>{
   if(e.defaultPrevented)return;
   const link=e.target.closest('a[href]');if(!link)return;
   const url=new URL(link.href,location.href);if(url.origin!==location.origin)return;
   if(url.pathname==='/admin/communications.html'){e.preventDefault();activateWorkspaceTab('communications',true);}
   else if(url.pathname==='/admin/orders.html'){e.preventDefault();activateWorkspaceTab('orders',true);}
-  else if(url.pathname==='/admin/campaigns.html'){e.preventDefault();activateWorkspaceTab('campaigns',true);const campaignId=url.searchParams.get('campaign');if(campaignId)setTimeout(()=>window.PY2NativeCampaigns?.focusCampaign(campaignId),180);}
+  else if(url.pathname==='/admin/campaigns.html'){e.preventDefault();activateWorkspaceTab('campaigns',true);const campaignId=url.searchParams.get('campaign');if(campaignId)ensureWorkspaceModule('campaigns').then(()=>window.PY2NativeCampaigns?.focusCampaign(campaignId)).catch(error=>console.warn(error));}
  });
- if(window.PY2NativeAgents?.mount)window.PY2NativeAgents.mount(targets.agents);else targets.agents.innerHTML='<div class="panel">Agent Network could not initialise. Refresh the Command Centre.</div>';
+ 
 
- if(window.PY2NativeCommunications?.mount)window.PY2NativeCommunications.mount(targets.communications);else targets.communications.innerHTML='<div class="panel">Communication Centre could not initialise. Refresh the Command Centre.</div>';
- if(window.PY2NativeCampaigns?.mount)window.PY2NativeCampaigns.mount(targets.campaigns);else targets.campaigns.innerHTML='<div class="panel">Campaign Studio could not initialise. Refresh the Command Centre.</div>';
+ 
+ 
  const notifications=document.createElement('section');notifications.className='notification-panel';notifications.innerHTML='<div class="notification-toolbar"><div><div class="eyebrow">BUSINESS ACTIVITY</div><h2 style="margin:3px 0">Notifications</h2><p class="muted" style="margin:0">New events and important issues across PhoneYa2.</p></div><button type="button" class="notification-mark-all" id="cc-notifications-mark-all">Mark all as read</button></div><div class="notification-filters" role="group" aria-label="Notification filter"><button class="notification-filter" data-notification-filter="all" aria-pressed="true">All</button><button class="notification-filter" data-notification-filter="unread" aria-pressed="false">Unread</button><button class="notification-filter" data-notification-filter="read" aria-pressed="false">Read</button></div><div id="cc-notification-list" class="notification-list" aria-live="polite" style="margin-top:14px"><div class="notification-empty">Loading notifications…</div></div>';
  targets.notifications.append(notifications);
  notifications.addEventListener('click',async e=>{
@@ -1111,7 +1129,7 @@ notifications.addEventListener('click',e=>{
  const item=notificationRows.find(n=>n.id===open.dataset.notificationOpen);if(!item?.destination&&!open.href)return;
  e.preventDefault();const url=new URL(open.href,location.href);
  if(url.pathname==='/admin/orders.html'){activateWorkspaceTab('orders',true);loadAdminNotifications();}
- else if(url.pathname==='/admin/campaigns.html'){activateWorkspaceTab('campaigns',true);const id=url.searchParams.get('campaign');if(id)setTimeout(()=>window.PY2NativeCampaigns?.focusCampaign(id),180);}
+ else if(url.pathname==='/admin/campaigns.html'){activateWorkspaceTab('campaigns',true);const id=url.searchParams.get('campaign');if(id)ensureWorkspaceModule('campaigns').then(()=>window.PY2NativeCampaigns?.focusCampaign(id)).catch(error=>console.warn(error));}
  else if(url.pathname==='/admin/communications.html'){activateWorkspaceTab('communications',true);}
  else{window.location.href=url.href;}
 });
@@ -1122,7 +1140,7 @@ notifications.addEventListener('click',e=>{
  if(grids[0]){const cards=[...grids[0].children];place(cards[0],'orders');place(cards[1],'orders');grids[0].remove();}
  if(grids[1]){const cards=[...grids[1].children];place(cards[0],'orders');place(cards[1],'orders');grids[1].remove();}
  place(journey,'orders');place(inventory,'inventory');place(health,'health');
- if(window.PY2NativeOrders?.mount)window.PY2NativeOrders.mount(targets.orders);else targets.orders.insertAdjacentHTML('beforeend','<div class="panel">Order Desk could not initialise. Refresh the Command Centre.</div>');if(sectionHeads[0])place(sectionHeads[0],'resources');if(moduleGroups[0])place(moduleGroups[0],'resources');if(sectionHeads[1])place(sectionHeads[1],'resources');if(moduleGroups[1])place(moduleGroups[1],'resources');
+ if(sectionHeads[0])place(sectionHeads[0],'resources');if(moduleGroups[0])place(moduleGroups[0],'resources');if(sectionHeads[1])place(sectionHeads[1],'resources');if(moduleGroups[1])place(moduleGroups[1],'resources');
  const used=new Set([stats,...growths,...grids,ga,journey,inventory,health,...moduleGroups,...sectionHeads].filter(Boolean));direct.forEach(n=>{if(n.classList.contains('intro')||['global-message','heads-up','workspace-nav','workspace-views'].includes(n.id))return;if(!used.has(n)&&n.parentElement===dashboard)targets.overview.append(n);});
  const assistant=document.createElement('section');assistant.className='panel growth-assistant';assistant.innerHTML='<div class="assistant-head"><div><h2>PhoneYa2 AI Command Engine</h2><p>Your business manager. Ask questions and get answers from the latest connected data.</p><small class="assistant-freshness" id="assistant-freshness">Data from last 30 days · Waiting for live refresh</small></div><span class="engine-status"><i></i> ENGINE READY · CONNECTED</span></div><div class="assistant-prompts"><button type="button" data-question="Give me a quick update">🎙️ Quick briefing</button><button type="button" data-question="How is PhoneYa2 performing?">How are we performing?</button><button type="button" data-question="What should I do today?">What should I do today?</button><button type="button" data-question="How many visitors came to my website?">Visitor numbers</button><button type="button" data-question="What is our financial position and profit?">Money and profit</button><button type="button" data-question="How are agents performing?">Agents</button><button type="button" data-question="How are partner campaigns performing?">Partner Network</button><button type="button" data-question="Give me a website health report">System health</button></div><form class="assistant-form" id="assistant-form"><input id="assistant-question" type="text" maxlength="240" placeholder="Ask: what needs my attention today?" aria-label="Ask the PhoneYa2 growth assistant" required><button class="mic" type="button" id="assistant-mic" aria-label="Start voice question" aria-pressed="false">🎙️</button><button type="submit">Ask engine →</button></form><div class="assistant-answer" id="assistant-answer" aria-live="polite">I’m ready. Ask about orders, money, products, inventory, visitors, agents, advertising, website health, CMS, growth opportunities or your next action.</div><div class="assistant-voice-tools"><button type="button" id="assistant-read-answer">🔊 Read answer aloud</button><button type="button" id="assistant-read-all">🎙️ Read key update</button><button type="button" id="assistant-stop-voice">■ Stop speaking</button></div>';targets.assistant.append(assistant);
   const measurementCard=[...targets.overview.querySelectorAll('.growth-card')].find(c=>/Measurement guide/i.test(c.textContent));
@@ -1211,7 +1229,7 @@ function renderCommandCentreExtensions(){
  moneyView.querySelectorAll('[data-financial-period]').forEach(button=>button.addEventListener('click',()=>{financialPeriod=button.dataset.financialPeriod;moneyView.querySelectorAll('[data-financial-period]').forEach(x=>x.setAttribute('aria-pressed',String(x===button)));loadFinancialSummary();}));
  loadFinancialSummary();
  network.replaceChildren();
- if(window.PY2NativePartners?.mount)window.PY2NativePartners.mount(network);else network.innerHTML='<div class="panel">Partner Network could not initialise. Refresh the Command Centre.</div>';
+ 
 
  lab.replaceChildren();
  const labTemplates=[
@@ -1291,6 +1309,7 @@ function setupResourceFinder(){
 function startQuietRefresh(){if(silentRefreshTimer)clearInterval(silentRefreshTimer);silentRefreshTimer=setInterval(()=>{if(session&&!document.hidden){refreshData({silent:true});if(Date.now()-lastInventoryCheck>300000)loadInventory();}},300000);}
 
 function activateWorkspaceTab(id,scroll){
+ if(nativeWorkspaceModules[id])ensureWorkspaceModule(id).catch(error=>console.error('Workspace module failed:',error));
  document.querySelectorAll('#workspace-nav [role="tab"]').forEach(b=>{const active=b.id==='tab-'+id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;});
  document.querySelectorAll('#workspace-views .workspace-view').forEach(p=>p.hidden=p.id!=='view-'+id);
  if(id==='analytics'&&ga4Summary===null&&session)refreshGa4();
