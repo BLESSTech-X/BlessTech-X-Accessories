@@ -17,3 +17,5 @@ CREATE TABLE IF NOT EXISTS customer_follow_up_jobs (
  UNIQUE(order_id,trigger_key)
 );
 CREATE INDEX IF NOT EXISTS idx_customer_follow_up_due ON customer_follow_up_jobs(status,scheduled_at);
+
+UPDATE communication_automations SET approval_required=0,description='Send one non-promotional service check-in by email three days after delivery. Runs only when enabled.' WHERE automation_key='customer_follow_up';
