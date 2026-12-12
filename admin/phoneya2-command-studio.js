@@ -28,7 +28,7 @@ function parseMarkdown(raw){const m=String(raw).match(/^---\s*\r?\n([\s\S]*?)\r?
 function makeMarkdown(data,body){return "---\n"+yaml().dump(data,{noRefs:true,lineWidth:120,sortKeys:false})+"---\n\n"+String(body||"").replace(/^\s*\n/,"")+"\n";}
 function slug(v){return String(v||"").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase().slice(0,90)||"new-content";}
 function fileTitle(path){return path.split("/").pop().replace(/\.(md|json)$/i,"").replace(/[-_]+/g," ");}
-function resolveImage(value){const raw=String(value||"").trim();if(!raw)return "";if(/^https?:\\/\\//i.test(raw)||raw.startsWith("data:"))return raw;return "/"+raw.replace(/^\\.\\//,"").replace(/^\\//,"");}
+function resolveImage(value){const raw=String(value||"").trim();if(!raw)return "";if(raw.startsWith("https://")||raw.startsWith("http://")||raw.startsWith("data:"))return raw;const path=raw.startsWith("./")?raw.slice(2):raw;return path.startsWith("/")?path:"/"+path;}
 function imageValue(item){if(!item||typeof item!=="object")return "";const gallery=Array.isArray(item.gallery)?item.gallery.map(x=>typeof x==="string"?x:(x?.image||x?.url||x?.src)):[];return [item.image,item.featured_image,item.bannerImage,item.popupImage,item.avatar,item.logo,item.cover,...gallery].map(resolveImage).find(Boolean)||"";}
 function summary(item){return String(item?.description||item?.excerpt||item?.caption||item?.sales_hook||item?.message||item?.text||item?.role||item?.price||"").slice(0,100);}
 async function loadDirectory(dir){const d=await api(dir);return (d.items||[]).map(x=>({path:x.path,name:x.name,sha:x.sha}));}
