@@ -3335,7 +3335,7 @@ async function init() {
   }
 
   try {
-    const stockResponse = await fetch('/api/product-stock', { cache: 'no-store' });
+    const stockResponse = await fetch('/api/product-stock?fast=1', { cache: 'no-store' });
     if (stockResponse.ok) {
       const stockData = await stockResponse.json();
       if (stockData && stockData.ok && stockData.stock) {
