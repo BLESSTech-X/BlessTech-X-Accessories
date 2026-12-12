@@ -188,7 +188,7 @@
   function setupGuidedNavigation() {
     const nav=$('#workspace-nav'), topbar=$('#cc-main-header'), brand=$('#cc-main-header .brand'), right=$('#cc-main-header .top-right');
     if(!nav||!topbar||!brand||!right||!nav.querySelector('.workspace-tab'))return;
-    const icons={overview:'⌂',assistant:'✦',actions:'⚡',orders:'▤',network:'◎',inventory:'▣',money:'＄',analytics:'▥',growth:'↗',experiments:'⌁',health:'♥',resources:'⚙',notifications:'♧',communications:'✉',campaigns:'📣','seasonal-studio':'🎄',customers:'♙'};
+    const icons={overview:'⌂',assistant:'✦',actions:'⚡',orders:'▤',network:'◎',inventory:'▣',money:'＄',analytics:'▥',growth:'↗',experiments:'⌁',health:'♥',resources:'⚙',notifications:'♧',communications:'✉',comments:'💬',content:'▤',campaigns:'📣','seasonal-studio':'🎄',customers:'♙'};
     nav.querySelectorAll('.workspace-tab').forEach(tab=>{
       const id=tab.id.replace('tab-','');
       const label=tab.querySelector('.cc-header-tab-label')?.textContent?.trim()||tab.getAttribute('aria-label')||tab.textContent.trim()||tab.textContent.trim();
