@@ -24,8 +24,8 @@ async function reviewDrafts(button){
   if(!pending.length){await new Promise(resolve=>setTimeout(resolve,900));items=await readQueue();pending=items.filter(x=>x.category===category&&x.status==='pending');}
   const draft=pending.find(x=>x.campaign_id);
   if(draft){
-   document.getElementById('tab-campaigns')?.click();
-   setTimeout(()=>window.PY2NativeCampaigns?.focusCampaign(draft.campaign_id),220);
+   const openDraft=()=>{document.getElementById('tab-campaigns')?.click();window.PY2NativeCampaigns?.focusCampaign(draft.campaign_id);};
+   if(window.PY2EnsureWorkspaceModule)await window.PY2EnsureWorkspaceModule('campaigns');openDraft();
    say('A pending campaign draft is ready. Review its content in Campaign Studio, then approve it there.','success');
   }else{
    document.getElementById('tab-actions')?.click();
