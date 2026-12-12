@@ -2844,7 +2844,7 @@ window.setCsCat = function(cat, el) {
 async function loadHomepageCategories(){
  const fallback={case:'📱',charger:'⚡',cable:'🔌',earphone:'🎧',powerbank:'🔋',protector:'🛡️',phone:'📲',watch:'⌚',accessory:'🧩',other:'📦',perfumes:'🌸'};
  try{
-  const response=await fetch('/content/product-categories/index.json',{cache:'no-store'});
+  const response=await fetch('/content/product-categories/index.json');
   if(!response.ok)return;
   const rows=await response.json();
   if(!Array.isArray(rows)||!rows.length)return;
@@ -3298,7 +3298,7 @@ function startShowcaseAuto() {
 async function showSalesNotif() {
   if(sessionStorage.getItem('py2_notif')) return;
   let sales=[];
-  try{const r=await fetch('/content/settings/recent-sales.json?t='+Date.now());if(r.ok){const d=await r.json();sales=(d.sales||[]).filter(s=>s.active!==false);}}catch(e){}
+  try{const r=await fetch('/content/settings/recent-sales.json');if(r.ok){const d=await r.json();sales=(d.sales||[]).filter(s=>s.active!==false);}}catch(e){}
   if(!sales.length) return;
   const pick=sales[Math.floor(Math.random()*sales.length)];
   const el=document.createElement('div');
@@ -3315,7 +3315,7 @@ window.dismissNotif=function(){
 
 async function loadSettings() {
   try {
-    const r = await fetch('/content/settings/homepage.json?t=' + Date.now());
+    const r = await fetch('/content/settings/homepage.json');
     if (r.ok) return await r.json();
   } catch (e) { console.warn('[PhoneYa2] Homepage settings could not be loaded:', e); }
   return { show_discounted_products: true, max_discounted_promotions: 6, hero_promotions: [] };
@@ -3347,7 +3347,7 @@ async function init() {
   } catch (stockError) { console.warn('[PhoneYa2] Live stock overlay unavailable; showing published catalogue quantities.', stockError); }
 
   allProducts = products;
-  await loadHomepageCategories();
+  loadHomepageCategories();
   window.phoneya2Products = products;
   window.dispatchEvent(new CustomEvent('phoneya2:catalog-ready', { detail: products }));
 
