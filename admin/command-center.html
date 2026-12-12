@@ -127,7 +127,7 @@
 #dashboard[data-cc-theme="dark"] :where(th){background:#1d304c!important;color:#f4f7ff!important}
 #dashboard[data-cc-theme="dark"] :where(td){color:#e4ecfa!important}
 </style>
-<link rel="stylesheet" href="/admin/command-center-extreme.css?v=20261117-growth-lab2">
+<link rel="stylesheet" href="/admin/command-center-extreme.css?v=20261212-single-header-nav3">
 <link rel="stylesheet" href="/admin/shared-admin.css?v=20261102-compactmenu1">
 <style>
 .py2-partner-workspace{padding:0!important;overflow:hidden}
@@ -1317,13 +1317,13 @@ const savedChartRange=localStorage.getItem('phoneya2_cc_chart_days')||'7';window
  document.querySelectorAll('[data-chart-days]').forEach(b=>{const active=b.dataset.chartDays===String(window.phoneya2ChartDays);b.setAttribute('aria-pressed',String(active));b.addEventListener('click',()=>{window.phoneya2ChartDays=b.dataset.chartDays==='all'?'all':Number(b.dataset.chartDays);localStorage.setItem('phoneya2_cc_chart_days',String(window.phoneya2ChartDays));document.querySelectorAll('[data-chart-days]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));const subtitle=document.querySelector('#view-analytics .section-head p');if(subtitle&&subtitle.textContent.startsWith('Compare order volume'))subtitle.textContent=window.phoneya2ChartDays==='all'?'Orders created across all recorded history':'Orders created across the last '+window.phoneya2ChartDays+' days';drawChart();});});$('voice-toggle').addEventListener('click',()=>setVoiceBriefing(!voiceBriefingEnabled));$('lab-skip').addEventListener('click',closeLabSequence);$('workspace-modal-close').addEventListener('click',closeWorkspaceModal);$('workspace-modal').addEventListener('click',e=>{if(e.target===$('workspace-modal'))closeWorkspaceModal();});window.addEventListener('keydown',e=>{if(e.key==='Escape'){closeWorkspaceModal();closeLabSequence();}});$('ga4-refresh').addEventListener('click',refreshGa4);$('health-refresh').addEventListener('click',checkHealth);$('logout').addEventListener('click',signOut);window.addEventListener('resize',()=>{if(!$('dashboard').classList.contains('hidden')){drawChart();drawProductPerformanceChart();if(ga4ReportData)drawTrafficSourceChart(ga4ReportData);}});$('clock').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});init().catch(e=>message('login-message',e.message||'Could not initialize sign-in.','error'));
 })();
 </script>
-  <script src="/admin/command-center-extreme.js?v=20261105-dark-contrast-repair2" defer></script>
+  <script src="/admin/command-center-extreme.js?v=20261212-single-header-nav3" defer></script>
   <script src="/admin/work-queue.js?v=20261105-loginbrief3" defer></script>
 
   <script src="/admin/seasonal-studio.js?v=20261031-nav-restored2" defer></script>
   <script src="/admin/customer-studio.js?v=20261212-retention1" defer></script>
   <script src="/password-visibility.js" defer></script>
-<script src="/admin/shared-admin.js?v=20261212-phoneya2-studio-nav1" defer></script>
+<script src="/admin/shared-admin.js?v=20261212-single-header-nav3" defer></script>
 <script src="/admin/partner-network-embed.js?v=20261104-integrated1" defer></script>
 
 </body>
