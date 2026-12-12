@@ -573,3 +573,28 @@ body.item-modal-open{overflow:hidden}
 #mediaStatus[data-kind="error"]{background:#fff1f1;border-color:#f0d5d7;color:#a33d48}
 #mediaStatus[data-kind="info"]{background:#eef7fd;border-color:#d7eaf6;color:#536d85}
 @media(max-width:720px){.media-upload-zone{min-width:0;width:100%;padding:13px}}
+
+/* Exact expandable image-card treatment from AEmet Systems services and content libraries. */
+.visual-content-disclosure{display:block;min-width:0;overflow:hidden}
+.visual-content-disclosure>summary{list-style:none;cursor:pointer;position:relative;padding-right:76px}
+.visual-content-disclosure>summary:after{content:"Open +";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:800;color:#1769ad}
+.visual-content-disclosure[open]>summary:after{content:"Close −"}
+.visual-content-disclosure>summary::-webkit-details-marker{display:none}
+.visual-card-summary{display:flex;align-items:center;gap:12px;padding:11px;min-height:78px}
+.visual-card-summary-media{width:58px;height:54px;flex:0 0 58px;border-radius:9px;overflow:hidden;background:#edf3f8;display:grid;place-items:center}
+.visual-card-summary-media img{width:100%;height:100%;object-fit:cover}
+.visual-card-summary-copy{min-width:0;flex:1}
+.visual-card-summary-copy .visual-card-meta{margin:0 0 4px}
+.visual-card-summary-copy h3{margin:0;font-size:12px;line-height:1.35}
+.visual-card-summary-copy p{margin:3px 0 0;font-size:10px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.visual-content-disclosure:not([open])>.visual-card-media,.visual-content-disclosure:not([open])>.visual-card-body{display:none}
+.visual-content-disclosure[open]>.visual-card-media{display:block}
+.visual-content-disclosure[open]>.visual-card-body{display:block}
+.visual-content-disclosure[open]>.visual-card-summary{border-bottom:1px solid var(--line,#e5ebf1)}
+.visual-content-disclosure[open]>.visual-card-media{max-height:240px}
+.visual-content-disclosure[open]>.visual-card-media img{max-height:240px;object-fit:cover}
+.visual-card-summary-media.no-image{color:#4d8ab3}
+.visual-card-summary-media.no-image:after{content:"▧";font-size:20px}
+.visual-card-media.no-image{color:#4d8ab3}
+@media(max-width:760px){.visual-content-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.visual-content-grid{grid-template-columns:1fr}}
