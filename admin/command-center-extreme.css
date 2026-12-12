@@ -1885,3 +1885,28 @@ body.py2-management-open{overflow:hidden!important}
 #dashboard[data-cc-theme="dark"] #view-experiments .gl-playbook strong,#dashboard[data-cc-theme="dark"] #view-experiments .gl-method-grid b{color:#edf4ff}
 @media(max-width:1000px){#view-experiments .gl-layout{grid-template-columns:1fr}#view-experiments .gl-playbooks{max-height:360px}#view-experiments .gl-method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){#view-experiments .gl-hero{align-items:flex-start;padding:17px}#view-experiments .gl-hero-stat{min-width:80px}#view-experiments .gl-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#view-experiments .gl-toolbar{align-items:stretch;flex-direction:column}#view-experiments .gl-filters{flex-direction:column}#view-experiments .gl-form-grid{grid-template-columns:1fr}#view-experiments .gl-experiment-meta{grid-template-columns:repeat(2,minmax(0,1fr))}#view-experiments .gl-method-grid{grid-template-columns:1fr}}
+
+
+/* AUTHORITATIVE NAVIGATION RESET — one section navigation, inside the main header only. */
+#cc-main-header{position:sticky!important;top:0!important;z-index:200!important;display:flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:clamp(8px,1.2vw,18px)!important;overflow:visible!important}
+#cc-main-header #workspace-nav.cc-header-navigation{
+  position:static!important;inset:auto!important;transform:none!important;z-index:auto!important;
+  display:flex!important;flex:1 1 auto!important;flex-direction:row!important;align-items:center!important;
+  width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;max-height:none!important;
+  overflow-x:auto!important;overflow-y:hidden!important;flex-wrap:nowrap!important;
+  margin:0!important;padding:3px 4px!important;background:transparent!important;border:0!important;
+  border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+#cc-main-header #workspace-nav.cc-header-navigation .workspace-tab{flex:0 0 auto!important;min-width:max-content!important}
+#cc-menu-toggle,.cc-nav-overlay,#cc-bottom-navigation,.py2-admin-sidebar,#cc-secondary-navigation,.cc-secondary-navigation{display:none!important}
+#dashboard>.intro,#dashboard>#global-message,#dashboard>#heads-up,#workspace-views{margin-left:0!important}
+@media(max-width:1100px){
+  #cc-main-header{flex-wrap:wrap!important;gap:6px 10px!important;padding:9px 12px!important}
+  #cc-main-header .brand{flex:0 0 auto!important}
+  #cc-main-header .top-right{margin-left:auto!important}
+  #cc-main-header #workspace-nav.cc-header-navigation{order:3!important;flex:1 1 100%!important;width:100%!important;max-width:100%!important}
+}
+@media(max-width:560px){
+  #cc-main-header{gap:5px 8px!important;padding:8px 10px!important}
+  #cc-main-header #workspace-nav.cc-header-navigation{gap:3px!important;padding:3px 0!important}
+}
