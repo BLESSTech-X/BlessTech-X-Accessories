@@ -3322,8 +3322,8 @@ async function loadSettings() {
 }
 
 async function init() {
-  const homepageSettings = await loadSettings();
-  updatePromotionCountdown(homepageSettings);
+  // Fetch small campaign settings alongside the product catalogue instead of serialising both requests.
+  const homepageSettingsPromise = loadSettings();
 
   let products = [];
   try {
@@ -3333,6 +3333,9 @@ async function init() {
     document.getElementById('flash-track').innerHTML='<p style="padding:20px;color:var(--muted);font-size:13px">Could not load products. <a href="javascript:location.reload()" style="color:var(--orange)">Retry</a></p>';
     return;
   }
+
+  const homepageSettings = await homepageSettingsPromise;
+  updatePromotionCountdown(homepageSettings);
 
   try {
     const stockResponse = await fetch('/api/product-stock?fast=1', { cache: 'no-store' });
