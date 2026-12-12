@@ -222,6 +222,8 @@
         if(!nav.hidden)nav.querySelector('.workspace-tab')?.focus({preventScroll:true});
       });
       nav.addEventListener('click',e=>{if(e.target.closest('.workspace-tab')){nav.hidden=false;toggle.setAttribute('aria-expanded','true');}});
+      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nav.hidden){nav.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Show sections navigation');}});
+
     }
     document.body.classList.remove('cc-nav-open','cc-nav-collapsed','py2-admin-shell-active');
     document.querySelectorAll('.cc-nav-overlay,#cc-bottom-navigation,.py2-admin-sidebar,#cc-secondary-navigation,.cc-secondary-navigation').forEach(el=>el.remove());
