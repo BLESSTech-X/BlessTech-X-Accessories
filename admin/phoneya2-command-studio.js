@@ -75,13 +75,12 @@ async function loadPreviews(view){
  state.previews[view]=cache;
 }
 async function loadAll(){
- await loadStudioSchema();
+ if(!studioSchema)await loadStudioSchema();
  const entries=Object.entries(collections),settings=Object.entries(jsonFiles);
  await Promise.all([
   ...entries.map(async([key,config])=>{try{state.records[key]=await loadDirectory(config.dir);}catch(error){state.records[key]=[];console.warn("Could not load",key,error);}}),
   ...settings.map(async([key,file])=>{try{state.files[key]=await api(file.path);}catch(error){state.files[key]=null;console.warn("Could not load",key,error);}})
  ]);
- renderOverview();
  if(state.view==="overview")renderOverview();
 }
 function setView(view){state.view=view;state.current=null;$$(".studio-view").forEach(x=>x.classList.toggle("active",x.id==="studio-view-"+view));$$(".studio-nav [data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===view));$("#studioCrumb").textContent=groupMap[view]||view;history.replaceState(null,"","#"+view);if(view==="overview")renderOverview();else if(view==="media")renderMedia();else if(view==="homepage"||view==="site-settings"||view==="campaigns")renderSettings(view);else renderCollectionAsync(view);window.scrollTo({top:0,behavior:"auto"});}
