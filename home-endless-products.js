@@ -87,12 +87,13 @@ function start(list){
  products=list.filter(function(p){return p&&p.slug&&Number.isFinite(Number(p.price))&&(!p.visibility||p.visibility.homepage!==false)});
  if(!products.length){host.innerHTML='<div class="py2-endless-loading">Products are temporarily unavailable. Please visit the shop to browse the catalogue.</div>';return}
  host.innerHTML='';
- loadEditorial().then(function(){
-  appendBatch(Math.min(8,products.length));
-  if(observer)observer.disconnect();
-  if('IntersectionObserver'in window){observer=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting})){appendBatch(8)}},{rootMargin:'500px 0px'});observer.observe(sentinel)}
-  else{window.addEventListener('scroll',function(){if(sentinel.getBoundingClientRect().top<window.innerHeight+900)appendBatch(8)},{passive:true})}
- });
+ // Render the first products immediately. Editorial/community content is secondary
+ // and must never hold the shopping catalogue hostage on a slow API response.
+ appendBatch(Math.min(8,products.length));
+ loadEditorial().catch(function(){});
+ if(observer)observer.disconnect();
+ if('IntersectionObserver'in window){observer=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting})){appendBatch(8)}},{rootMargin:'500px 0px'});observer.observe(sentinel)}
+ else{window.addEventListener('scroll',function(){if(sentinel.getBoundingClientRect().top<window.innerHeight+900)appendBatch(8)},{passive:true})}
 }
 window.addEventListener('phoneya2:catalog-ready',function(e){start(e.detail)});
 if(Array.isArray(window.phoneya2Products)&&window.phoneya2Products.length)start(window.phoneya2Products);
