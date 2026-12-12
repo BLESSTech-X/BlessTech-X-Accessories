@@ -398,7 +398,7 @@ body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{displa
 'use strict';
 const $=id=>document.getElementById(id);
 const ADMIN_EMAIL='singbless89@gmail.com';
-let client=null,session=null,orders=[],products=[],ga4Summary=null,ga4ReportData=null,notificationRows=[],notificationWorkItems=[],notificationFilter='all',notificationUnread=0,notificationCounts={},lastInventoryCheck=0,financialPeriod='30d',financialRequest=0;
+let client=null,session=null,orders=[],products=[],ga4Summary=null,ga4ReportData=null,notificationRows=[],notificationWorkItems=[],notificationQueueRefreshTimer=null,notificationFilter='all',notificationUnread=0,notificationCounts={},lastInventoryCheck=0,financialPeriod='30d',financialRequest=0;
 const statusNames=['pending','confirmed','processing','shipped','delivered','cancelled'];
 const money=n=>'ZMW '+Number(n||0).toLocaleString('en-ZM',{minimumFractionDigits:2,maximumFractionDigits:2});
 function message(target,text,type){const el=$(target);el.textContent=text||'';el.className=text?'message '+(type||''):'';}
@@ -996,7 +996,15 @@ async function loadAdminNotifications(){
   notificationRows=Array.isArray(data.notifications)?data.notifications:[];
   notificationWorkItems=Array.isArray(queue.items)?queue.items:[];
   notificationUnread=Number(data.unread||0);notificationCounts=data.unread_by_category||{};
-  updateNotificationBadges();renderNotificationList();return true;
+  updateNotificationBadges();renderNotificationList();
+  if(notificationQueueRefreshTimer)clearTimeout(notificationQueueRefreshTimer);
+  const needsCampaignSync=()=>notificationRows.some(n=>/^published:(products|blog):/.test(String(n.event_key||''))&&!notificationWorkItem(n));
+  if(needsCampaignSync()){
+   let attempts=0;
+   const refreshApprovalLinks=async()=>{try{const latest=await api('/api/admin-work-queue');notificationWorkItems=Array.isArray(latest.items)?latest.items:notificationWorkItems;renderNotificationList();}catch(error){console.warn('Campaign approval link refresh failed:',error.message);}if(needsCampaignSync()&&attempts++<2)notificationQueueRefreshTimer=setTimeout(refreshApprovalLinks,2000);};
+   notificationQueueRefreshTimer=setTimeout(refreshApprovalLinks,1600);
+  }
+  return true;
  }catch(error){console.warn('Command Centre notifications unavailable:',error.message);showNotificationError(error.message);updateNotificationBadges();return false;}
 }
 async function refreshData(options={}){const button=$('refresh');if(button&&!options.silent)button.disabled=true;if(!options.silent)message('global-message','Refreshing live business data…','');try{
