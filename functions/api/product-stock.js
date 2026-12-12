@@ -1,5 +1,11 @@
 // Public, quantity-only availability overlay for PhoneYa2 products managed through Agent Network stock custody.
 import {getProducts,syncProductCodes} from "./agent-network.js";
+
+// Avoid re-running the catalogue-to-ledger reconciliation on every storefront visit.
+// The stock query below always reads current D1 quantities; only CMS catalogue sync is throttled.
+let syncedCatalogSignature = "";
+let syncedCatalogAt = 0;
+let syncInFlight = null;
 export async function onRequest({request,env}){
  if(request.method!=="GET")return new Response(JSON.stringify({ok:false,error:"Method not allowed."}),{status:405,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
  const headers={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
@@ -7,7 +13,16 @@ export async function onRequest({request,env}){
  try{
   // Bring newly published/updated catalogue products into the stock ledger before reading it.
   const catalogue=await getProducts({request,env});
-  await syncProductCodes(env.DB,catalogue);
+  const signature=catalogue.map(p=>[p.slug,p.title,p.price,p.stock].join(":")).join("|");
+  if(signature && (signature!==syncedCatalogSignature || Date.now()-syncedCatalogAt>300000)){
+   if(!syncInFlight){
+    syncInFlight=syncProductCodes(env.DB,catalogue).then(()=>{
+     syncedCatalogSignature=signature;
+     syncedCatalogAt=Date.now();
+    }).finally(()=>{syncInFlight=null;});
+   }
+   await syncInFlight;
+  }
   const url=new URL(request.url),ref=String(url.searchParams.get("ref")||"").trim().toUpperCase();
   let agentId="";
   if(/^[A-Z0-9_-]{3,40}$/.test(ref)){
