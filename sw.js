@@ -156,23 +156,22 @@ self.addEventListener('fetch', event => {
   // Public CMS content is safe to serve stale while refreshing in the background.
   // This keeps catalogue, categories and campaign settings from blocking repeat visits.
   if (url.pathname.startsWith('/content/') || (url.pathname.endsWith('.json') && !url.pathname.startsWith('/api/'))) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-      const cached = await cache.match(request);
-      const refresh = fetch(request).then(response => {
-        if (response.ok) cache.put(request, response.clone());
-        return response;
-      });
-      if (cached) {
-        event.waitUntil(refresh.catch(() => {}));
-        return cached;
+    const cachePromise = caches.open(CACHE);
+    const cachedPromise = cachePromise.then(cache => cache.match(request));
+    const refreshPromise = fetch(request).then(async response => {
+      if (response.ok) {
+        const cache = await cachePromise;
+        await cache.put(request, response.clone());
       }
-      return refresh.catch(() => caches.match(request)).then(response =>
-        response || new Response('Content is temporarily unavailable.', {
-          status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-        })
-      );
-    })());
+      return response;
+    });
+    // Register background refresh synchronously while the fetch event is active.
+    event.waitUntil(refreshPromise.catch(() => {}));
+    event.respondWith(cachedPromise.then(cached => cached || refreshPromise.catch(() =>
+      new Response('Content is temporarily unavailable.', {
+        status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      })
+    )));
     return;
   }
 
