@@ -39,6 +39,14 @@ for (const file of externalScripts) {
     process.exitCode = 1;
   }
 }
+for (const file of ['admin/command-center-agents.js', 'admin/command-center-partners.js']) {
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  const match = source.match(/const runnerCode=("(?:\\\\.|[^"\\\\])*");/);
+  if (!match) throw new Error(file + ': isolated workspace runner code is missing.');
+  new vm.Script(JSON.parse(match[1]), { filename: file + ' isolated runner' });
+  console.log('✓ ' + file + ' isolated runner');
+}
+
 function collectJavaScript(directory) {
   if (!fs.existsSync(directory)) return [];
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
