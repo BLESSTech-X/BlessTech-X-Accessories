@@ -192,7 +192,8 @@ try {
   if (!nativeCampaigns.includes('focusCampaign') || !nativeCampaigns.includes('window.PY2NativeCampaigns={mount,focusCampaign}')) fail('Native Campaign Studio must support work-queue deep links.');
   if (!nativeCommunications.includes('data-review-drafts') || !nativeCommunications.includes('tab-campaigns')) fail('Communications automation review must open the pending campaign draft.');
   if (!navigationController.includes("e.key==='Escape'") || !navigationController.includes('nav.hidden=!nav.hidden') || !commandCentre.includes('id="cc-menu-toggle"')) fail('The single header navigation must have a working, accessible menu control.');
-  if (!navigationStyles.includes('#cc-main-header #workspace-nav.cc-header-navigation') || !navigationStyles.includes('body.cc-nav-open #cc-main-header #workspace-nav.cc-header-navigation')) fail('Command Centre must use one header-attached section menu.');
+  if (!navigationStyles.includes('#cc-main-header #workspace-nav.cc-header-navigation{display:flex!important') || !navigationStyles.includes('#cc-main-header #workspace-nav.cc-header-navigation[hidden]') || !commandCentre.slice(commandCentre.indexOf('<header class="topbar"'),commandCentre.indexOf('<main class="wrap">')).includes('id="workspace-nav"')) fail('Command Centre must render one visible navigation row directly inside its header.');
+  if (!commandCentre.includes("if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded'" ) || !commandCentre.includes("/admin/customer-studio.js") || !commandCentre.includes("/admin/seasonal-studio.js")) fail('Customer Desk and Seasonal Studio must mount after their scripts are ready.');
 
   if (!commandCentre.includes('/admin/work-queue.js')) fail('Command Centre does not load its prepared-work interface.');
   if (!commandCentre.includes('notification-thumb')) fail('Command Centre notification thumbnails are missing.');
