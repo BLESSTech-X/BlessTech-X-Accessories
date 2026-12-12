@@ -2,6 +2,17 @@ const JSON_HEADERS={"content-type":"application/json; charset=utf-8","cache-cont
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:JSON_HEADERS});}
 async function requireAdmin(request,env){const {getAdminSession,sameOrigin}=await import("../_auth.js");if(!sameOrigin(request))return null;return await getAdminSession(request,env);}
 export async function onRequest({request,env}){
+ if(request.method==="POST"){
+  if(!await requireAdmin(request,env))return json({error:"Administrator sign-in required."},401);
+  if(!env.DB)return json({error:"Cloudflare D1 database binding DB is not configured."},503);
+  const body=await request.json().catch(()=>null);
+  if(body?.action!=="set_automation")return json({error:"Unsupported communications action."},400);
+  const key=String(body.automation_key||"");
+  if(key!=="customer_follow_up"||typeof body.enabled!=="boolean")return json({error:"Invalid automation setting."},400);
+  const result=await env.DB.prepare("UPDATE communication_automations SET enabled=?,updated_at=? WHERE automation_key=?").bind(body.enabled?1:0,new Date().toISOString(),key).run();
+  if(!Number(result.meta?.changes||0))return json({error:"Automation setting was not found. Apply the latest PhoneYa2 D1 migration first."},404);
+  return json({success:true,automation_key:key,enabled:body.enabled});
+ }
  if(request.method!=="GET")return json({error:"Method not allowed."},405);
  const url=new URL(request.url);if(url.searchParams.get("admin")!=="1")return json({error:"Not found."},404);
  if(!await requireAdmin(request,env))return json({error:"Administrator sign-in required."},401);
