@@ -1,6 +1,6 @@
 // ─── PhoneYa2 Service Worker ─────────────────────────────────────────────────
 // Version: bump this number any time you want to force a cache refresh
-const VERSION   = 'phoneya2-v23';
+const VERSION   = 'phoneya2-v24';
 const CACHE     = VERSION;
 // Navigation documents are reused for five minutes, then refreshed from the network.
 const PAGE_TTL_MS = 5 * 60 * 1000;
@@ -153,33 +153,26 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Always fetch .json files fresh from network, never serve from cache first
-  if (url.pathname.endsWith('.json')) {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          // Cache the fresh copy for offline fallback
-          const clone = response.clone();
-          caches.open(CACHE).then(cache => cache.put(request, clone));
-          return response;
+  // Public CMS content is safe to serve stale while refreshing in the background.
+  // This keeps catalogue, categories and campaign settings from blocking repeat visits.
+  if (url.pathname.startsWith('/content/') || (url.pathname.endsWith('.json') && !url.pathname.startsWith('/api/'))) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(request);
+      const refresh = fetch(request).then(response => {
+        if (response.ok) cache.put(request, response.clone());
+        return response;
+      });
+      if (cached) {
+        event.waitUntil(refresh.catch(() => {}));
+        return cached;
+      }
+      return refresh.catch(() => caches.match(request)).then(response =>
+        response || new Response('Content is temporarily unavailable.', {
+          status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         })
-        .catch(() => caches.match(request)) // if offline, serve cached copy
-    );
-    return;
-  }
-
-  // Always fetch content/products/ and content/ fresh from network
-  if (url.pathname.startsWith('/content/')) {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          // Cache the fresh copy for offline fallback
-          const clone = response.clone();
-          caches.open(CACHE).then(cache => cache.put(request, clone));
-          return response;
-        })
-        .catch(() => caches.match(request)) // if offline, serve cached copy
-    );
+      );
+    })());
     return;
   }
 
