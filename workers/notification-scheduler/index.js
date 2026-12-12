@@ -66,6 +66,54 @@ async function syncOrders(db){
    .bind(id(),"order-stale:"+order.id,"orders","order_stale","Pending order needs follow-up · "+number,"Order "+number+" for "+customer+" has remained pending for more than 24 hours. Check payment and contact the customer if needed.","urgent","/admin/command-center.html",order.id,number).run();
  }
 }
+
+function escapeEmail(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function runCustomerFollowUps(db,env){
+ const setting=await db.prepare("SELECT enabled FROM communication_automations WHERE automation_key='customer_follow_up'").first();
+ if(!Number(setting?.enabled))return {enabled:false,queued:0,sent:0,failed:0};
+ let queued=0,sent=0,failed=0;
+ const delivered=await db.prepare("SELECT id,order_number,customer_name,customer_email,updated_at FROM orders WHERE status='delivered' AND TRIM(COALESCE(customer_email,''))<>'' AND updated_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now','-3 days') ORDER BY updated_at ASC LIMIT 100").all();
+ for(const order of delivered.results||[]){
+  const scheduled=new Date(new Date(order.updated_at).getTime()+3*86400000).toISOString();
+  const result=await db.prepare("INSERT OR IGNORE INTO customer_follow_up_jobs(id,order_id,order_number,customer_email,customer_name,trigger_key,status,scheduled_at) VALUES(?,?,?,?,?,'delivery_check_in','queued',?)")
+   .bind(id(),order.id,clean(order.order_number,80),clean(order.customer_email,254).toLowerCase(),clean(order.customer_name,120),scheduled).run();
+  queued+=Number(result.meta?.changes||0);
+ }
+ const jobs=await db.prepare("SELECT * FROM customer_follow_up_jobs WHERE status IN ('queued','failed') AND scheduled_at<=? AND attempt_count<3 ORDER BY scheduled_at ASC LIMIT 20").bind(new Date().toISOString()).all();
+ for(const job of jobs.results||[]){
+  const current=await db.prepare("SELECT status FROM orders WHERE id=?").bind(job.order_id).first();
+  if(!current||current.status!=="delivered"){
+   await db.prepare("UPDATE customer_follow_up_jobs SET status='skipped',updated_at=? WHERE id=?").bind(new Date().toISOString(),job.id).run();continue;
+  }
+  if(!job.customer_email||!env.BREVO_API_KEY||!env.BREVO_FROM_EMAIL){
+   await db.prepare("UPDATE customer_follow_up_jobs SET status='failed',attempt_count=attempt_count+1,error_message=?,scheduled_at=?,updated_at=? WHERE id=?")
+    .bind(!job.customer_email?"Customer email is missing.":"Brevo email is not configured.",new Date(Date.now()+86400000).toISOString(),new Date().toISOString(),job.id).run();failed++;continue;
+  }
+  const name=escapeEmail(job.customer_name||"there"),number=escapeEmail(job.order_number||"your order");
+  const subject="How was your PhoneYa2 order?";
+  const textBody="Hello "+(job.customer_name||"there")+",\n\nWe hope your PhoneYa2 order "+(job.order_number||"") +" arrived safely. How was your experience? If you need any help with your order, simply reply to this email.\n\nThank you for choosing PhoneYa2 Accessories.\nSmart CHOICES. Better CONNECTED 💙";
+  const html="<div style='font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#172033;line-height:1.6'><h2 style='color:#15213a'>PhoneYa2 Accessories</h2><p>Hello "+name+",</p><p>We hope your PhoneYa2 order <strong>"+number+"</strong> arrived safely.</p><p>How was your experience? If you need any help with your order, simply reply to this email.</p><p>Thank you for choosing PhoneYa2 Accessories.</p><p><strong>Smart CHOICES. Better CONNECTED 💙</strong></p></div>";
+  try{
+   const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"api-key":env.BREVO_API_KEY,"content-type":"application/json","accept":"application/json"},body:JSON.stringify({sender:{name:env.BREVO_FROM_NAME||"PhoneYa2 Accessories",email:env.BREVO_FROM_EMAIL},to:[{email:job.customer_email,name:job.customer_name||""}],replyTo:{email:env.BREVO_FROM_EMAIL,name:env.BREVO_FROM_NAME||"PhoneYa2 Accessories"},subject,htmlContent:html,textContent:textBody})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error("Brevo HTTP "+response.status+": "+clean(data.message||data.code,300));
+   const sentAt=new Date().toISOString();
+   await db.prepare("UPDATE customer_follow_up_jobs SET status='sent',sent_at=?,provider_message_id=?,attempt_count=attempt_count+1,error_message='',updated_at=? WHERE id=?")
+    .bind(sentAt,clean(data.messageId,180),sentAt,job.id).run();
+   await db.prepare("INSERT INTO email_activity(id,event_type,source,trigger_source,recipient_email,recipient_name,subject,status,provider,provider_message_id,related_order_number,sent_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(id(),"customer_follow_up","automatic","delivery_check_in",job.customer_email,job.customer_name,subject,"sent","brevo",clean(data.messageId,180),job.order_number,sentAt,JSON.stringify({follow_up_job_id:job.id,order_id:job.order_id})).run();
+   sent++;
+  }catch(error){
+   const message=clean(error?.message||error,500),attempt=Number(job.attempt_count||0)+1;
+   await db.prepare("UPDATE customer_follow_up_jobs SET status='failed',attempt_count=?,error_message=?,scheduled_at=?,updated_at=? WHERE id=?")
+    .bind(attempt,message,new Date(Date.now()+86400000).toISOString(),new Date().toISOString(),job.id).run();
+   await db.prepare("INSERT INTO email_activity(id,event_type,source,trigger_source,recipient_email,recipient_name,subject,status,provider,error_message,related_order_number,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(id(),"customer_follow_up","automatic","delivery_check_in",job.customer_email,job.customer_name,subject,"failed","brevo",message,job.order_number,JSON.stringify({follow_up_job_id:job.id,attempt})).run();
+   failed++;
+  }
+ }
+ return {enabled:true,queued,sent,failed};
+}
 async function syncInventory(db,products){
  for(const product of products){
   const slug=clean(product.slug,120),stock=Number(product.stock);if(!slug||!Number.isInteger(stock)||stock<0)continue;
@@ -128,7 +176,9 @@ async function runSync(env){
  await syncInventory(env.DB,products);
  await syncOrders(env.DB);
  await prepareWork(env.DB,products,posts);
- return {ok:true,generated_at:new Date().toISOString(),products:products.length,articles:posts.length,store_notifications:storeResult.notifications?.length||0};
+ let customerFollowUps={enabled:false,queued:0,sent:0,failed:0};
+ try{customerFollowUps=await runCustomerFollowUps(env.DB,env);}catch(error){console.warn("Customer follow-up automation unavailable (check D1 migration 0037):",clean(error?.message||error,240));}
+ return {ok:true,generated_at:new Date().toISOString(),products:products.length,articles:posts.length,store_notifications:storeResult.notifications?.length||0,customer_follow_ups:customerFollowUps};
 }
 async function recordWorkerHealth(env,workerKey,workerName,schedule,fields){
  try{
