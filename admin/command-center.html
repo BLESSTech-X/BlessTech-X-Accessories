@@ -250,7 +250,7 @@ body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{displa
 <body>
 <div id="lab-intro" class="lab-intro" role="dialog" aria-modal="true" aria-label="PhoneYa2 system startup"><div class="lab-core"><div class="lab-kicker">PHONEYA2 // OPERATIONS INTELLIGENCE</div><h2>Command Centre Online</h2><p id="lab-copy">Connecting the live business signals. Preparing your operations view.</p><div class="lab-readout"><div><strong id="lab-orders">—</strong><span>ORDERS</span></div><div><strong id="lab-pending">—</strong><span>NEED ACTION</span></div><div><strong id="lab-visitors">—</strong><span>VISITORS · 30D</span></div></div><div class="lab-progress"><span id="lab-progress-fill"></span></div><div id="lab-status" class="lab-status">INITIALIZING SECURE WORKSPACE</div><button type="button" id="lab-skip" class="lab-skip">Enter dashboard →</button></div></div>
 
-<header class="topbar" id="cc-main-header"><a class="brand" href="/" aria-label="PhoneYa2 home"><img src="/logo-wide.png" alt="PhoneYa2" class="cc-brand-logo"><span class="cc-brand-divider" aria-hidden="true"></span><span class="cc-brand-title">Command Centre</span></a><button type="button" id="cc-menu-toggle" class="cc-menu-toggle" aria-label="Hide sections navigation" aria-expanded="true" aria-controls="workspace-nav"><span></span><span></span><span></span></button><div class="top-right"><span class="cc-live-status"><i class="live-dot"></i><span class="live-text">ADMIN WORKSPACE</span></span><span id="clock">Checking…</span></div></header>
+<header class="topbar" id="cc-main-header"><a class="brand" href="/" aria-label="PhoneYa2 home"><img src="/logo-wide.png" alt="PhoneYa2" class="cc-brand-logo"><span class="cc-brand-divider" aria-hidden="true"></span><span class="cc-brand-title">Command Centre</span></a><button type="button" id="cc-menu-toggle" class="cc-menu-toggle" aria-label="Hide sections navigation" aria-expanded="true" aria-controls="workspace-nav"><span></span><span></span><span></span></button><div id="workspace-nav" class="workspace-nav" role="tablist" aria-label="Command Centre sections"></div><div class="top-right"><span class="cc-live-status"><i class="live-dot"></i><span class="live-text">ADMIN WORKSPACE</span></span><span id="clock">Checking…</span></div></header>
 <main class="wrap">
 <section id="login" class="panel login-panel">
   <div class="eyebrow">Restricted access</div><h1>Welcome back.</h1><p class="muted">Sign in to open the PhoneYa2 control room.</p>
@@ -263,7 +263,7 @@ body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{displa
   <p class="note">Secure sign-in is verified by PhoneYa2 on Cloudflare. Your password is never stored in this page.</p>
 </section>
 <section id="dashboard" class="hidden">
-  <div id="workspace-nav" class="workspace-nav" role="tablist" aria-label="Command Centre sections"></div><div id="workspace-views"></div>
+  <div id="workspace-views"></div>
   <nav class="cc-float-tools" aria-label="Quick workspace controls">
    <button type="button" id="cc-float-theme" class="cc-float-btn" aria-label="Switch to dark mode" title="Appearance"><span class="cc-float-icon">◐</span><span class="cc-float-label">Theme</span></button>
    <button type="button" id="cc-float-focus" class="cc-float-btn" aria-pressed="false" aria-label="Turn focus mode on" title="Focus mode"><span class="cc-float-icon">◎</span><span class="cc-float-label">Focus</span></button>
@@ -1390,6 +1390,13 @@ function readAssistantAnswer(){const text=$('assistant-answer')?.textContent?.tr
 
 
 setupWorkspace();
+const sectionNav=$('workspace-nav'),sectionToggle=$('cc-menu-toggle');
+if(sectionNav&&sectionToggle&&sectionToggle.dataset.bound!=='1'){
+ sectionToggle.dataset.bound='1';sectionNav.hidden=false;sectionNav.setAttribute('aria-hidden','false');
+ sectionToggle.addEventListener('click',()=>{sectionNav.hidden=!sectionNav.hidden;sectionNav.setAttribute('aria-hidden',String(sectionNav.hidden));sectionToggle.setAttribute('aria-expanded',String(!sectionNav.hidden));sectionToggle.setAttribute('aria-label',sectionNav.hidden?'Show sections navigation':'Hide sections navigation');});
+ sectionNav.addEventListener('click',e=>{if(e.target.closest('.workspace-tab')){sectionNav.hidden=false;sectionNav.setAttribute('aria-hidden','false');sectionToggle.setAttribute('aria-expanded','true');}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sectionNav.hidden){sectionNav.hidden=true;sectionNav.setAttribute('aria-hidden','true');sectionToggle.setAttribute('aria-expanded','false');sectionToggle.setAttribute('aria-label','Show sections navigation');}});
+}
 renderSystemOverview();
 
 $('full-voice-briefing').addEventListener('click',()=>speakFullBriefing());$('stop-voice-briefing').addEventListener('click',()=>stopVoiceBriefing());$('refresh').addEventListener('click',refreshData);
