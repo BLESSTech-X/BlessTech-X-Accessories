@@ -191,7 +191,7 @@ try {
   if (!commandCentre.includes('data-approve-notification') || !commandCentre.includes("action:'approve_campaign'") || !commandCentre.includes('notificationWorkItems')) fail('Notification approvals must connect to a real linked campaign action.');
   if (!nativeCampaigns.includes('focusCampaign') || !nativeCampaigns.includes('window.PY2NativeCampaigns={mount,focusCampaign}')) fail('Native Campaign Studio must support work-queue deep links.');
   if (!nativeCommunications.includes('data-review-drafts') || !nativeCommunications.includes('tab-campaigns')) fail('Communications automation review must open the pending campaign draft.');
-  if (!navigationController.includes("e.key==='Escape'") || !navigationController.includes('!nav.contains(e.target)')) fail('The single header menu must support Escape and outside-click dismissal.');
+  if (!navigationController.includes("e.key==='Escape'") || !navigationController.includes('nav.hidden=!nav.hidden') || !commandCentre.includes('id="cc-menu-toggle"')) fail('The single header navigation must have a working, accessible menu control.');
   if (!navigationStyles.includes('#cc-main-header #workspace-nav.cc-header-navigation') || !navigationStyles.includes('body.cc-nav-open #cc-main-header #workspace-nav.cc-header-navigation')) fail('Command Centre must use one header-attached section menu.');
 
   if (!commandCentre.includes('/admin/work-queue.js')) fail('Command Centre does not load its prepared-work interface.');
