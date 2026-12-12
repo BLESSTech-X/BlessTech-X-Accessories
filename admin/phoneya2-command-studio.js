@@ -41,8 +41,8 @@ function schemaFieldsAt(path){
  return fields||[];
 }
 function schemaDefault(f){if(Object.prototype.hasOwnProperty.call(f||{},"default"))return clone(f.default);if(f?.widget==="boolean")return false;if(f?.widget==="list")return [];if(f?.widget==="object")return buildSchemaObject(f.fields||[]);if(f?.widget==="number")return 0;if(f?.widget==="other-product-setup")return {enabled:false};return "";}
-function buildSchemaObject(fields){const o={};(fields||[]).forEach(f=>{if(f?.name&&f.widget!=="hidden")o[f.name]=schemaDefault(f);});return o;}
-function applySchemaDefaults(obj,fields){(fields||[]).forEach(f=>{if(!f?.name)return;if(!(f.name in obj))obj[f.name]=schemaDefault(f);if(f.widget==="object"&&obj[f.name]&&typeof obj[f.name]==="object")applySchemaDefaults(obj[f.name],f.fields||[]);if(f.widget==="list"&&f.fields&&Array.isArray(obj[f.name]))obj[f.name].forEach(x=>{if(x&&typeof x==="object")applySchemaDefaults(x,f.fields);});});return obj;}
+function buildSchemaObject(fields){const o={};(fields||[]).forEach(f=>{if(f?.name&&f.widget!=="hidden"&&!(f.widget==="markdown"&&f.name==="body"))o[f.name]=schemaDefault(f);});return o;}
+function applySchemaDefaults(obj,fields){(fields||[]).forEach(f=>{if(!f?.name||f.widget==="hidden"||(f.widget==="markdown"&&f.name==="body"))return;if(!(f.name in obj))obj[f.name]=schemaDefault(f);if(f.widget==="object"&&obj[f.name]&&typeof obj[f.name]==="object")applySchemaDefaults(obj[f.name],f.fields||[]);if(f.widget==="list"&&f.fields&&Array.isArray(obj[f.name]))obj[f.name].forEach(x=>{if(x&&typeof x==="object")applySchemaDefaults(x,f.fields);});});return obj;}
 function schemaLabel(f,k){return f?.label||String(k||f?.name||"").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());}
 
 function markDirty(){state.dirty=true;$("#studioSaveState").innerHTML="<i style='background:#d69b42'></i> Unsaved changes";$("#studioPublishTop").textContent="Publish changes ↑";}
@@ -112,7 +112,7 @@ function inputControl(key,value,path,target,field){
   if(widget==="category-select"){
    const note=document.createElement("small");note.className="field-hint";const actions=document.createElement("div");actions.className="field-actions";
    const refresh=document.createElement("button");refresh.type="button";refresh.className="btn small";refresh.textContent="Refresh categories";
-   const create=document.createElement("button");create.type="button";create.className="btn small";create.textContent="＋ Create category";create.onclick=()=>setView("categories");
+   const create=document.createElement("button");create.type="button";create.className="btn small";create.textContent="＋ Create category";create.onclick=()=>window.open("/admin/#/collections/product_categories/new","_blank","noopener");
    const load=async()=>{try{const r=await fetch("/content/product-categories/index.json",{cache:"no-store"});if(!r.ok)throw Error("Category index is not published yet.");const rows=await r.json();input.querySelectorAll("option:not(:first-child)").forEach(o=>o.remove());rows.filter(x=>x?.slug&&x.active!==false).forEach(x=>{const o=document.createElement("option");o.value=x.slug;o.textContent=x.title||x.slug;input.append(o);});input.value=value||"";note.textContent="Categories are loaded from Product Categories.";}catch(e){note.textContent=e.message;}};
    refresh.onclick=load;actions.append(refresh,create);wrap.append(input,actions,note);load();
   }else{input.value=value??"";wrap.append(input);}
@@ -142,7 +142,7 @@ function setAt(path,value,target=state.editTarget||state.current?.data){if(!targ
 function renderObject(obj,path,root,target=state.editTarget||state.current?.data,fieldsOverride){
  const fields=fieldsOverride||schemaFieldsAt(path),grid=document.createElement("div");grid.className="field-grid";const seen=new Set();
  (fields||[]).forEach(f=>{
-  if(!f?.name)return;const k=f.name;seen.add(k);if(f.widget==="hidden")return;if(!(k in obj))obj[k]=schemaDefault(f);const v=obj[k],p=path.concat(k);
+  if(!f?.name)return;const k=f.name;seen.add(k);if(f.widget==="hidden"||(f.widget==="markdown"&&k==="body"))return;if(!(k in obj))obj[k]=schemaDefault(f);const v=obj[k],p=path.concat(k);
   if(f.widget==="other-product-setup"){
    if(!obj[k]||typeof obj[k]!=="object")obj[k]={enabled:false};const block=document.createElement("section");block.className="field full nested";
    const custom=[{name:"brand",label:"Brand",widget:"string"},{name:"variant",label:"Variant / Model",widget:"string"},{name:"size",label:"Size / Volume",widget:"string"},{name:"scent_family",label:"Scent Family",widget:"string"},{name:"concentration",label:"Fragrance Concentration",widget:"string"},{name:"scent_notes",label:"Scent Notes",widget:"text"},{name:"specifications",label:"Additional Specifications",widget:"text"}];
