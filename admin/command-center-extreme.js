@@ -218,11 +218,12 @@
       toggle.addEventListener('click',()=>{
         nav.hidden=!nav.hidden;
         toggle.setAttribute('aria-expanded',String(!nav.hidden));
+        nav.setAttribute('aria-hidden',String(nav.hidden));
         toggle.setAttribute('aria-label',nav.hidden?'Show sections navigation':'Hide sections navigation');
         if(!nav.hidden)nav.querySelector('.workspace-tab')?.focus({preventScroll:true});
       });
       nav.addEventListener('click',e=>{if(e.target.closest('.workspace-tab')){nav.hidden=false;toggle.setAttribute('aria-expanded','true');}});
-      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nav.hidden){nav.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Show sections navigation');}});
+      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nav.hidden){nav.hidden=true;nav.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Show sections navigation');}});
 
     }
     document.body.classList.remove('cc-nav-open','cc-nav-collapsed','py2-admin-shell-active');
