@@ -182,79 +182,29 @@
     $('#cc-export-card').addEventListener('click',exportSnapshot);
   }
 
-  /* Header navigation: icon-led workspace tabs attached to the top bar. */
-  /* Single navigation controller: the Command Centre sections live only inside the main header. */
+  /* Section navigation belongs exclusively inside the slide-out menu.
+     Never move it back into the header or convert it into a horizontal tab strip. */
   function setupGuidedNavigation() {
-    const nav=$('#workspace-nav'), topbar=$('#cc-main-header'), brand=$('#cc-main-header .brand'), right=$('#cc-main-header .top-right');
-    if(!nav||!topbar||!brand||!right||!nav.querySelector('.workspace-tab'))return;
-    const icons={overview:'⌂',assistant:'✦',actions:'⚡',orders:'▤',network:'◎',inventory:'▣',money:'＄',analytics:'▥',growth:'↗',experiments:'⌁',health:'♥',resources:'⚙',notifications:'♧',communications:'✉',comments:'💬',content:'▤',campaigns:'📣','seasonal-studio':'🎄',customers:'♙'};
-    nav.querySelectorAll('.workspace-tab').forEach(tab=>{
-      const id=tab.id.replace('tab-','');
-      const label=tab.querySelector('.cc-header-tab-label')?.textContent?.trim()||tab.getAttribute('aria-label')||tab.textContent.trim()||tab.textContent.trim();
-      if(!tab.classList.contains('cc-header-tab')||!tab.querySelector('.cc-header-tab-label')){
-        const badges=[...tab.querySelectorAll('.notification-count')];
-        tab.classList.add('cc-header-tab');tab.setAttribute('aria-label',label);tab.title=label;tab.replaceChildren();
-        const icon=document.createElement('span');icon.className='cc-header-tab-icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[id]||'•';
-        const text=document.createElement('span');text.className='cc-header-tab-label';text.textContent=label;tab.append(icon,text,...badges);
-      }
+    const nav=$('#workspace-nav'),drawer=$('#cc-menu-drawer');
+    if(!nav||!drawer)return;
+    if(nav.parentElement!==drawer)drawer.append(nav);
+    nav.classList.remove('cc-header-navigation');
+    nav.hidden=false;
+    nav.setAttribute('aria-hidden','false');
+    document.querySelectorAll('#cc-main-header > #workspace-nav, .cc-header-navigation').forEach(el=>{
+      if(el!==nav)el.remove();
     });
-    nav.classList.add('cc-header-navigation');
-    nav.setAttribute('role','tablist');
-    nav.setAttribute('aria-label','Command Centre sections');
-    if(nav.parentElement!==topbar)topbar.insertBefore(nav,right);
-    const caption=$('#cc-topbar-caption');if(caption)caption.remove();
-    // Keep one menu control for the same header navigation; never create a second section menu.
-    let toggle=$('#cc-menu-toggle');
-    if(!toggle){
-      toggle=document.createElement('button');toggle.type='button';toggle.id='cc-menu-toggle';toggle.className='cc-menu-togg';
-      toggle.setAttribute('aria-label','Open sections menu');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','workspace-nav');
-      toggle.innerHTML='<span></span><span></span><span></span>';
-      topbar.insertBefore(toggle,nav);
-    }
-    if(toggle.dataset.bound!=='1'){
-      toggle.dataset.bound='1';
-      toggle.addEventListener('click',()=>{
-        nav.hidden=!nav.hidden;
-        toggle.setAttribute('aria-expanded',String(!nav.hidden));
-        nav.setAttribute('aria-hidden',String(nav.hidden));
-        toggle.setAttribute('aria-label',nav.hidden?'Show sections navigation':'Hide sections navigation');
-        if(!nav.hidden)nav.querySelector('.workspace-tab')?.focus({preventScroll:true});
-      });
-    }
-    if(nav.dataset.tabClickBound!=='1'){
-      nav.dataset.tabClickBound='1';
-      nav.addEventListener('click',e=>{
-        if(e.target.closest('.workspace-tab')){
-          nav.hidden=false;nav.setAttribute('aria-hidden','false');
-          toggle.setAttribute('aria-expanded','true');
-          toggle.setAttribute('aria-label','Hide sections navigation');
-        }
-      });
-    }
-    if(nav.dataset.escapeBound!=='1'){
-      nav.dataset.escapeBound='1';
-      document.addEventListener('keydown',e=>{
-        if(e.key==='Escape'&&!nav.hidden){
-          nav.hidden=true;nav.setAttribute('aria-hidden','true');
-          toggle.setAttribute('aria-expanded','false');
-          toggle.setAttribute('aria-label','Show sections navigation');
-        }
-      });
-    }
-    if(nav.dataset.headerNav!=='1'){
-      nav.hidden=false;
-      nav.setAttribute('aria-hidden','false');
-    }
-    document.body.classList.remove('cc-nav-open','cc-nav-collapsed','py2-admin-shell-active');
     document.querySelectorAll('.cc-nav-overlay,#cc-bottom-navigation,.py2-admin-sidebar,#cc-secondary-navigation,.cc-secondary-navigation').forEach(el=>el.remove());
-    nav.dataset.headerNav='1';
-    // Guard against duplicate tablists left by older injected layouts or cached scripts.
-    document.querySelectorAll('[aria-label="Command Centre sections"],[aria-label="Command Centre page navigation"]').forEach(el=>{if(el!==nav)el.remove();});
+    nav.dataset.headerNav='0';
   }
   function watchGuidedNavigation(){
     const nav=$('#workspace-nav');if(!nav)return;
-    const apply=()=>{if(nav.querySelector('.workspace-tab'))setupGuidedNavigation();};
-    apply();new MutationObserver(apply).observe(nav,{childList:true});
+    const apply=()=>setupGuidedNavigation();
+    apply();
+    if(nav.dataset.drawerObserver!=='1'){
+      nav.dataset.drawerObserver='1';
+      new MutationObserver(apply).observe(nav,{childList:true});
+    }
   }
 
   (function installQuickToolsStyles(){
