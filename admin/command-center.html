@@ -1105,7 +1105,8 @@ async function init(){try{const response=await fetch('/api/auth',{credentials:'s
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();const button=$('login-button');button.disabled=true;message('login-message','','');try{const response=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Sign-in failed.');$('password').value='';await openDashboard();}catch(err){message('login-message',err.message||'Sign-in failed.','error');}finally{button.disabled=false;}});
 
 function setupWorkspace(){
- const dashboard=$('dashboard'),nav=$('workspace-nav'),viewsHost=$('workspace-views');if(!dashboard||!nav||!viewsHost||nav.dataset.ready)return;nav.dataset.ready='1';
+ const dashboard=$('dashboard'),nav=$('workspace-nav'),viewsHost=$('workspace-views');if(!dashboard||!nav||!viewsHost||nav.dataset.ready==='1'||nav.dataset.building==='1')return;const originalChildren=[...dashboard.children];nav.dataset.building='1';
+ try{
  const direct=[...dashboard.children],stats=direct.find(n=>n.classList.contains('stats')),growths=direct.filter(n=>n.classList.contains('growth-grid')),grids=direct.filter(n=>n.classList.contains('grid2')),ga=direct.find(n=>n.id==='analytics-live-panel'),journey=direct.find(n=>n.id==='journey-insights-panel'),inventory=direct.find(n=>n.querySelector('#inventory-grid')),health=direct.find(n=>n.querySelector('#health-grid')),moduleGroups=direct.filter(n=>n.classList.contains('modules')),sectionHeads=direct.filter(n=>n.classList.contains('section-head'));
  const defs=[['overview','Overview','◈'],['actions','Today’s Actions','⚡'],['money','Money','💰'],['analytics','Analytics','↗'],['orders','Orders','▤'],['inventory','Stock','▦'],['network','Partners','👥'],['agents','Agents','◎'],['health','Site Health','⌁'],['resources','Tools','⚙'],['notifications','Notifications','♧'],['communications','Communications','✉'],['comments','Comments','💬'],['content','Website Content','🗂️'],['campaigns','Campaigns','📣']],targets={};
  const internalHost=document.createElement('div');internalHost.id='cc-internal-panels';internalHost.hidden=true;internalHost.style.display='none';viewsHost.append(internalHost);['assistant','growth','experiments'].forEach(id=>{const panel=document.createElement('section');panel.className='workspace-view';panel.id='view-'+id;panel.hidden=true;internalHost.append(panel);targets[id]=panel;});
@@ -1136,7 +1137,7 @@ function setupWorkspace(){
   document.head.append(script);return module.promise;
  }
  window.PY2EnsureWorkspaceModule=ensureWorkspaceModule;
- dashboard.addEventListener('click',e=>{
+ if(dashboard.dataset.ccRoutesBound!=='1'){dashboard.dataset.ccRoutesBound='1';dashboard.addEventListener('click',e=>{
   if(e.defaultPrevented)return;
   const partnerShortcut=e.target.closest('[data-open-partner-workspace]');
   if(partnerShortcut){e.preventDefault();activateWorkspaceTab('network',true);return;}
@@ -1148,7 +1149,7 @@ function setupWorkspace(){
   else if(url.pathname==='/admin/campaigns.html'){e.preventDefault();activateWorkspaceTab('campaigns',true);const campaignId=url.searchParams.get('campaign');if(campaignId)ensureWorkspaceModule('campaigns').then(()=>window.PY2NativeCampaigns?.focusCampaign(campaignId)).catch(error=>console.warn(error));}
   else if(['/ads-admin','/ads-admin/','/partners-admin','/partners-admin/','/partners-admin/index.html'].includes(url.pathname)){e.preventDefault();activateWorkspaceTab('network',true);}
   else if(url.pathname==='/agents/admin-network.html'){e.preventDefault();activateWorkspaceTab('agents',true);}
- });
+ });}
  
 
  
@@ -1230,8 +1231,10 @@ notifications.addEventListener('click',e=>{
  setupResourceFinder();renderCommandCentreExtensions();renderSystemOverview();setVoiceBriefing(voiceBriefingEnabled,false);const lastAnalytics=Number(localStorage.getItem('phoneya2_cc_tab_analytics')||0),lastHealth=Number(localStorage.getItem('phoneya2_cc_health_checked')||0),dismissed=Number(localStorage.getItem('phoneya2_cc_heads_up_dismissed')||0);
  if(Date.now()-dismissed>86400000){if(lastAnalytics&&Date.now()-lastAnalytics>3*86400000)showHeadsUp('Your traffic dashboard has been waiting','It has been more than '+Math.floor((Date.now()-lastAnalytics)/86400000)+' days since you checked Analytics. Review visitors, sources and product views before choosing your next promotion.',[{label:'Open Analytics',tab:'analytics'},{label:'Remind me later',dismiss:true}]);else if(lastHealth&&Date.now()-lastHealth>7*86400000)showHeadsUp('Time for a website health check','It has been over a week since your last recorded health check. Confirm the shop, product index, sitemap and order service are responding.',[{label:'Run health checks',tab:'health'},{label:'Remind me later',dismiss:true}]);else if(!lastAnalytics)showHeadsUp('Want to see how many people visit your website?','Open Analytics to view actual GA4 visitors, sessions, page views and the pages attracting attention.',[{label:'Show visitor numbers',tab:'analytics'},{label:'Not now',dismiss:true}]);}
  $('heads-up-close').addEventListener('click',dismissHeadsUp);
- // Mount Campaign Studio during workspace setup, not only after a tab click.
- // This prevents the Campaigns panel from remaining empty when tab activation is missed.
+ // Restore the last workspace after a page reload instead of always opening Overview.
+ const savedTab=localStorage.getItem('phoneya2_cc_last_tab');
+ if(savedTab&&defs.some(v=>v[0]===savedTab)&&targets[savedTab])activateWorkspaceTab(savedTab,false);
+ nav.dataset.ready='1';nav.dataset.building='';
  ensureWorkspaceModule('campaigns').catch(error=>{
   console.error('Campaign Studio failed to initialize:',error);
   const panel=targets.campaigns;
@@ -1241,9 +1244,12 @@ notifications.addEventListener('click',e=>{
    panel.append(notice);
   }
  });
- // Restore the last workspace after a page reload instead of always opening Overview.
- const savedTab=localStorage.getItem('phoneya2_cc_last_tab');
- if(savedTab&&defs.some(v=>v[0]===savedTab)&&targets[savedTab])activateWorkspaceTab(savedTab,false);
+ }catch(error){
+  originalChildren.forEach(node=>dashboard.append(node));
+  nav.replaceChildren();viewsHost.replaceChildren();
+  nav.dataset.ready='';nav.dataset.building='';
+  throw error;
+ }
 }
 
 function escapeFinancialText(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
