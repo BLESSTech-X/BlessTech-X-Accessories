@@ -1450,7 +1450,7 @@ async function fetchAllProducts() {
   // Keep the legacy fallback gentle on mobile networks and origin request limits.
   for (let i = 0; i < slugs.length; i += 8) {
     const batch = await Promise.allSettled(slugs.slice(i, i + 8).map(s =>
-      fetch('/content/products/' + s + '.md').then(r => r.ok ? r.text() : null).then(t => t ? parseFrontmatter(t, s) : null)
+      fetch('/content/products/' + encodeURIComponent(s) + '.md').then(r => r.ok ? r.text() : null).then(t => t ? parseFrontmatter(t, s) : null)
     ));
     results.push(...batch);
   }
@@ -1944,7 +1944,7 @@ async function loadProductPage() {
   if (!slug) { renderNotFound(''); return; }
   let product = null;
   try {
-    const r = await fetch('/content/products/'+slug+'.md');
+    const r = await fetch('/content/products/'+encodeURIComponent(slug)+'.md');
     if (r.ok) { const t = await r.text(); product = parseFrontmatter(t, slug); }
   } catch(e) {}
   if (!product) { renderNotFound(slug); return; }
