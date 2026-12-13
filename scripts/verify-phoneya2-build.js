@@ -176,6 +176,7 @@ try {
   const nativeAgents = fs.readFileSync(path.join(root, 'admin', 'command-center-agents.js'), 'utf8');
   const nativePartners = fs.readFileSync(path.join(root, 'admin', 'command-center-partners.js'), 'utf8');
   const nativeComments = fs.readFileSync(path.join(root, 'admin', 'command-center-comments.js'), 'utf8');
+  const workQueue = fs.readFileSync(path.join(root, 'admin', 'work-queue.js'), 'utf8');
   const customerStudio = fs.readFileSync(path.join(root, 'admin', 'customer-studio.js'), 'utf8');
   const seasonalStudio = fs.readFileSync(path.join(root, 'admin', 'seasonal-studio.js'), 'utf8');
   const navigationController = fs.readFileSync(path.join(root, 'admin', 'command-center-extreme.js'), 'utf8');
@@ -227,10 +228,10 @@ try {
   if (!customerStudio.includes("tab.id='tab-customers'") || !customerStudio.includes('host.append(panel)') || !seasonalStudio.includes("tab.id='tab-seasonal-studio'") || !seasonalStudio.includes('host.append(panel)')) fail('Customer Retention and Seasonal Studio must register their own Command Centre tabs and views.');
   if (!nativeOrders.includes("window.addEventListener('py2-admin-ready',loadOrders)") || !nativeAgents.includes('window.addEventListener(\\\"py2-admin-ready\\\"') || !nativePartners.includes("baseDocument.addEventListener('py2-admin-logout'") || !nativePartners.includes("window.addEventListener('py2-admin-ready'") || !nativePartners.includes('host.parentElement') || !nativeCommunications.includes("window.addEventListener('py2-admin-ready',load)") || !nativeComments.includes("window.addEventListener('py2-admin-ready',init)") || !nativeCampaigns.includes("window.addEventListener('py2-admin-ready',load)")) fail('Native workspaces must refresh after reauthentication; Partner polling must stop while signed out or inactive.');
   if (!commandCentre.includes('window.PY2CommandCentreSignOut=signOut') || !nativePartners.includes('PY2CommandCentreSignOut') || !nativeComments.includes('PY2CommandCentreSignOut') || !nativeComments.includes("document.addEventListener('py2-admin-logout'")) fail('Embedded Partner and Comments workspaces must use the shared Command Centre sign-out lifecycle.');
-  if (!commandCentre.includes('command-center-partners.js?v=20261213-unified-logout1') || !commandCentre.includes('command-center-comments.js?v=20261213-unified-logout1')) fail('Updated embedded sign-out modules must use fresh cache-busting versions.');
-  if (!commandCentre.includes('command-center-orders.js?v=20261213-session-refresh1') || !commandCentre.includes('command-center-agents.js?v=20261213-session-refresh1') || !commandCentre.includes('command-center-communications.js?v=20261213-session-refresh1') || !commandCentre.includes('command-center-campaigns.js?v=20261213-session-refresh1')) fail('Native workspace scripts must use fresh cache-busting versions after lifecycle updates.');
+  if (!commandCentre.includes('command-center-partners.js?v=20261213-event-target2') || !commandCentre.includes('command-center-comments.js?v=20261213-event-target2')) fail('Updated embedded sign-out modules must use fresh cache-busting versions.');
+  if (!commandCentre.includes('command-center-orders.js?v=20261213-event-target2') || !commandCentre.includes('command-center-agents.js?v=20261213-event-target2') || !commandCentre.includes('command-center-communications.js?v=20261213-event-target2') || !commandCentre.includes('command-center-campaigns.js?v=20261213-event-target2')) fail('Native workspace scripts must use fresh cache-busting versions after lifecycle updates.');
   if (!commandCentre.includes("$('dashboard').classList.remove('hidden');window.dispatchEvent(new Event('py2-admin-ready'))")) fail('Admin-ready must fire after the dashboard is made visible.');
-  if (!workQueue.includes('window.addEventListener(\\\"py2-admin-ready\\\"')) fail('Work Queue must listen on the same event target as the main dashboard.');
+  if (!workQueue.includes('window.addEventListener("py2-admin-ready"')) fail('Work Queue must listen on the same event target as the main dashboard.');
   pass('Command Centre section activation, Growth Lab navigation, notification badges, admin routes and dynamic workspaces are regression-checked.');
 
   if (!commandCentre.includes('/admin/work-queue.js')) fail('Command Centre does not load its prepared-work interface.');
@@ -244,7 +245,6 @@ try {
     ['notification filters remain above the scrollable list', /py2-notify-tabs\{position:relative;z-index:3;flex:0 0 auto[\s\S]*?py2-notify-list\{position:relative;z-index:1;flex:1 1 auto;min-height:0/]
   ]) if (!pattern.test(storefrontNotifications)) fail('Storefront notification interface is missing ' + label + '.');
   if (storefrontNotifications.includes('py2-notify-sound') || storefrontNotifications.includes('Sound off')) fail('Storefront notification sound control should be removed.');
-  const workQueue = fs.readFileSync(path.join(root, 'admin', 'work-queue.js'), 'utf8');
   if (!workQueue.includes('function adminActive()') || !workQueue.includes('function stopRefreshTimers()') || !workQueue.includes('py2-admin-logout') || !commandCentre.includes("new Event('py2-admin-logout')") || !workQueue.includes('refreshTimer=setInterval(()=>{if(adminActive())load(section,true);},90000)')) fail('Work Queue must pause requests while signed out and clean up timers on admin logout.');
   if (!commandCentre.includes('command-center-extreme.js?v=20261213-cc-recovery1') || !commandCentre.includes('work-queue.js?v=20261213-queue-lifecycle1')) fail('Updated Command Centre scripts must use fresh cache-busting versions.');
   for (const [label, pattern] of [
