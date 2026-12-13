@@ -198,12 +198,12 @@ try {
   if (!navigationController.includes("e.key==='Escape'") || !navigationController.includes('nav.hidden=!nav.hidden') || !commandCentre.includes('id="cc-menu-toggle"')) fail('The single header navigation must have a working, accessible menu control.');
   const finalNavStyles = navigationStyles.slice(navigationStyles.lastIndexOf('/* Stable single navigation row'));
   if (!navigationStyles.includes('#cc-main-header #workspace-nav.cc-header-navigation{display:flex!important') || !navigationStyles.includes('#cc-main-header #workspace-nav.cc-header-navigation[hidden]') || !finalNavStyles.includes('background:#102b4e!important') || !finalNavStyles.includes('border-radius:12px!important') || !commandCentre.includes('command-center-extreme.css?v=20261213-cc-navcontrast1') || !commandCentre.slice(commandCentre.indexOf('<header class="topbar"'),commandCentre.indexOf('<main class="wrap">')).includes('id="workspace-nav"')) fail('Command Centre must render one readable navy navigation row directly inside its header.');
-  if (!commandCentre.includes("if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded'" ) || !commandCentre.includes("/admin/customer-studio.js") || !commandCentre.includes("/admin/seasonal-studio.js")) fail('Customer Desk and Seasonal Studio must mount after their scripts are ready.');
+  if (!commandCentre.includes("if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded'" ) || !commandCentre.includes("/admin/customer-studio.js") ) fail('Customer Desk and Seasonal Studio must mount after their scripts are ready.');
   const activationStart = commandCentre.indexOf('function activateWorkspaceTab(');
   const activationEnd = commandCentre.indexOf('function recordTabVisit', activationStart);
   const activation = activationStart >= 0 && activationEnd > activationStart ? commandCentre.slice(activationStart, activationEnd) : '';
   if (!activation.includes('window.PY2EnsureWorkspaceModule') || activation.includes('nativeWorkspaceModules[id]') || activation.includes('ensureWorkspaceModule(id)')) fail('Workspace tab activation must use the registered module loader from the correct scope.');
-  if (!commandCentre.includes("growthView.querySelector('#growth-open-lab')?.addEventListener")) fail('Growth Insights Open Growth Lab action must navigate to the Growth Lab section.');
+  
   if (!navigationController.includes("const badges=[...tab.querySelectorAll('.notification-count')]") || !navigationController.includes('tab.append(icon,text,...badges)')) fail('Header navigation must preserve live notification badges when decorating tabs.');
   if (!navigationController.includes("if(nav.dataset.headerNav!=='1')") || !navigationController.includes('observe(nav,{childList:true})')) fail('Header navigation observer must preserve user visibility and avoid watching nested badge mutations.');
   if (!commandCentre.includes("e.target.closest('[data-open-partner-workspace]')") || !commandCentre.includes("['/ads-admin','/ads-admin/'") || !commandCentre.includes("'/partners-admin/'") || !commandCentre.includes("url.pathname==='/agents/admin-network.html'")) fail('Partner, advertising and agent administration shortcuts must route into their native Command Centre sections.');
@@ -220,19 +220,21 @@ try {
   };
   try {
     const activate = vm.runInNewContext('(' + activation + ')', activationContext);
-    for (const id of ['overview','assistant','actions','money','analytics','orders','inventory','network','agents','health','growth','experiments','resources','notifications','communications','comments','content','campaigns']) activate(id, false);
-    pass('All 18 primary Command Centre tabs activate without scope errors.');
+    for (const id of ['overview','actions','money','analytics','orders','inventory','network','agents','health','resources','notifications','communications','comments','content','campaigns']) activate(id, false);
+    pass('All 15 visible Command Centre tabs activate without scope errors.');
   } catch (error) {
     fail('Command Centre tab activation runtime smoke test failed: ' + error.message);
   }
-  if (!customerStudio.includes("tab.id='tab-customers'") || !customerStudio.includes('host.append(panel)') || !seasonalStudio.includes("tab.id='tab-seasonal-studio'") || !seasonalStudio.includes('host.append(panel)')) fail('Customer Retention and Seasonal Studio must register their own Command Centre tabs and views.');
+  if (!customerStudio.includes("tab.id='tab-customers'") || !customerStudio.includes('host.append(panel)') || commandCentre.includes('/admin/seasonal-studio.js') || commandCentre.includes("['seasonal-studio','Seasonal Studio'")) fail('Customer Retention must remain available while Seasonal Studio stays out of the Command Centre.');
   if (!nativeOrders.includes("window.addEventListener('py2-admin-ready',loadOrders)") || !nativeAgents.includes('window.addEventListener(\\\"py2-admin-ready\\\"') || !nativePartners.includes("baseDocument.addEventListener('py2-admin-logout'") || !nativePartners.includes("window.addEventListener('py2-admin-ready'") || !nativePartners.includes('host.parentElement') || !nativeCommunications.includes("window.addEventListener('py2-admin-ready',load)") || !nativeComments.includes("window.addEventListener('py2-admin-ready',init)") || !nativeCampaigns.includes("window.addEventListener('py2-admin-ready',load)")) fail('Native workspaces must refresh after reauthentication; Partner polling must stop while signed out or inactive.');
   if (!commandCentre.includes('window.PY2CommandCentreSignOut=signOut') || !nativePartners.includes('PY2CommandCentreSignOut') || !nativeComments.includes('PY2CommandCentreSignOut') || !nativeComments.includes("document.addEventListener('py2-admin-logout'")) fail('Embedded Partner and Comments workspaces must use the shared Command Centre sign-out lifecycle.');
   if (!commandCentre.includes('command-center-partners.js?v=20261213-event-target2') || !commandCentre.includes('command-center-comments.js?v=20261213-event-target2')) fail('Updated embedded sign-out modules must use fresh cache-busting versions.');
   if (!commandCentre.includes('command-center-orders.js?v=20261213-event-target2') || !commandCentre.includes('command-center-agents.js?v=20261213-event-target2') || !commandCentre.includes('command-center-communications.js?v=20261213-event-target2') || !commandCentre.includes('command-center-campaigns.js?v=20261213-event-target2')) fail('Native workspace scripts must use fresh cache-busting versions after lifecycle updates.');
   if (!commandCentre.includes("$('dashboard').classList.remove('hidden');window.dispatchEvent(new Event('py2-admin-ready'))")) fail('Admin-ready must fire after the dashboard is made visible.');
   if (!workQueue.includes('window.addEventListener("py2-admin-ready"')) fail('Work Queue must listen on the same event target as the main dashboard.');
-  pass('Command Centre section activation, Growth Lab navigation, notification badges, admin routes and dynamic workspaces are regression-checked.');
+  if (commandCentre.includes("['assistant','AI Assistant'") || commandCentre.includes("['growth','Growth Insights'") || commandCentre.includes("['experiments','Growth Lab'")) fail('AI Assistant, Growth Insights and Growth Lab must not appear as visible Command Centre tabs.');
+  if (!commandCentre.includes("['assistant','growth','experiments'].forEach(id=>") || !nativeCampaigns.includes("cache:'no-store'") || !nativeCampaigns.includes('data-retry')) fail('Hidden legacy helper panels must remain isolated and Campaign Studio must expose retryable load errors.');
+  pass('Command Centre visible sections, hidden helper isolation, notification badges, admin routes and dynamic workspaces are regression-checked.');
 
   if (!commandCentre.includes('/admin/work-queue.js')) fail('Command Centre does not load its prepared-work interface.');
   if (!commandCentre.includes('notification-thumb')) fail('Command Centre notification thumbnails are missing.');
