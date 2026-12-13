@@ -394,7 +394,7 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
     $("quantity").value="1";
   });
   const reminderOptIn=$("checkout-reminder-optin");
-  let reminderSaveTimer=null;
+  let reminderSaveTimer=null;\n  let reminderSavePromise=Promise.resolve();
   async function saveCheckoutReminder(){
     if(!reminderOptIn)return;
     const email=$("email").value.trim(),name=$("name").value.trim(),note=$("checkout-reminder-note");
@@ -419,10 +419,10 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
   function scheduleCheckoutReminderSave(){
     if(!reminderOptIn?.checked)return;
     clearTimeout(reminderSaveTimer);
-    reminderSaveTimer=setTimeout(saveCheckoutReminder,700);
+    reminderSaveTimer=setTimeout(()=>{reminderSavePromise=saveCheckoutReminder();},700);
   }
   if(reminderOptIn){
-    reminderOptIn.addEventListener("change",saveCheckoutReminder);
+    reminderOptIn.addEventListener("change",()=>{reminderSavePromise=saveCheckoutReminder();});
     ["name","email"].forEach(id=>$(id).addEventListener("input",scheduleCheckoutReminderSave));
     $("add").addEventListener("click",scheduleCheckoutReminderSave);
   }
@@ -502,7 +502,7 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
         items:analyticsItems()
       });
       $("order-form").innerHTML='<div class="receipt"><i class="fa-solid fa-circle-check" style="color:#128c7e;font-size:30px"></i><h2>Order received</h2><p>Order number: <strong>'+String(result.order_number).replace(/[&<>"']/g,"")+'</strong></p><p>Total: <strong>'+money(result.total_amount)+'</strong></p><p>Your order is pending confirmation. PhoneYa2 will contact you using the details provided.</p><p class="small">Delivery is usually within 24 hours. In some circumstances, please allow up to 3 days.</p>'+'<p class="small">PhoneYa2 will remember this order on this device, so your My PhoneYa2 space can recognise you automatically. <a href="/account.html" style="color:#ff6000;text-decoration:underline">Open My PhoneYa2</a>.</p>'+(result.notification_sent?"<p class=\"small\">The store has been notified.</p>":"<p class=\"small\">Your order was saved. Store email notification may be delayed; keep your order number.</p>")+'<a class="btn primary" href="/shop.html">Continue shopping</a></div>';
-      try{await fetch("/api/checkout-reminder",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:body.email,consent:false})});}catch{}
+      clearTimeout(reminderSaveTimer);\n      try{await reminderSavePromise;await fetch("/api/checkout-reminder",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:body.email,consent:false})});}catch{}
       cart.clear();renderCart();
     }catch(error){orderReviewed=false;orderSubmitting=false;notice(error.message||"Something went wrong. Please try again.","error");button.disabled=false;button.innerHTML='<i class="fa-solid fa-lock"></i> Place order';}
   });
