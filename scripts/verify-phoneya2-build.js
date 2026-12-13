@@ -201,7 +201,7 @@ try {
   if (!commandCentre.includes("growthView.querySelector('#growth-open-lab')?.addEventListener")) fail('Growth Insights Open Growth Lab action must navigate to the Growth Lab section.');
   if (!navigationController.includes("const badges=[...tab.querySelectorAll('.notification-count')]") || !navigationController.includes('tab.append(icon,text,...badges)')) fail('Header navigation must preserve live notification badges when decorating tabs.');
   if (!navigationController.includes("if(nav.dataset.headerNav!=='1')") || !navigationController.includes('observe(nav,{childList:true})')) fail('Header navigation observer must preserve user visibility and avoid watching nested badge mutations.');
-  if (!commandCentre.includes("data-open-partner-workspace") || !commandCentre.includes("url.pathname==='/ads-admin/'") || !commandCentre.includes("url.pathname==='/partners-admin/'") || !commandCentre.includes("url.pathname==='/agents/admin-network.html'")) fail('Partner, advertising and agent administration shortcuts must route into their native Command Centre sections.');
+  if (!commandCentre.includes("e.target.closest('[data-open-partner-workspace]')") || !commandCentre.includes("['/ads-admin','/ads-admin/'") || !commandCentre.includes("'/partners-admin/'") || !commandCentre.includes("url.pathname==='/agents/admin-network.html'")) fail('Partner, advertising and agent administration shortcuts must route into their native Command Centre sections.');
   pass('Command Centre section activation, Growth Lab navigation, notification badges and admin routes are regression-checked.');
 
   if (!commandCentre.includes('/admin/work-queue.js')) fail('Command Centre does not load its prepared-work interface.');
