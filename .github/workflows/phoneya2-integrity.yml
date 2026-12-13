@@ -48,5 +48,6 @@ jobs:
       - name: Validate scheduled Worker and health API JavaScript
         run: |
           node --check functions/api/worker-health.js
+          node --check functions/api/checkout-reminder.js
           node --check workers/notification-scheduler/index.js
           node --check workers/partner-lifecycle/index.js
