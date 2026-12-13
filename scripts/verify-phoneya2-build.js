@@ -2,6 +2,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const sitemapPath = path.join(root, 'sitemap.xml');
@@ -175,6 +176,8 @@ try {
   const nativeAgents = fs.readFileSync(path.join(root, 'admin', 'command-center-agents.js'), 'utf8');
   const nativePartners = fs.readFileSync(path.join(root, 'admin', 'command-center-partners.js'), 'utf8');
   const nativeComments = fs.readFileSync(path.join(root, 'admin', 'command-center-comments.js'), 'utf8');
+  const customerStudio = fs.readFileSync(path.join(root, 'admin', 'customer-studio.js'), 'utf8');
+  const seasonalStudio = fs.readFileSync(path.join(root, 'admin', 'seasonal-studio.js'), 'utf8');
   const navigationController = fs.readFileSync(path.join(root, 'admin', 'command-center-extreme.js'), 'utf8');
   const navigationStyles = fs.readFileSync(path.join(root, 'admin', 'command-center-extreme.css'), 'utf8');
   if (!commandCentre.includes('command-center-communications.js') || !commandCentre.includes('PY2NativeCommunications.mount')) fail('Communication Centre must mount as a native Command Centre section.');
@@ -202,7 +205,26 @@ try {
   if (!navigationController.includes("const badges=[...tab.querySelectorAll('.notification-count')]") || !navigationController.includes('tab.append(icon,text,...badges)')) fail('Header navigation must preserve live notification badges when decorating tabs.');
   if (!navigationController.includes("if(nav.dataset.headerNav!=='1')") || !navigationController.includes('observe(nav,{childList:true})')) fail('Header navigation observer must preserve user visibility and avoid watching nested badge mutations.');
   if (!commandCentre.includes("e.target.closest('[data-open-partner-workspace]')") || !commandCentre.includes("['/ads-admin','/ads-admin/'") || !commandCentre.includes("'/partners-admin/'") || !commandCentre.includes("url.pathname==='/agents/admin-network.html'")) fail('Partner, advertising and agent administration shortcuts must route into their native Command Centre sections.');
-  pass('Command Centre section activation, Growth Lab navigation, notification badges and admin routes are regression-checked.');
+  const activationContext = {
+    window: { PY2EnsureWorkspaceModule: () => Promise.resolve(), scrollTo: () => {} },
+    document: { querySelectorAll: () => [] },
+    $: () => ({ children: [] }),
+    localStorage: { setItem: () => {} },
+    recordTabVisit: () => {}, requestAnimationFrame: () => {},
+    drawChart: () => {}, drawTrafficSourceChart: () => {}, renderGa4Pages: () => {},
+    drawProductPerformanceChart: () => {}, renderJourneyInsights: () => {}, renderOrderStatusDonut: () => {},
+    refreshGa4: () => {}, checkHealth: () => {}, loadAdminNotifications: () => {},
+    matchMedia: () => ({ matches: true }), ga4Summary: null, session: null, ga4ReportData: null, console
+  };
+  try {
+    const activate = vm.runInNewContext('(' + activation + ')', activationContext);
+    for (const id of ['overview','assistant','actions','money','analytics','orders','inventory','network','agents','health','growth','experiments','resources','notifications','communications','comments','content','campaigns']) activate(id, false);
+    pass('All 18 primary Command Centre tabs activate without scope errors.');
+  } catch (error) {
+    fail('Command Centre tab activation runtime smoke test failed: ' + error.message);
+  }
+  if (!customerStudio.includes("tab.id='tab-customers'") || !customerStudio.includes('host.append(panel)') || !seasonalStudio.includes("tab.id='tab-seasonal-studio'") || !seasonalStudio.includes('host.append(panel)')) fail('Customer Retention and Seasonal Studio must register their own Command Centre tabs and views.');
+  pass('Command Centre section activation, Growth Lab navigation, notification badges, admin routes and dynamic workspaces are regression-checked.');
 
   if (!commandCentre.includes('/admin/work-queue.js')) fail('Command Centre does not load its prepared-work interface.');
   if (!commandCentre.includes('notification-thumb')) fail('Command Centre notification thumbnails are missing.');
