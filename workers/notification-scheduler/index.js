@@ -162,48 +162,6 @@ async function prepareWork(db,products,posts){
  }
 }
 
-async function runCheckoutReminders(db,env){
- const setting=await db.prepare("SELECT enabled FROM communication_automations WHERE automation_key='checkout_reminder'").first();
- if(!Number(setting?.enabled))return {enabled:false,sent:0,cancelled:0,failed:0};
- const due=await db.prepare("SELECT * FROM checkout_reminders WHERE status='pending' AND scheduled_at<=? ORDER BY scheduled_at ASC LIMIT 20").bind(new Date().toISOString()).all();
- let sent=0,cancelled=0,failed=0;
- for(const reminder of due.results||[]){
-  const existingOrder=await db.prepare("SELECT order_number FROM orders WHERE customer_email=? COLLATE NOCASE AND created_at>=? LIMIT 1").bind(reminder.email,reminder.created_at).first();
-  if(existingOrder){
-   await db.prepare("UPDATE checkout_reminders SET status='cancelled',updated_at=? WHERE id=? AND status='pending'").bind(new Date().toISOString(),reminder.id).run();
-   cancelled++;continue;
-  }
-  const claim=await db.prepare("UPDATE checkout_reminders SET status='sending',updated_at=? WHERE id=? AND status='pending'").bind(new Date().toISOString(),reminder.id).run();
-  if(!Number(claim.meta?.changes||0))continue;
-  if(!env.BREVO_API_KEY||!env.BREVO_FROM_EMAIL){
-   await db.prepare("UPDATE checkout_reminders SET status='failed',attempt_count=attempt_count+1,error_message=?,updated_at=? WHERE id=?").bind("Brevo email is not configured.",new Date().toISOString(),reminder.id).run();
-   failed++;continue;
-  }
-  let items=[];try{items=JSON.parse(reminder.items_json||"[]");if(!Array.isArray(items))items=[];}catch{items=[];}
-  const safeItems=items.filter(item=>item&&/^[a-z0-9][a-z0-9_-]{0,119}$/i.test(String(item.slug||""))).slice(0,30);
-  const name=escapeEmail(reminder.customer_name||"there");
-  const rows=safeItems.map(item=>"<li style='margin:8px 0'>"+escapeEmail(item.title||item.slug)+" × "+Math.max(1,Math.min(99,Number(item.quantity)||1))+"</li>").join("");
-  const subject="Your PhoneYa2 checkout reminder";
-  const html="<div style='font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#172033;line-height:1.6'><h2 style='color:#15213a'>PhoneYa2 Accessories</h2><p>Hello "+name+",</p><p>You asked us to remind you about the items you were viewing. Your order has not been placed yet.</p>"+(rows?"<ul>"+rows+"</ul>":"")+"<p><a href='"+SITE+"/shop.html' style='display:inline-block;background:#ff6000;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold'>Return to PhoneYa2</a></p><p>If you have already ordered, please ignore this message. This is the one reminder you requested, not a marketing subscription.</p><p>Smart CHOICES. Better CONNECTED 💙</p></div>";
-  const textBody="Hello "+(reminder.customer_name||"there")+",\n\nYou asked us to remind you about the items you were viewing. Your order has not been placed yet.\n"+safeItems.map(item=>"- "+String(item.title||item.slug)+" x "+Number(item.quantity||1)).join("\n")+"\n\nReturn to PhoneYa2: "+SITE+"/shop.html\n\nThis is the one reminder you requested, not a marketing subscription.";
-  try{
-   const response=await fetch("https://api.brevo.com/v3/smtp/email",{method:"POST",headers:{"api-key":env.BREVO_API_KEY,"content-type":"application/json","accept":"application/json"},body:JSON.stringify({sender:{name:env.BREVO_FROM_NAME||"PhoneYa2 Accessories",email:env.BREVO_FROM_EMAIL},to:[{email:reminder.email,name:reminder.customer_name||""}],replyTo:{email:env.BREVO_FROM_EMAIL,name:env.BREVO_FROM_NAME||"PhoneYa2 Accessories"},subject,htmlContent:html,textContent:textBody})});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error("Brevo HTTP "+response.status+": "+clean(data.message||data.code,240));
-   const sentAt=new Date().toISOString();
-   await db.prepare("UPDATE checkout_reminders SET status='sent',sent_at=?,attempt_count=attempt_count+1,error_message='',updated_at=? WHERE id=?").bind(sentAt,sentAt,reminder.id).run();
-   await db.prepare("INSERT INTO email_activity(id,event_type,source,trigger_source,recipient_email,recipient_name,subject,status,provider,provider_message_id,sent_at,metadata_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
-    .bind(id(),"checkout_reminder","automatic","customer_requested_checkout_reminder",reminder.email,reminder.customer_name,subject,"sent","brevo",clean(data.messageId,180),sentAt,JSON.stringify({checkout_reminder_id:reminder.id})).run();
-   sent++;
-  }catch(error){
-   const message=clean(error?.message||error,500),now=new Date().toISOString();
-   await db.prepare("UPDATE checkout_reminders SET status='failed',attempt_count=attempt_count+1,error_message=?,updated_at=? WHERE id=?").bind(message,now,reminder.id).run();
-   try{await db.prepare("INSERT OR IGNORE INTO admin_notifications(id,event_key,category,event_type,title,message,priority,destination,related_id,related_label) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id(),"checkout-reminder-failed:"+reminder.id,"communications","checkout_reminder_failed","Checkout reminder email failed","A customer-requested checkout reminder could not be sent. Check Brevo and the email activity log.","normal","/admin/communications.html",reminder.id,reminder.email).run();}catch{}
-   failed++;
-  }
- }
- return {enabled:true,sent,cancelled,failed};
-}
 async function runSync(env){
  if(!env.DB)throw new Error("D1 binding DB is missing from the notification scheduler.");
  const response=await fetch(STORE_SYNC_URL,{headers:{"cache-control":"no-store","user-agent":"PhoneYa2-Notification-Scheduler/2.0"}});
@@ -221,9 +179,7 @@ async function runSync(env){
  await prepareWork(env.DB,products,posts);
  let customerFollowUps={enabled:false,queued:0,sent:0,failed:0};
  try{customerFollowUps=await runCustomerFollowUps(env.DB,env);}catch(error){console.warn("Customer follow-up automation unavailable (check D1 migration 0037):",clean(error?.message||error,240));}
- let checkoutReminders={enabled:false,sent:0,cancelled:0,failed:0};
- try{checkoutReminders=await runCheckoutReminders(env.DB,env);}catch(error){console.warn("Checkout reminder automation unavailable (check D1 migration 0038):",clean(error?.message||error,240));}
- return {ok:true,generated_at:new Date().toISOString(),products:products.length,articles:posts.length,store_notifications:storeResult.notifications?.length||0,customer_follow_ups:customerFollowUps,checkout_reminders:checkoutReminders};
+ return {ok:true,generated_at:new Date().toISOString(),products:products.length,articles:posts.length,store_notifications:storeResult.notifications?.length||0,customer_follow_ups:customerFollowUps};
 }
 async function recordWorkerHealth(env,workerKey,workerName,schedule,fields){
  try{
