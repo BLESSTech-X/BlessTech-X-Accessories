@@ -20,7 +20,7 @@
     } catch (_) { return []; }
   }
 
-  function validProductSlug(slug){return typeof slug==="string"&&slug.length>0&&slug.length<=150&&!/[\/\\?#\\u0000-\\u001f\\u007f]/u.test(slug);}
+  function validProductSlug(slug){return typeof slug==="string"&&slug.length>0&&slug.length<=150&&!/[\u0000-\u001f\u007f]/u.test(slug);}
 
   function count() {
     return read().reduce((sum, entry) => sum + entry[1], 0);
