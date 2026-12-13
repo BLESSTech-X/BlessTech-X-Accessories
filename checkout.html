@@ -215,6 +215,13 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
         <div class="field"><label for="phone">Phone / WhatsApp number <span class="required">*</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" required minlength="7" maxlength="40" placeholder="+260…" ></div>
         <div class="field"><label for="address">Delivery address or preferred collection details <span class="required">*</span></label><textarea id="address" name="address" autocomplete="street-address" required minlength="5" maxlength="500" placeholder="Area, street or landmark in Zambia"></textarea></div>
         <div class="field"><label for="order-note">Order note or special specifications <span class="small">(optional)</span></label><textarea id="order-note" name="note" maxlength="1000" placeholder="E.g. preferred colour, model compatibility, delivery instructions, or anything we should know."></textarea><p class="hint">Please don’t include passwords or payment details. We’ll contact you if anything needs clarification.</p></div>
+        <div class="field" style="margin:16px 0;padding:13px;border:1px solid #ffd7bf;border-radius:10px;background:#fff8f3">
+          <label for="checkout-reminder-optin" style="display:flex;align-items:flex-start;gap:10px;font-weight:700;cursor:pointer">
+            <input id="checkout-reminder-optin" type="checkbox" style="width:18px;min-width:18px;height:18px;margin:2px 0 0;accent-color:#ff6000">
+            <span>Send me one email reminder in 2 hours if I leave without placing this order.</span>
+          </label>
+          <p id="checkout-reminder-note" class="hint" style="margin-left:28px">Optional. We’ll use your email and selected items only for this one reminder. No marketing subscription.</p>
+        </div>
         <p class="small">Submitting places a pending order; it does not take a payment. PhoneYa2 will contact you to confirm the order and delivery arrangements.</p>
         <p class="hint"><strong>Delivery:</strong> Usually within 24 hours. In some circumstances, please allow up to 3 days.</p>
         <button class="btn primary submit" id="submit" type="submit"><i class="fa-solid fa-lock"></i> Place order</button>
@@ -386,6 +393,39 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
     if(p && (cart.get(slug)||0)>before) trackEvent("add_to_cart",{currency:"ZMW",value:p.price*qty,items:[{item_id:p.slug,item_name:p.title,price:p.price,quantity:qty}]});
     $("quantity").value="1";
   });
+  const reminderOptIn=$("checkout-reminder-optin");
+  let reminderSaveTimer=null;
+  async function saveCheckoutReminder(){
+    if(!reminderOptIn)return;
+    const email=$("email").value.trim(),name=$("name").value.trim(),note=$("checkout-reminder-note");
+    if(!reminderOptIn.checked){
+      if(/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+        try{await fetch("/api/checkout-reminder",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,consent:false})});}catch{}
+      }
+      return;
+    }
+    if(name.length<2||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!cart.size){
+      note.textContent="Enter your name and email and add products first. Your details are saved only after you request the reminder.";
+      return;
+    }
+    const items=[...cart.entries()].map(([slug,quantity])=>({slug,title:products.get(slug)?.title||slug,quantity}));
+    try{
+      const response=await fetch("/api/checkout-reminder",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({consent:true,email,name,items})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.success)throw new Error(result.error||"Reminder could not be saved.");
+      note.textContent="One reminder is scheduled for about 2 hours from now. It will be cancelled if you place your order.";
+    }catch(error){note.textContent=error.message||"Reminder could not be saved. You can still place your order normally.";}
+  }
+  function scheduleCheckoutReminderSave(){
+    if(!reminderOptIn?.checked)return;
+    clearTimeout(reminderSaveTimer);
+    reminderSaveTimer=setTimeout(saveCheckoutReminder,700);
+  }
+  if(reminderOptIn){
+    reminderOptIn.addEventListener("change",saveCheckoutReminder);
+    ["name","email"].forEach(id=>$(id).addEventListener("input",scheduleCheckoutReminderSave));
+    $("add").addEventListener("click",scheduleCheckoutReminderSave);
+  }
   function addReviewDetail(host,label,value){
     const box=document.createElement("div");box.className="review-detail";const strong=document.createElement("strong");strong.textContent=label;const text=document.createElement("div");text.textContent=value||"—";box.append(strong,text);host.append(box);
   }
@@ -462,6 +502,7 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
         items:analyticsItems()
       });
       $("order-form").innerHTML='<div class="receipt"><i class="fa-solid fa-circle-check" style="color:#128c7e;font-size:30px"></i><h2>Order received</h2><p>Order number: <strong>'+String(result.order_number).replace(/[&<>"']/g,"")+'</strong></p><p>Total: <strong>'+money(result.total_amount)+'</strong></p><p>Your order is pending confirmation. PhoneYa2 will contact you using the details provided.</p><p class="small">Delivery is usually within 24 hours. In some circumstances, please allow up to 3 days.</p>'+'<p class="small">PhoneYa2 will remember this order on this device, so your My PhoneYa2 space can recognise you automatically. <a href="/account.html" style="color:#ff6000;text-decoration:underline">Open My PhoneYa2</a>.</p>'+(result.notification_sent?"<p class=\"small\">The store has been notified.</p>":"<p class=\"small\">Your order was saved. Store email notification may be delayed; keep your order number.</p>")+'<a class="btn primary" href="/shop.html">Continue shopping</a></div>';
+      try{await fetch("/api/checkout-reminder",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:body.email,consent:false})});}catch{}
       cart.clear();renderCart();
     }catch(error){orderReviewed=false;orderSubmitting=false;notice(error.message||"Something went wrong. Please try again.","error");button.disabled=false;button.innerHTML='<i class="fa-solid fa-lock"></i> Place order';}
   });
