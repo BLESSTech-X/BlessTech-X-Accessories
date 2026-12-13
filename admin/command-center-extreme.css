@@ -1832,3 +1832,27 @@ body:has(#dashboard:not(.hidden)) .cc-float-tools.cc-float-tools-grouped{right:1
 @media(max-width:700px){#cc-main-header{gap:7px!important;padding:9px 12px!important}#cc-main-header .brand{max-width:55vw!important}#cc-main-header .top-right{font-size:10px!important}#cc-main-header #workspace-nav.cc-header-navigation{padding-top:8px!important}}
 
 body:has(#dashboard.hidden) #cc-main-header #workspace-nav{display:none!important}
+
+
+/* FINAL DRAWER AUTHORITY: the only section navigation lives inside the slide-out menu. */
+#cc-menu-drawer{display:flex!important;flex-direction:column!important;visibility:hidden!important;pointer-events:none!important}
+#cc-menu-drawer.is-open{visibility:visible!important;pointer-events:auto!important}
+#cc-menu-drawer #workspace-nav,
+#cc-menu-drawer #workspace-nav.workspace-nav{
+ position:relative!important;inset:auto!important;display:flex!important;visibility:visible!important;opacity:1!important;
+ flex:1 1 auto!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;
+ width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;min-height:0!important;
+ overflow-x:hidden!important;overflow-y:auto!important;transform:none!important;order:0!important;
+ margin:0!important;padding:13px!important;border:0!important;border-radius:0!important;background:#fff!important;
+ box-shadow:none!important;pointer-events:auto!important;gap:4px!important;
+}
+#cc-menu-drawer #workspace-nav[hidden]{display:flex!important}
+#cc-menu-drawer #workspace-nav .workspace-tab{
+ display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-start!important;
+ width:100%!important;min-width:0!important;min-height:44px!important;margin:0!important;padding:10px 12px!important;
+ white-space:normal!important;text-align:left!important;visibility:visible!important;opacity:1!important;
+ color:#536074!important;background:#fff!important;border:1px solid transparent!important;border-radius:9px!important;
+ pointer-events:auto!important;cursor:pointer!important;
+}
+#cc-menu-drawer #workspace-nav .workspace-tab[aria-selected="true"]{background:#edf4ff!important;color:#1f63c9!important;border-color:#dceaff!important}
+#cc-main-header>#workspace-nav,#cc-main-header .cc-header-navigation{display:none!important}
