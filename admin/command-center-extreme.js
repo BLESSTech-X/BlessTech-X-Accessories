@@ -193,9 +193,10 @@
       const id=tab.id.replace('tab-','');
       const label=tab.querySelector('.cc-header-tab-label')?.textContent?.trim()||tab.getAttribute('aria-label')||tab.textContent.trim()||tab.textContent.trim();
       if(!tab.classList.contains('cc-header-tab')||!tab.querySelector('.cc-header-tab-label')){
+        const badges=[...tab.querySelectorAll('.notification-count')];
         tab.classList.add('cc-header-tab');tab.setAttribute('aria-label',label);tab.title=label;tab.replaceChildren();
         const icon=document.createElement('span');icon.className='cc-header-tab-icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[id]||'•';
-        const text=document.createElement('span');text.className='cc-header-tab-label';text.textContent=label;tab.append(icon,text);
+        const text=document.createElement('span');text.className='cc-header-tab-label';text.textContent=label;tab.append(icon,text,...badges);
       }
     });
     nav.classList.add('cc-header-navigation');
@@ -211,8 +212,6 @@
       toggle.innerHTML='<span></span><span></span><span></span>';
       topbar.insertBefore(toggle,nav);
     }
-    nav.hidden=false;
-    nav.setAttribute('aria-hidden','false');
     if(toggle.dataset.bound!=='1'){
       toggle.dataset.bound='1';
       toggle.addEventListener('click',()=>{
@@ -222,9 +221,30 @@
         toggle.setAttribute('aria-label',nav.hidden?'Show sections navigation':'Hide sections navigation');
         if(!nav.hidden)nav.querySelector('.workspace-tab')?.focus({preventScroll:true});
       });
-      nav.addEventListener('click',e=>{if(e.target.closest('.workspace-tab')){nav.hidden=false;toggle.setAttribute('aria-expanded','true');}});
-      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nav.hidden){nav.hidden=true;nav.setAttribute('aria-hidden','true');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Show sections navigation');}});
-
+    }
+    if(nav.dataset.tabClickBound!=='1'){
+      nav.dataset.tabClickBound='1';
+      nav.addEventListener('click',e=>{
+        if(e.target.closest('.workspace-tab')){
+          nav.hidden=false;nav.setAttribute('aria-hidden','false');
+          toggle.setAttribute('aria-expanded','true');
+          toggle.setAttribute('aria-label','Hide sections navigation');
+        }
+      });
+    }
+    if(nav.dataset.escapeBound!=='1'){
+      nav.dataset.escapeBound='1';
+      document.addEventListener('keydown',e=>{
+        if(e.key==='Escape'&&!nav.hidden){
+          nav.hidden=true;nav.setAttribute('aria-hidden','true');
+          toggle.setAttribute('aria-expanded','false');
+          toggle.setAttribute('aria-label','Show sections navigation');
+        }
+      });
+    }
+    if(nav.dataset.headerNav!=='1'){
+      nav.hidden=false;
+      nav.setAttribute('aria-hidden','false');
     }
     document.body.classList.remove('cc-nav-open','cc-nav-collapsed','py2-admin-shell-active');
     document.querySelectorAll('.cc-nav-overlay,#cc-bottom-navigation,.py2-admin-sidebar,#cc-secondary-navigation,.cc-secondary-navigation').forEach(el=>el.remove());
@@ -235,7 +255,7 @@
   function watchGuidedNavigation(){
     const nav=$('#workspace-nav');if(!nav)return;
     const apply=()=>{if(nav.querySelector('.workspace-tab'))setupGuidedNavigation();};
-    apply();new MutationObserver(apply).observe(nav,{childList:true,subtree:true});
+    apply();new MutationObserver(apply).observe(nav,{childList:true});
   }
 
   (function installQuickToolsStyles(){

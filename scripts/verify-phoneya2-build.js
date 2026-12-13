@@ -194,6 +194,14 @@ try {
   if (!navigationController.includes("e.key==='Escape'") || !navigationController.includes('nav.hidden=!nav.hidden') || !commandCentre.includes('id="cc-menu-toggle"')) fail('The single header navigation must have a working, accessible menu control.');
   if (!navigationStyles.includes('#cc-main-header #workspace-nav.cc-header-navigation{display:flex!important') || !navigationStyles.includes('#cc-main-header #workspace-nav.cc-header-navigation[hidden]') || !commandCentre.slice(commandCentre.indexOf('<header class="topbar"'),commandCentre.indexOf('<main class="wrap">')).includes('id="workspace-nav"')) fail('Command Centre must render one visible navigation row directly inside its header.');
   if (!commandCentre.includes("if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded'" ) || !commandCentre.includes("/admin/customer-studio.js") || !commandCentre.includes("/admin/seasonal-studio.js")) fail('Customer Desk and Seasonal Studio must mount after their scripts are ready.');
+  const activationStart = commandCentre.indexOf('function activateWorkspaceTab(');
+  const activationEnd = commandCentre.indexOf('function recordTabVisit', activationStart);
+  const activation = activationStart >= 0 && activationEnd > activationStart ? commandCentre.slice(activationStart, activationEnd) : '';
+  if (!activation.includes('window.PY2EnsureWorkspaceModule') || activation.includes('nativeWorkspaceModules[id]') || activation.includes('ensureWorkspaceModule(id)')) fail('Workspace tab activation must use the registered module loader from the correct scope.');
+  if (!commandCentre.includes("growthView.querySelector('#growth-open-lab')?.addEventListener")) fail('Growth Insights Open Growth Lab action must navigate to the Growth Lab section.');
+  if (!navigationController.includes("const badges=[...tab.querySelectorAll('.notification-count')]") || !navigationController.includes('tab.append(icon,text,...badges)')) fail('Header navigation must preserve live notification badges when decorating tabs.');
+  if (!navigationController.includes("if(nav.dataset.headerNav!=='1')") || !navigationController.includes('observe(nav,{childList:true})')) fail('Header navigation observer must preserve user visibility and avoid watching nested badge mutations.');
+  pass('Command Centre section activation, Growth Lab navigation and notification badges are regression-checked.');
 
   if (!commandCentre.includes('/admin/work-queue.js')) fail('Command Centre does not load its prepared-work interface.');
   if (!commandCentre.includes('notification-thumb')) fail('Command Centre notification thumbnails are missing.');

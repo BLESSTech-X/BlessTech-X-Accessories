@@ -1213,6 +1213,7 @@ function renderGrowthInsights(growthView,ctx){
  '<div class="gi-two-col"><section class="gi-section"><div class="gi-section-head"><div><h3>Customer journey signals</h3><p>Separate measurements, not a user-level funnel.</p></div></div><div class="gi-journey-row"><span>Page views</span><b>'+growthViews.toLocaleString()+'</b></div><div class="gi-journey-row"><span>Sessions</span><b>'+growthSessions.toLocaleString()+'</b></div><div class="gi-journey-row"><span>Active users</span><b>'+growthVisitors.toLocaleString()+'</b></div><div class="gi-journey-row"><span>Recorded orders</span><b>'+growthOrders.toLocaleString()+'</b></div><p class="gi-footnote">'+(ratio===null?'Order-to-page-view ratio unavailable until page views load.':'Directional ratio: '+ratio.toFixed(2)+' orders per 100 page views; not a verified checkout conversion rate.')+'</p></section><section class="gi-section"><div class="gi-section-head"><div><h3>Readiness before promotion</h3><p>Operational checks affecting customer experience.</p></div></div><div class="gi-readiness-grid">'+metric('Pending orders',pending,'Require follow-up')+metric('Low-stock products',low.length,'Three or fewer units')+metric('Out of stock',out.length,'Replenish before promotion')+'</div><p class="gi-footnote">Campaign-attributed revenue, customer-level journeys and verified profit are not connected here.</p></section></div>'+
  '<section class="gi-section gi-experiment-cta"><div><span class="gi-kicker">FROM INSIGHT TO ACTION</span><h3>Turn the next opportunity into a measured experiment.</h3><p>Set a hypothesis, choose one change, define the success metric and compare results.</p></div><button class="btn primary" type="button" id="growth-open-lab">Open Growth Lab →</button></section>';
  growthView.querySelectorAll('[data-open-growth-lab]').forEach(b=>b.addEventListener('click',()=>activateWorkspaceTab('experiments',true)));
+ growthView.querySelector('#growth-open-lab')?.addEventListener('click',()=>activateWorkspaceTab('experiments',true));
  growthView.querySelector('#gi-refresh')?.addEventListener('click',async()=>{const b=growthView.querySelector('#gi-refresh');b.disabled=true;await refreshGa4();b.disabled=false;});
 }
 
@@ -1320,7 +1321,7 @@ function setupResourceFinder(){
 function startQuietRefresh(){if(silentRefreshTimer)clearInterval(silentRefreshTimer);silentRefreshTimer=setInterval(()=>{if(session&&!document.hidden){refreshData({silent:true});if(Date.now()-lastInventoryCheck>300000)loadInventory();}},300000);}
 
 function activateWorkspaceTab(id,scroll){
- if(nativeWorkspaceModules[id])ensureWorkspaceModule(id).catch(error=>console.error('Workspace module failed:',error));
+ const ensureModule=window.PY2EnsureWorkspaceModule;if(typeof ensureModule==='function')ensureModule(id).catch(error=>console.error('Workspace module failed:',error));
  document.querySelectorAll('#workspace-nav [role="tab"]').forEach(b=>{const active=b.id==='tab-'+id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;});
  document.querySelectorAll('#workspace-views .workspace-view').forEach(p=>p.hidden=p.id!=='view-'+id);
  if(id==='analytics'&&ga4Summary===null&&session)refreshGa4();
