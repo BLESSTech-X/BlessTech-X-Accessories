@@ -101,7 +101,6 @@ async function fetchStaticAsset(context, path) {
   return fetch(url);
 }
 async function loadProduct(context, slug) {
-  if (!/^[\p{L}\p{N}\p{M}\p{S}][\p{L}\p{N}\p{M}\p{S}-]{0,100}$/u.test(slug)) return null;
   if (typeof slug !== "string" || !slug || slug.length > 150 || /[\s/\\?#]/u.test(slug)) return null;
   const indexResponse = await fetchStaticAsset(context, "/content/products/index.json");
   if (!indexResponse.ok) throw new Error("Product catalog is temporarily unavailable.");
