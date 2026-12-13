@@ -194,6 +194,9 @@ try {
   if (commandCentre.includes('mountAdminWorkspace(targets.communications') || commandCentre.includes('mountAdminWorkspace(targets.campaigns')) fail('Communications and Campaigns must not be mounted in iframes.');
   if (!commandCentre.includes('data-approve-notification') || !commandCentre.includes("action:'approve_campaign'") || !commandCentre.includes('notificationWorkItems')) fail('Notification approvals must connect to a real linked campaign action.');
   if (!nativeCampaigns.includes('focusCampaign') || !nativeCampaigns.includes('window.PY2NativeCampaigns={mount,focusCampaign}')) fail('Native Campaign Studio must support work-queue deep links.');
+  if (!commandCentre.includes('command-center-campaigns.js?v=20261213-campaignfix1')) fail('Campaign Studio must use a fresh cache-busting version after load-state fixes.');
+  if (!commandCentre.includes("mark.textContent='All caught up'") || !commandCentre.includes('notificationRows=notificationRows.map(item=>({...item,is_read:1')) fail('Mark all as read must update the visible notification state immediately after server confirmation.');
+  if (!fs.readFileSync(path.join(root, 'functions', 'api', 'admin-notifications.js'), 'utf8').includes('SELECT content_slug FROM admin_content_snapshots WHERE source_type=?')) fail('Notification content sync must load each source snapshot index in one D1 query.');
   if (!nativeCommunications.includes('data-review-drafts') || !nativeCommunications.includes('tab-campaigns')) fail('Communications automation review must open the pending campaign draft.');
   if (!navigationController.includes("e.key==='Escape'") || !navigationController.includes('nav.hidden=!nav.hidden') || !commandCentre.includes('id="cc-menu-toggle"')) fail('The single header navigation must have a working, accessible menu control.');
   const finalNavStyles = navigationStyles.slice(navigationStyles.lastIndexOf('/* Stable single navigation row'));

@@ -21,11 +21,14 @@ async function syncPublishedContent(request,env){
    {type:"blog",items:Array.isArray(blogPosts)?blogPosts.map(post=>({slug:String(post.slug||""),title:String(post.title||post.slug||"Blog post"),image_url:String(post.image||post.featured_image||post.cover_image||""),category:"blog",event:"blog_published",destination:"/admin/#/collections/blog_posts",label:"New blog post published",message:"A new PhoneYa2 blog post, "+String(post.title||post.slug||"Blog post")+", is now published."})).filter(post=>post.slug):[]}
   ];
   for(const source of sources){
-   const baseline=await env.DB.prepare("SELECT content_slug FROM admin_content_snapshots WHERE source_type=? AND content_slug='__baseline__'").bind(source.type).first();
-   const isBaseline=!baseline;
+   // Read each source's snapshot index once. The former per-item SELECT caused
+   // hundreds of sequential D1 round trips before the notifications could render.
+   const snapshotRows=await env.DB.prepare("SELECT content_slug FROM admin_content_snapshots WHERE source_type=?").bind(source.type).all();
+   const known=new Set((snapshotRows.results||[]).map(row=>String(row.content_slug)));
+   const isBaseline=!known.has("__baseline__");
    const statements=[];
    for(const item of source.items){
-    const existing=await env.DB.prepare("SELECT content_slug FROM admin_content_snapshots WHERE source_type=? AND content_slug=?").bind(source.type,item.slug).first();
+    const existing=known.has(item.slug);
     if(!existing&&!isBaseline){
      statements.push(env.DB.prepare("INSERT OR IGNORE INTO admin_notifications(id,event_key,category,event_type,title,message,priority,destination,related_id,related_label,image_url) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),"published:"+source.type+":"+item.slug,item.category,item.event,item.label,item.message,"normal",item.destination,item.slug,item.title,item.image_url||""));
     }else if(existing&&item.image_url){

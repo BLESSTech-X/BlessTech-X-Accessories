@@ -1059,7 +1059,7 @@ function setupWorkspace(){
   network:{src:'/admin/command-center-partners.js?v=20261213-event-target2',target:targets.network,label:'Partner Network',ready:()=>!!window.PY2NativePartners,mount:()=>window.PY2NativePartners.mount(targets.network)},
   communications:{src:'/admin/command-center-communications.js?v=20261213-event-target2',target:targets.communications,label:'Communications Centre',ready:()=>!!window.PY2NativeCommunications,mount:()=>window.PY2NativeCommunications.mount(targets.communications)},
   comments:{src:'/admin/command-center-comments.js?v=20261213-event-target2',target:targets.comments,label:'Blog Comments',ready:()=>!!window.PY2NativeComments,mount:()=>window.PY2NativeComments.mount(targets.comments)},
-  campaigns:{src:'/admin/command-center-campaigns.js?v=20261213-event-target2',target:targets.campaigns,label:'Campaign Studio',ready:()=>!!window.PY2NativeCampaigns,mount:()=>window.PY2NativeCampaigns.mount(targets.campaigns)}
+  campaigns:{src:'/admin/command-center-campaigns.js?v=20261213-campaignfix1',target:targets.campaigns,label:'Campaign Studio',ready:()=>!!window.PY2NativeCampaigns,mount:()=>window.PY2NativeCampaigns.mount(targets.campaigns)}
  };
  function ensureWorkspaceModule(id){
   const module=nativeWorkspaceModules[id];if(!module)return Promise.resolve();
@@ -1137,7 +1137,7 @@ function setupWorkspace(){
  const filter=e.target.closest('[data-notification-filter]');
  if(filter){notificationFilter=filter.dataset.notificationFilter;notifications.querySelectorAll('[data-notification-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===filter)));renderNotificationList();return;}
  const mark=e.target.closest('#cc-notifications-mark-all');
- if(mark){mark.disabled=true;try{await api('/api/admin-notifications',{method:'POST',body:JSON.stringify({action:'mark_all_read'})});await loadAdminNotifications();}catch(error){showNotificationError(error.message);}finally{mark.disabled=false;}return;}
+ if(mark){mark.disabled=true;const original=mark.textContent;mark.textContent='Marking…';try{const result=await api('/api/admin-notifications',{method:'POST',body:JSON.stringify({action:'mark_all_read'})});if(!result.success)throw new Error(result.error||'The server did not confirm the read update.');notificationRows=notificationRows.map(item=>({...item,is_read:1,read_at:item.read_at||new Date().toISOString()}));notificationUnread=0;notificationCounts={};updateNotificationBadges();renderNotificationList();mark.textContent='All caught up';}catch(error){showNotificationError(error.message);mark.textContent=original;}finally{mark.disabled=false;setTimeout(()=>{if(mark.isConnected)mark.textContent=original;},1800);}return;}
  const open=e.target.closest('[data-notification-open]');
  if(open){const item=notificationRows.find(n=>n.id===open.dataset.notificationOpen);if(item&&!Number(item.is_read)){try{await api('/api/admin-notifications',{method:'POST',body:JSON.stringify({action:'mark_read',id:item.id})});await loadAdminNotifications();}catch(error){console.warn('Could not mark notification read:',error);}}}
 });
