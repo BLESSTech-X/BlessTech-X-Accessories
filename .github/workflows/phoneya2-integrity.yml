@@ -37,6 +37,7 @@ jobs:
           node --check functions/api/content-studio-upload.js
       - name: Validate Campaign Studio JavaScript
         run: |
+          node --check admin/command-center-campaigns.js
           node --check functions/api/campaigns.js
           node --check functions/api/campaign-feed.js
           node --check campaign-studio.js
