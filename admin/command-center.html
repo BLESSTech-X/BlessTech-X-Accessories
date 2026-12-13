@@ -1432,6 +1432,11 @@ const sectionNav=$('workspace-nav'),sectionToggle=$('cc-menu-toggle'),menuDrawer
 const closeCommandMenu=()=>{if(!menuDrawer||!sectionToggle)return;menuDrawer.classList.remove('is-open');menuBackdrop.hidden=true;menuDrawer.setAttribute('aria-hidden','true');sectionToggle.setAttribute('aria-expanded','false');sectionToggle.setAttribute('aria-label','Open Command Centre menu');document.body.classList.remove('cc-menu-open');};
 const ensureCommandMenuSections=()=>{
  if(!sectionNav)return;
+ const drawer=$('cc-menu-drawer');
+ if(drawer&&sectionNav.parentElement!==drawer)drawer.append(sectionNav);
+ sectionNav.classList.remove('cc-header-navigation');
+ sectionNav.hidden=false;sectionNav.style.display='flex';sectionNav.style.visibility='visible';sectionNav.style.opacity='1';
+ sectionNav.setAttribute('aria-hidden','false');
  const defs=[['overview','Overview','◈'],['actions','Today’s Actions','⚡'],['money','Money','💰'],['analytics','Analytics','↗'],['orders','Orders','▤'],['inventory','Stock','▦'],['network','Partners','👥'],['agents','Agents','◎'],['health','Site Health','⌁'],['resources','Tools','⚙'],['notifications','Notifications','♧'],['communications','Communications','✉'],['comments','Comments','💬'],['content','Website Content','🗂️'],['campaigns','Campaigns','📣']];
  if(defs.some(v=>!document.getElementById('tab-'+v[0]))){
   try{sectionNav.dataset.ready='';setupWorkspace();}catch(error){console.error('Command Centre navigation recovery:',error);}
