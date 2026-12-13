@@ -1428,22 +1428,27 @@ function readAssistantAnswer(){const text=$('assistant-answer')?.textContent?.tr
 
 
 
-setupWorkspace();
+try{setupWorkspace();}catch(error){console.error('Command Centre workspace setup failed; menu recovery will continue:',error);}
 const sectionNav=$('workspace-nav'),sectionToggle=$('cc-menu-toggle'),menuDrawer=$('cc-menu-drawer'),menuBackdrop=$('cc-menu-backdrop');
 const closeCommandMenu=()=>{if(!menuDrawer||!sectionToggle)return;menuDrawer.classList.remove('is-open');menuBackdrop.hidden=true;menuDrawer.setAttribute('aria-hidden','true');sectionToggle.setAttribute('aria-expanded','false');sectionToggle.setAttribute('aria-label','Open Command Centre menu');document.body.classList.remove('cc-menu-open');};
 const ensureCommandMenuSections=()=>{
  if(!sectionNav)return;
- if(!sectionNav.querySelector('[role="tab"]')){
+ const defs=[['overview','Overview','◈'],['actions','Today’s Actions','⚡'],['money','Money','💰'],['analytics','Analytics','↗'],['orders','Orders','▤'],['inventory','Stock','▦'],['network','Partners','👥'],['agents','Agents','◎'],['health','Site Health','⌁'],['resources','Tools','⚙'],['notifications','Notifications','♧'],['communications','Communications','✉'],['comments','Comments','💬'],['content','Website Content','🗂️'],['campaigns','Campaigns','📣']];
+ if(defs.some(v=>!document.getElementById('tab-'+v[0]))){
   try{sectionNav.dataset.ready='';setupWorkspace();}catch(error){console.error('Command Centre navigation recovery:',error);}
  }
- if(sectionNav.querySelector('[role="tab"]'))return;
- const defs=[['overview','Overview','◈'],['actions','Today’s Actions','⚡'],['money','Money','💰'],['analytics','Analytics','↗'],['orders','Orders','▤'],['inventory','Stock','▦'],['network','Partners','👥'],['agents','Agents','◎'],['health','Site Health','⌁'],['resources','Tools','⚙'],['notifications','Notifications','♧'],['communications','Communications','✉'],['comments','Comments','💬'],['content','Website Content','🗂️'],['campaigns','Campaigns','📣']];
  const host=$('workspace-views');
  defs.forEach((v,i)=>{
-  let panel=$('view-'+v[0]);
-  if(!panel&&host){panel=document.createElement('section');panel.className='workspace-view';panel.id='view-'+v[0];panel.setAttribute('role','tabpanel');panel.hidden=i!==0;host.append(panel);}
-  const button=document.createElement('button');button.type='button';button.className='workspace-tab';button.id='tab-'+v[0];button.setAttribute('role','tab');button.setAttribute('aria-controls','view-'+v[0]);button.setAttribute('aria-selected',String(i===0));button.tabIndex=i===0?0:-1;button.textContent=v[2]+' '+v[1];button.addEventListener('click',()=>{if(typeof activateWorkspaceTab==='function')activateWorkspaceTab(v[0],true);});sectionNav.append(button);
+  let button=document.getElementById('tab-'+v[0]);
+  let panel=document.getElementById('view-'+v[0]);
+  if(!panel&&host){panel=document.createElement('section');panel.className='workspace-view';panel.id='view-'+v[0];panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','tab-'+v[0]);panel.hidden=i!==0;host.append(panel);}
+  if(!button){
+   button=document.createElement('button');button.type='button';button.className='workspace-tab';button.id='tab-'+v[0];button.setAttribute('role','tab');button.setAttribute('aria-controls','view-'+v[0]);button.setAttribute('aria-selected',String(i===0));button.tabIndex=i===0?0:-1;button.textContent=v[2]+' '+v[1];
+   button.addEventListener('click',()=>{if(typeof activateWorkspaceTab==='function')activateWorkspaceTab(v[0],true);});
+   sectionNav.append(button);
+  }
  });
+ sectionNav.hidden=false;sectionNav.setAttribute('aria-hidden','false');
 };
 const openCommandMenu=()=>{if(!menuDrawer||!sectionToggle)return;ensureCommandMenuSections();menuBackdrop.hidden=false;menuDrawer.classList.add('is-open');menuDrawer.setAttribute('aria-hidden','false');sectionToggle.setAttribute('aria-expanded','true');sectionToggle.setAttribute('aria-label','Close Command Centre menu');document.body.classList.add('cc-menu-open');$('cc-menu-close')?.focus();};
 if(sectionNav&&sectionToggle&&menuDrawer&&sectionToggle.dataset.bound!=='1'){
