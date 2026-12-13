@@ -31,16 +31,27 @@ export async function onRequest({request,env}){
  if(!env.DB)return json({error:"Cloudflare D1 binding DB is not configured."},503);
  try{
   if(request.method==="GET"){
-   const [campaignRows,subs,partners,engagementRows]=await Promise.all([
+   // Campaign records are the primary content. Optional audience/engagement summaries
+   // must never blank the whole workspace if an older D1 database lacks a later table.
+   const [campaignResult,subscriberResult,partnerResult,engagementResult]=await Promise.allSettled([
     env.DB.prepare("SELECT * FROM email_campaigns WHERE archived_at IS NULL ORDER BY created_at DESC LIMIT 100").all(),
     env.DB.prepare("SELECT status,COUNT(*) AS total FROM customer_subscribers GROUP BY status").all(),
     env.DB.prepare("SELECT COUNT(*) AS total FROM advertisers WHERE status IN ('active','approved') AND (TRIM(COALESCE(email,''))<>'' OR TRIM(COALESCE(phone,''))<>'')").first(),
     env.DB.prepare("SELECT campaign_id,SUM(CASE WHEN event_type='impression' THEN 1 ELSE 0 END) AS impressions,SUM(CASE WHEN event_type='click' THEN 1 ELSE 0 END) AS clicks,SUM(CASE WHEN event_type='conversion' THEN 1 ELSE 0 END) AS conversions FROM campaign_engagement GROUP BY campaign_id").all()
    ]);
-   const summary={total:0,subscribed:0,pending:0,unsubscribed:0,bounced:0};for(const row of subs.results||[]){summary.total+=Number(row.total||0);summary[row.status]=Number(row.total||0);}
-   const engagement=new Map((engagementRows.results||[]).map(row=>[row.campaign_id,{impressions:Number(row.impressions||0),clicks:Number(row.clicks||0),conversions:Number(row.conversions||0)}]));
-   const campaigns=(campaignRows.results||[]).map(c=>({...c,engagement:engagement.get(c.id)||{impressions:0,clicks:0,conversions:0}}));
-   return json({success:true,campaigns,subscribers:summary,partners:{total:Number(partners?.total||0)}});
+   if(campaignResult.status!=="fulfilled")throw campaignResult.reason;
+   const warnings=[];
+   const summary={total:0,subscribed:0,pending:0,unsubscribed:0,bounced:0};
+   if(subscriberResult.status==="fulfilled"){for(const row of subscriberResult.value.results||[]){summary.total+=Number(row.total||0);summary[row.status]=Number(row.total||0);}}
+   else warnings.push("Subscriber totals are temporarily unavailable.");
+   let partnerTotal=null;
+   if(partnerResult.status==="fulfilled")partnerTotal=Number(partnerResult.value?.total||0);
+   else warnings.push("Partner totals are temporarily unavailable.");
+   const engagementRows=engagementResult.status==="fulfilled"?engagementResult.value.results||[]:[];
+   if(engagementResult.status!=="fulfilled")warnings.push("Campaign engagement metrics are unavailable; campaign content is still loaded.");
+   const engagement=new Map(engagementRows.map(row=>[row.campaign_id,{impressions:Number(row.impressions||0),clicks:Number(row.clicks||0),conversions:Number(row.conversions||0)}]));
+   const campaigns=(campaignResult.value.results||[]).map(c=>({...c,engagement:engagement.get(c.id)||{impressions:0,clicks:0,conversions:0}}));
+   return json({success:true,campaigns,subscribers:summary,partners:{total:partnerTotal},warnings});
   }
   if(request.method!=="POST")return json({error:"Method not allowed."},405);
   const body=await request.json().catch(()=>null);if(!body||typeof body!=="object")return json({error:"Invalid request body."},400);
