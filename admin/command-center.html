@@ -1118,7 +1118,7 @@ function setupWorkspace(){
   agents:{src:'/admin/command-center-agents.js?v=20261213-event-target2',target:targets.agents,label:'Agent Network',ready:()=>!!window.PY2NativeAgents,mount:()=>window.PY2NativeAgents.mount(targets.agents)},
   network:{src:'/admin/command-center-partners.js?v=20261213-event-target2',target:targets.network,label:'Partner Network',ready:()=>!!window.PY2NativePartners,mount:()=>window.PY2NativePartners.mount(targets.network)},
   communications:{src:'/admin/command-center-communications.js?v=20261213-event-target2',target:targets.communications,label:'Communications Centre',ready:()=>!!window.PY2NativeCommunications,mount:()=>window.PY2NativeCommunications.mount(targets.communications)},
-  comments:{src:'/admin/command-center-comments.js?v=20261213-comments-authfix1',target:targets.comments,label:'Blog Comments',ready:()=>!!window.PY2NativeComments,mount:()=>window.PY2NativeComments.mount(targets.comments)},
+  comments:{src:'/admin/command-center-comments.js?v=20261213-comments-authfix2',target:targets.comments,label:'Blog Comments',ready:()=>!!window.PY2NativeComments,mount:()=>window.PY2NativeComments.mount(targets.comments)},
   campaigns:{src:'/admin/command-center-campaigns.js?v=20261213-campaign-singleloader1',target:targets.campaigns,label:'Campaign Studio',ready:()=>!!window.PY2NativeCampaigns&&typeof window.PY2NativeCampaigns.mount==='function',mount:()=>{if(!window.PY2NativeCampaigns||typeof window.PY2NativeCampaigns.mount!=='function')throw new Error('Campaign module loaded but did not register its mount function.');window.PY2NativeCampaigns.mount(targets.campaigns);}}
  };
  function ensureWorkspaceModule(id){
@@ -1127,7 +1127,7 @@ function setupWorkspace(){
   if(module.promise)return module.promise;
   const target=module.target;target.querySelector('[data-module-loader]')?.remove();
   const loader=document.createElement('div');loader.className='panel workspace-module-loading';loader.dataset.moduleLoader=id;loader.textContent='Loading '+module.label+'…';target.append(loader);
-  const mount=()=>{loader.remove();module.mount();module.mounted=true;};
+  const mount=()=>{try{module.mount();module.mounted=true;loader.remove();}catch(error){module.mounted=false;const recovery={orders:['nativeOrders','.py2-native-orders'],agents:['nativeAgents','.py2-native-agents'],network:['nativePartners','.py2-native-partners'],communications:['nativeComms','.py2-native-comms'],comments:['nativeComments','.py2-native-comments'],campaigns:['nativeCampaigns','.py2-native-campaigns']}[id];if(recovery){delete target.dataset[recovery[0]];target.querySelectorAll(':scope > '+recovery[1]).forEach(node=>node.remove());}loader.textContent='Could not open '+module.label+': '+(error.message||'Unknown error');loader.classList.add('workspace-module-error');throw error;}};
   if(module.ready()){try{mount();return Promise.resolve();}catch(error){loader.textContent='Could not open '+module.label+': '+error.message;return Promise.reject(error);}}
   const script=document.createElement('script');script.src=module.src;script.async=true;
   module.promise=new Promise((resolve,reject)=>{
