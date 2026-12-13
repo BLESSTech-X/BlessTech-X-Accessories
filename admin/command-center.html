@@ -118,7 +118,7 @@
 #dashboard[data-cc-theme="dark"] :where(th){background:#1d304c!important;color:#f4f7ff!important}
 #dashboard[data-cc-theme="dark"] :where(td){color:#e4ecfa!important}
 </style>
-<link rel="stylesheet" href="/admin/command-center-extreme.css?v=20261213-drawerfix2">
+<link rel="stylesheet" href="/admin/command-center-extreme.css?v=20261213-drawerfix3">
 <link rel="stylesheet" href="/admin/shared-admin.css?v=20261102-compactmenu1">
 <style>
 </style>
@@ -1073,7 +1073,7 @@ async function refreshData(options={}){const button=$('refresh');if(button&&!opt
 window.PY2_GET_ORDERS=()=>orders;window.PY2_REFRESH_DATA=()=>refreshData();
 async function signOut(){if(notificationQueueRefreshTimer)clearTimeout(notificationQueueRefreshTimer);try{await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({action:'logout'})});}catch{}if(silentRefreshTimer)clearInterval(silentRefreshTimer);session=null;window.PY2_SEASONAL_AUTH_TOKEN='';orders=[];hasOrderBaseline=false;closeLabSequence();document.dispatchEvent(new Event('py2-admin-logout'));$('dashboard').classList.add('hidden');$('login').classList.remove('hidden');$('password').value='';}
 window.PY2CommandCentreSignOut=signOut;
-async function openDashboard(){session={user:{email:ADMIN_EMAIL}};window.PY2_SEASONAL_AUTH_TOKEN='';if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');window.dispatchEvent(new Event('py2-admin-ready'));window.PY2_mountSeasonalAdmin?.();await refreshData();startQuietRefresh();launchLabSequence();}
+async function openDashboard(){session={user:{email:ADMIN_EMAIL}};window.PY2_SEASONAL_AUTH_TOKEN='';if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');try{setupWorkspace();}catch(error){console.error('Command Centre workspace initialization failed after sign-in:',error);}window.dispatchEvent(new Event('py2-admin-ready'));window.PY2_mountSeasonalAdmin?.();await refreshData();startQuietRefresh();launchLabSequence();}
 async function init(){try{const response=await fetch('/api/auth',{credentials:'same-origin',cache:'no-store'});if(response.ok){const data=await response.json();if(data.authenticated&&data.email===ADMIN_EMAIL){await openDashboard();return;}}}catch{}$('login').classList.remove('hidden');$('dashboard').classList.add('hidden');}
 $('login-form').addEventListener('submit',async e=>{e.preventDefault();const button=$('login-button');button.disabled=true;message('login-message','','');try{const response=await fetch('/api/auth',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Sign-in failed.');$('password').value='';await openDashboard();}catch(err){message('login-message',err.message||'Sign-in failed.','error');}finally{button.disabled=false;}});
 
@@ -1428,7 +1428,6 @@ function readAssistantAnswer(){const text=$('assistant-answer')?.textContent?.tr
 
 
 
-try{setupWorkspace();}catch(error){console.error('Command Centre workspace setup failed; menu recovery will continue:',error);}
 const sectionNav=$('workspace-nav'),sectionToggle=$('cc-menu-toggle'),menuDrawer=$('cc-menu-drawer'),menuBackdrop=$('cc-menu-backdrop');
 const closeCommandMenu=()=>{if(!menuDrawer||!sectionToggle)return;menuDrawer.classList.remove('is-open');menuBackdrop.hidden=true;menuDrawer.setAttribute('aria-hidden','true');sectionToggle.setAttribute('aria-expanded','false');sectionToggle.setAttribute('aria-label','Open Command Centre menu');document.body.classList.remove('cc-menu-open');};
 const ensureCommandMenuSections=()=>{
@@ -1477,7 +1476,7 @@ const savedChartRange=localStorage.getItem('phoneya2_cc_chart_days')||'7';window
  document.querySelectorAll('[data-chart-days]').forEach(b=>{const active=b.dataset.chartDays===String(window.phoneya2ChartDays);b.setAttribute('aria-pressed',String(active));b.addEventListener('click',()=>{window.phoneya2ChartDays=b.dataset.chartDays==='all'?'all':Number(b.dataset.chartDays);localStorage.setItem('phoneya2_cc_chart_days',String(window.phoneya2ChartDays));document.querySelectorAll('[data-chart-days]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));const subtitle=document.querySelector('#view-analytics .section-head p');if(subtitle&&subtitle.textContent.startsWith('Compare order volume'))subtitle.textContent=window.phoneya2ChartDays==='all'?'Orders created across all recorded history':'Orders created across the last '+window.phoneya2ChartDays+' days';drawChart();});});$('voice-toggle').addEventListener('click',()=>setVoiceBriefing(!voiceBriefingEnabled));$('lab-skip').addEventListener('click',closeLabSequence);window.addEventListener('keydown',e=>{if(e.key==='Escape')closeLabSequence();});$('ga4-refresh').addEventListener('click',refreshGa4);$('health-refresh').addEventListener('click',checkHealth);$('logout').addEventListener('click',signOut);window.addEventListener('resize',()=>{if(!$('dashboard').classList.contains('hidden')){drawChart();drawProductPerformanceChart();if(ga4ReportData)drawTrafficSourceChart(ga4ReportData);}});$('clock').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});init().catch(e=>message('login-message',e.message||'Could not initialize sign-in.','error'));
 })();
 </script>
-  <script src="/admin/command-center-extreme.js?v=20261213-drawerfix2" defer></script>
+  <script src="/admin/command-center-extreme.js?v=20261213-drawerfix3" defer></script>
   <script src="/admin/work-queue.js?v=20261213-event-target2" defer></script>
 
   <script src="/admin/customer-studio.js?v=20261212-retention1" defer></script>
