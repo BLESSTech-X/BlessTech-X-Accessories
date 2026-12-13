@@ -698,7 +698,7 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
   const $=id=>document.getElementById(id);
   const products=new Map();
   const money=n=>"ZMW "+Number(n||0).toLocaleString("en-ZM",{minimumFractionDigits:2,maximumFractionDigits:2});
-  function validProductSlug(slug){return typeof slug==="string"&&slug.length>0&&slug.length<=150&&!/[\\s/\\\\?#]/u.test(slug);}
+  function validProductSlug(slug){return typeof slug==="string"&&slug.length>0&&slug.length<=150&&!/[\s/\\?#]/u.test(slug);}
   function readCart(){
     try{
       const raw=JSON.parse(localStorage.getItem(KEY)||"[]");
