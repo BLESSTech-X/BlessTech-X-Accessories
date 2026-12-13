@@ -246,11 +246,43 @@ body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{displa
 @media(max-width:700px){#dashboard .cc-float-tools-grouped .cc-float-btn{min-width:54px;min-height:50px}}
 @media(prefers-reduced-motion:reduce){#dashboard .cc-float-btn,#cc-system-overview .cc-overview-grid>.ga4-chart-card,#cc-system-overview .cc-overview-metrics>.stat{animation:none!important;transition:none!important}}
 </style>
+
+<style id="cc-professional-menu-styles">
+#cc-main-header{display:flex;align-items:center;justify-content:flex-start;gap:16px;min-height:68px}
+#cc-main-header .cc-menu-toggle{order:0;flex:0 0 42px;width:42px;height:42px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid #e3e8f0;border-radius:11px;background:#fff;color:#172033;cursor:pointer;box-shadow:0 2px 6px #1720330a}
+#cc-main-header .cc-menu-toggle span{display:block;width:18px;height:2px;border-radius:2px;background:currentColor;transition:transform .2s,opacity .2s}
+#cc-main-header .cc-menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
+#cc-main-header .cc-menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+#cc-main-header .cc-menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
+#cc-main-header .brand{order:1;display:flex;align-items:center;gap:10px;min-width:0}
+#cc-main-header .top-right{order:2;margin-left:auto}
+.cc-menu-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(12,20,35,.42);backdrop-filter:blur(2px)}
+.cc-menu-backdrop[hidden]{display:none!important}
+.cc-menu-drawer{position:fixed;z-index:1001;inset:0 auto 0 0;width:min(340px,88vw);display:flex;flex-direction:column;background:#fff;color:#172033;box-shadow:18px 0 48px #10182724;transform:translateX(-105%);transition:transform .24s ease;visibility:hidden}
+.cc-menu-drawer.is-open{transform:translateX(0);visibility:visible}
+.cc-menu-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 19px 17px;border-bottom:1px solid #edf0f5}
+.cc-menu-heading strong{display:block;font-size:16px;font-weight:850;letter-spacing:-.3px}
+.cc-menu-heading span{display:block;margin-top:3px;color:#7a8495;font-size:11px}
+#cc-menu-close{width:34px;height:34px;border:0;border-radius:9px;background:#f1f4f8;color:#475569;font-size:24px;line-height:1;cursor:pointer}
+#workspace-nav{position:static!important;display:flex!important;flex-direction:column;align-items:stretch;gap:4px;overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;margin:0!important;padding:13px!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important}
+#workspace-nav .workspace-tab{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:43px;padding:10px 12px;text-align:left;white-space:normal;border:1px solid transparent;border-radius:9px;color:#536074;font-size:13px;font-weight:700}
+#workspace-nav .workspace-tab:hover{background:#f5f7fb;transform:none}
+#workspace-nav .workspace-tab[aria-selected="true"]{background:#edf4ff;color:#1f63c9;border-color:#dceaff;box-shadow:none}
+.cc-menu-footer{padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #edf0f5;background:#fff}
+.cc-menu-account{display:flex;align-items:center;gap:10px;padding:2px 3px 13px}
+.cc-menu-avatar{display:grid;place-items:center;width:35px;height:35px;border-radius:11px;background:#eaf1ff;color:#245fbd;font-weight:900}
+.cc-menu-account strong,.cc-menu-account small{display:block}
+.cc-menu-account strong{font-size:12px}.cc-menu-account small{margin-top:2px;color:#8992a1;font-size:10px}
+.cc-menu-signout{display:flex;align-items:center;gap:9px;width:100%;padding:11px 12px;border:1px solid #f2dddd;border-radius:9px;background:#fff7f7;color:#b33a3a;font-weight:800;text-align:left;cursor:pointer}
+body.cc-menu-open{overflow:hidden}
+@media(max-width:600px){#cc-main-header{gap:11px;padding:10px 13px!important}#cc-main-header .brand{gap:7px}#cc-main-header .cc-brand-logo{max-width:105px;height:auto}#cc-main-header .cc-brand-title{font-size:12px}#cc-main-header .top-right .cc-live-status{display:none}#cc-main-header .top-right{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.cc-menu-drawer,#cc-main-header .cc-menu-toggle span{transition:none!important}}
+</style>
 </head>
 <body>
 <div id="lab-intro" class="lab-intro" role="dialog" aria-modal="true" aria-label="PhoneYa2 system startup"><div class="lab-core"><div class="lab-kicker">PHONEYA2 // OPERATIONS INTELLIGENCE</div><h2>Command Centre Online</h2><p id="lab-copy">Connecting the live business signals. Preparing your operations view.</p><div class="lab-readout"><div><strong id="lab-orders">—</strong><span>ORDERS</span></div><div><strong id="lab-pending">—</strong><span>NEED ACTION</span></div><div><strong id="lab-visitors">—</strong><span>VISITORS · 30D</span></div></div><div class="lab-progress"><span id="lab-progress-fill"></span></div><div id="lab-status" class="lab-status">INITIALIZING SECURE WORKSPACE</div><button type="button" id="lab-skip" class="lab-skip">Enter dashboard →</button></div></div>
 
-<header class="topbar" id="cc-main-header"><a class="brand" href="/" aria-label="PhoneYa2 home"><img src="/logo-wide.png" alt="PhoneYa2" class="cc-brand-logo"><span class="cc-brand-divider" aria-hidden="true"></span><span class="cc-brand-title">Command Centre</span></a><button type="button" id="cc-menu-toggle" class="cc-menu-toggle" aria-label="Hide sections navigation" aria-expanded="true" aria-controls="workspace-nav"><span></span><span></span><span></span></button><div id="workspace-nav" class="workspace-nav" role="tablist" aria-label="Command Centre sections"></div><div class="top-right"><span class="cc-live-status"><i class="live-dot"></i><span class="live-text">ADMIN WORKSPACE</span></span><span id="clock">Checking…</span></div></header>
+<header class="topbar" id="cc-main-header"><button type="button" id="cc-menu-toggle" class="cc-menu-toggle" aria-label="Open Command Centre menu" aria-expanded="false" aria-controls="cc-menu-drawer"><span></span><span></span><span></span></button><a class="brand" href="/" aria-label="PhoneYa2 home"><img src="/logo-wide.png" alt="PhoneYa2" class="cc-brand-logo"><span class="cc-brand-divider" aria-hidden="true"></span><span class="cc-brand-title">Command Centre</span></a><div class="top-right"><span class="cc-live-status"><i class="live-dot"></i><span class="live-text">ADMIN WORKSPACE</span></span><span id="clock">Checking…</span></div></header><div id="cc-menu-backdrop" class="cc-menu-backdrop" hidden></div><aside id="cc-menu-drawer" class="cc-menu-drawer" aria-label="Command Centre menu" aria-hidden="true"><div class="cc-menu-heading"><div><strong>Command Centre</strong><span>Workspace navigation</span></div><button type="button" id="cc-menu-close" aria-label="Close menu">×</button></div><div id="workspace-nav" class="workspace-nav" role="tablist" aria-label="Command Centre sections"></div><div class="cc-menu-footer"><div class="cc-menu-account"><span class="cc-menu-avatar">P</span><span><strong>Administrator</strong><small>PhoneYa2 workspace</small></span></div><button type="button" id="cc-menu-signout" class="cc-menu-signout">↪ <span>Sign out</span></button></div></aside>
 <main class="wrap">
 <section id="login" class="panel login-panel">
   <div class="eyebrow">Restricted access</div><h1>Welcome back.</h1><p class="muted">Sign in to open the PhoneYa2 control room.</p>
@@ -1399,12 +1431,15 @@ function readAssistantAnswer(){const text=$('assistant-answer')?.textContent?.tr
 
 
 setupWorkspace();
-const sectionNav=$('workspace-nav'),sectionToggle=$('cc-menu-toggle');
-if(sectionNav&&sectionToggle&&sectionToggle.dataset.bound!=='1'){
- sectionToggle.dataset.bound='1';sectionNav.hidden=false;sectionNav.setAttribute('aria-hidden','false');
- sectionToggle.addEventListener('click',()=>{sectionNav.hidden=!sectionNav.hidden;sectionNav.setAttribute('aria-hidden',String(sectionNav.hidden));sectionToggle.setAttribute('aria-expanded',String(!sectionNav.hidden));sectionToggle.setAttribute('aria-label',sectionNav.hidden?'Show sections navigation':'Hide sections navigation');});
- sectionNav.addEventListener('click',e=>{if(e.target.closest('.workspace-tab')){sectionNav.hidden=false;sectionNav.setAttribute('aria-hidden','false');sectionToggle.setAttribute('aria-expanded','true');}});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sectionNav.hidden){sectionNav.hidden=true;sectionNav.setAttribute('aria-hidden','true');sectionToggle.setAttribute('aria-expanded','false');sectionToggle.setAttribute('aria-label','Show sections navigation');}});
+const sectionNav=$('workspace-nav'),sectionToggle=$('cc-menu-toggle'),menuDrawer=$('cc-menu-drawer'),menuBackdrop=$('cc-menu-backdrop');
+const closeCommandMenu=()=>{if(!menuDrawer||!sectionToggle)return;menuDrawer.classList.remove('is-open');menuBackdrop.hidden=true;menuDrawer.setAttribute('aria-hidden','true');sectionToggle.setAttribute('aria-expanded','false');sectionToggle.setAttribute('aria-label','Open Command Centre menu');document.body.classList.remove('cc-menu-open');};
+const openCommandMenu=()=>{if(!menuDrawer||!sectionToggle)return;menuBackdrop.hidden=false;menuDrawer.classList.add('is-open');menuDrawer.setAttribute('aria-hidden','false');sectionToggle.setAttribute('aria-expanded','true');sectionToggle.setAttribute('aria-label','Close Command Centre menu');document.body.classList.add('cc-menu-open');$('cc-menu-close')?.focus();};
+if(sectionNav&&sectionToggle&&menuDrawer&&sectionToggle.dataset.bound!=='1'){
+ sectionToggle.dataset.bound='1';sectionToggle.addEventListener('click',()=>menuDrawer.classList.contains('is-open')?closeCommandMenu():openCommandMenu());
+ $('cc-menu-close')?.addEventListener('click',closeCommandMenu);menuBackdrop?.addEventListener('click',closeCommandMenu);
+ sectionNav.addEventListener('click',e=>{if(e.target.closest('.workspace-tab'))closeCommandMenu();});
+ $('cc-menu-signout')?.addEventListener('click',()=>{$('logout')?.click();closeCommandMenu();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuDrawer.classList.contains('is-open')){closeCommandMenu();sectionToggle.focus();}});
 }
 renderSystemOverview();
 
