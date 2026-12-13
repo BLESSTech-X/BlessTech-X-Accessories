@@ -60,9 +60,9 @@
   });
   $('customer-table-body').innerHTML=rows.length?rows.join(''):'<tr><td colspan="10" class="cs-empty">No customers match this segment.</td></tr>';
   const priorities=all.map(c=>{
-   if(c.daysSinceLastOrder!==null&&c.daysSinceLastOrder>=45)return {...c,priority:0,reason='No non-cancelled order for '+c.daysSinceLastOrder+' days.',action='Review a personal re-engagement message.'};
-   if(c.activeOrders.length===1&&c.daysSinceLastOrder!==null&&c.daysSinceLastOrder<=30)return {...c,priority:1,reason='First recorded purchase was recent.',action='Follow up on the experience and offer help.'};
-   if(c.activeOrders.length>=2)return {...c,priority:2,reason=c.activeOrders.length+' non-cancelled orders recorded.',action='Thank this repeat customer and build loyalty.'};
+   if(c.daysSinceLastOrder!==null&&c.daysSinceLastOrder>=45)return {...c,priority:0,reason:'No non-cancelled order for '+c.daysSinceLastOrder+' days.',action:'Review a personal re-engagement message.'};
+   if(c.activeOrders.length===1&&c.daysSinceLastOrder!==null&&c.daysSinceLastOrder<=30)return {...c,priority:1,reason:'First recorded purchase was recent.',action:'Follow up on the experience and offer help.'};
+   if(c.activeOrders.length>=2)return {...c,priority:2,reason:c.activeOrders.length+' non-cancelled orders recorded.',action:'Thank this repeat customer and build loyalty.'};
    return null;
   }).filter(c=>c&& (c.email||c.phone)).sort((a,b)=>a.priority-b.priority||(b.value-a.value)).slice(0,6);
   const rec=$('customer-recommendations');
