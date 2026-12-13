@@ -102,11 +102,12 @@ async function fetchStaticAsset(context, path) {
 }
 async function loadProduct(context, slug) {
   if (!/^[\p{L}\p{N}\p{M}\p{S}][\p{L}\p{N}\p{M}\p{S}-]{0,100}$/u.test(slug)) return null;
+  if (typeof slug !== "string" || !slug || slug.length > 150 || /[\s/\\?#]/u.test(slug)) return null;
   const indexResponse = await fetchStaticAsset(context, "/content/products/index.json");
   if (!indexResponse.ok) throw new Error("Product catalog is temporarily unavailable.");
   const slugs = await indexResponse.json();
   if (!Array.isArray(slugs) || !slugs.includes(slug)) return null;
-  const response = await fetchStaticAsset(context, "/content/products/" + slug + ".md");
+  const response = await fetchStaticAsset(context, "/content/products/" + encodeURIComponent(slug) + ".md");
   if (!response.ok) return null;
   return parseProductMarkdown(await response.text(), slug);
 }
