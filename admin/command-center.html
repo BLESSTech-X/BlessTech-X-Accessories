@@ -350,7 +350,7 @@ body .cc-float-tools-grouped #cc-float-refresh.is-spinning .cc-float-icon{displa
     <a class="panel module" href="/admin/orders.html"><span class="module-icon">▤</span><h3>Orders & Fulfilment</h3><p>Review customer orders, update status, export records and test order notifications.</p><span class="module-link">Open order dashboard ↗</span></a>
     <a class="panel module" href="/admin/communications.html"><span class="module-icon">✉</span><h3>Smart Communication Centre</h3><p>Inspect email and SMS activity, newsletter subscribers, partner updates, recipients, triggers and delivery failures.</p><span class="module-link">Open communication centre ↗</span></a><a class="panel module comment-module" href="/admin/comments.html"><span class="module-icon">💬</span><h3>Blog Comment Review</h3><p>Moderate reader comments in one place. Preview each article and approve, unapprove or reject without opening GitHub.</p><span class="module-link">Manage comments ↗</span></a><a class="panel module" href="/admin/campaigns.html"><span class="module-icon">✉</span><h3>Campaigns & Audience</h3><p>Send newsletter campaigns to confirmed subscribers and operational email/SMS updates to every registered partner.</p><span class="module-link">Manage campaigns ↗</span></a>
     <a class="panel module" href="/admin/content-studio.html"><span class="module-icon">▦</span><h3>Content Studio</h3><p>Manage PhoneYa2 products, website pages, images and seasonal content in a dedicated workspace.</p><span class="module-link">Open Content Studio ↗</span></a>
-    <a class="panel module" href="#partners" data-open-partner-workspace="true"><span class="module-icon">◉</span><h3>Partner Network Control</h3><p>Manage partner accounts, approvals, packages, websites and network performance inside this Command Centre.</p><span class="module-link">Open Partners workspace ↗</span></a>
+    <a class="panel module" href="#view-network" data-open-partner-workspace="true"><span class="module-icon">◉</span><h3>Partner Network Control</h3><p>Manage partner accounts, approvals, packages, websites and network performance inside this Command Centre.</p><span class="module-link">Open Partners workspace ↗</span></a>
      <a class="panel module" href="/partners-dashboard/index.html"><span class="module-icon">🏢</span><h3>Partner Studio</h3><p>Manage your business website, catalogue, stories, promotions and customer enquiries.</p><span class="module-link">Open Partner Studio ↗</span></a>
      <a class="panel module" href="/partners/index.html"><span class="module-icon">📣</span><h3>Join PhoneYa2 Partners</h3><p>Register a business account and create a professional presence on PhoneYa2.</p><span class="module-link">Open partner registration ↗</span></a>
     <a class="panel module" href="/agents/py2-360.html"><span class="module-icon">📊</span><h3>PY2-360 Agent Desk</h3><p>Open the single current agent dashboard with sales indicators, lead pipeline, store analytics and product-sharing recommendations.</p><span class="module-link">Open PY2-360 ↗</span></a>
@@ -1077,12 +1077,16 @@ function setupWorkspace(){
  window.PY2EnsureWorkspaceModule=ensureWorkspaceModule;
  dashboard.addEventListener('click',e=>{
   if(e.defaultPrevented)return;
+  const partnerShortcut=e.target.closest('[data-open-partner-workspace]');
+  if(partnerShortcut){e.preventDefault();activateWorkspaceTab('network',true);return;}
   const link=e.target.closest('a[href]');if(!link)return;
   const url=new URL(link.href,location.href);if(url.origin!==location.origin)return;
   if(url.pathname==='/admin/communications.html'){e.preventDefault();activateWorkspaceTab('communications',true);}
   else if(url.pathname==='/admin/comments.html'){e.preventDefault();activateWorkspaceTab('comments',true);}
   else if(url.pathname==='/admin/orders.html'){e.preventDefault();activateWorkspaceTab('orders',true);}
   else if(url.pathname==='/admin/campaigns.html'){e.preventDefault();activateWorkspaceTab('campaigns',true);const campaignId=url.searchParams.get('campaign');if(campaignId)ensureWorkspaceModule('campaigns').then(()=>window.PY2NativeCampaigns?.focusCampaign(campaignId)).catch(error=>console.warn(error));}
+  else if(['/ads-admin','/ads-admin/','/partners-admin','/partners-admin/','/partners-admin/index.html'].includes(url.pathname)){e.preventDefault();activateWorkspaceTab('network',true);}
+  else if(url.pathname==='/agents/admin-network.html'){e.preventDefault();activateWorkspaceTab('agents',true);}
  });
  
 
