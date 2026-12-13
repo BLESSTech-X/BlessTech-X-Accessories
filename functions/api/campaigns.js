@@ -38,7 +38,7 @@ export async function onRequest({request,env}){
     env.DB.prepare("SELECT * FROM email_campaigns WHERE archived_at IS NULL ORDER BY created_at DESC LIMIT 100").all(),
     env.DB.prepare("SELECT status,COUNT(*) AS total FROM customer_subscribers GROUP BY status").all(),
     env.DB.prepare("SELECT COUNT(*) AS total FROM advertisers WHERE status IN ('active','approved') AND (TRIM(COALESCE(email,''))<>'' OR TRIM(COALESCE(phone,''))<>'')").first(),
-    env.DB.prepare("SELECT campaign_id,SUM(CASE WHEN event_type='impression' THEN 1 ELSE 0 END) AS impressions,SUM(CASE WHEN event_type='click' THEN 1 ELSE 0 END) AS clicks,SUM(CASE WHEN event_type='conversion' THEN 1 ELSE 0 END) AS conversions FROM campaign_engagement GROUP BY campaign_id").all()
+    env.DB.prepare("SELECT e.campaign_id,SUM(CASE WHEN e.event_type='impression' THEN 1 ELSE 0 END) AS impressions,SUM(CASE WHEN e.event_type='click' THEN 1 ELSE 0 END) AS clicks,SUM(CASE WHEN e.event_type='conversion' AND o.status='delivered' THEN 1 ELSE 0 END) AS conversions,SUM(CASE WHEN e.event_type='conversion' AND o.status='delivered' THEN COALESCE(o.total_amount,0) ELSE 0 END) AS delivered_revenue FROM campaign_engagement e LEFT JOIN orders o ON o.id=e.order_id GROUP BY e.campaign_id").all()
    ]);
    if(campaignResult.status!=="fulfilled")throw campaignResult.reason;
    const warnings=[];
@@ -50,8 +50,8 @@ export async function onRequest({request,env}){
    else warnings.push("Partner totals are temporarily unavailable.");
    const engagementRows=engagementResult.status==="fulfilled"?engagementResult.value.results||[]:[];
    if(engagementResult.status!=="fulfilled")warnings.push("Campaign engagement metrics are unavailable; campaign content is still loaded.");
-   const engagement=new Map(engagementRows.map(row=>[row.campaign_id,{impressions:Number(row.impressions||0),clicks:Number(row.clicks||0),conversions:Number(row.conversions||0)}]));
-   const campaigns=(campaignResult.value.results||[]).map(c=>({...c,engagement:engagement.get(c.id)||{impressions:0,clicks:0,conversions:0}}));
+   const engagement=new Map(engagementRows.map(row=>[row.campaign_id,{impressions:Number(row.impressions||0),clicks:Number(row.clicks||0),conversions:Number(row.conversions||0),delivered_revenue:Number(row.delivered_revenue||0)}]));
+   const campaigns=(campaignResult.value.results||[]).map(c=>({...c,engagement:engagement.get(c.id)||{impressions:0,clicks:0,conversions:0,delivered_revenue:0}}));
    return json({success:true,campaigns,subscribers:summary,partners:{total:partnerTotal},warnings});
   }
   if(request.method!=="POST")return json({error:"Method not allowed."},405);
