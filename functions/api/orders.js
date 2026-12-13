@@ -573,6 +573,19 @@ export async function onRequest(context) {
         console.error("PhoneYa2 D1 order save failed:", String(error).slice(0,500));
         return json({ error: "We could not save your order just now. Your order was not confirmed; please try again." }, 502);
       }
+      // Attach a validated campaign email click to this new order. It is counted only if the order later reaches delivered status.
+      const campaignTouchCookie = readCookie(request, "py2_campaign_touch");
+      if (campaignTouchCookie && env.DB) {
+        const touchParts = campaignTouchCookie.split(".");
+        if (touchParts.length === 2 && /^[0-9a-f-]{36}$/i.test(touchParts[0]) && /^[0-9a-f-]{36}$/i.test(touchParts[1])) {
+          try {
+            await env.DB.prepare("UPDATE campaign_engagement SET order_id=? WHERE campaign_id=? AND visitor_key=? AND event_type='click' AND order_id=''")
+              .bind(order.id, touchParts[0], touchParts[1]).run();
+          } catch (error) {
+            console.error("PhoneYa2 campaign click could not be linked to the new order:", String(error).slice(0, 180));
+          }
+        }
+      }
       // Customer accounts use password-free device recognition and email recovery; no external auth invitation is required.
       const accountInvited = false;
       const orderCustomer = { name, email, phone, address, note };
@@ -654,14 +667,17 @@ export async function onRequest(context) {
           console.error("PhoneYa2 device recognition cookie could not be created:", String(error).slice(0, 160));
         }
       }
-      return json({
+      const responseHeaders = new Headers(JSON_HEADERS);
+      if (deviceCookie) responseHeaders.append("set-cookie", deviceCookie);
+      if (campaignTouchCookie) responseHeaders.append("set-cookie", "py2_campaign_touch=; Max-Age=0; Path=/api/; HttpOnly; Secure; SameSite=Lax");
+      return new Response(JSON.stringify({
         success: true,
         order_number: order.order_number,
         total_amount: order.total_amount,
         currency: "ZMW",
         notification_sent: notificationSent,
         account_invited: accountInvited
-      }, 201, deviceCookie ? { "set-cookie": deviceCookie } : {});
+      }), { status: 201, headers: responseHeaders });
     } catch (error) {
       console.error("PhoneYa2 order submission failed:", String(error));
       return json({ error: "Ordering is temporarily unavailable. Please try again shortly." }, 503);
@@ -732,6 +748,23 @@ export async function onRequest(context) {
       const currentRow = await env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(id).first();
       if (!currentRow) return json({ error: "Order not found." }, 404);
       await env.DB.prepare("UPDATE orders SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").bind(status, id).run();
+      // Preserve the click event and add one conversion only when the linked order is delivered.
+      try {
+        if (status === "delivered") {
+          const linkedClick = await env.DB.prepare("SELECT campaign_id,visitor_key FROM campaign_engagement WHERE order_id=? AND event_type='click' AND source='email' LIMIT 1").bind(id).first();
+          if (linkedClick) {
+            const existingConversion = await env.DB.prepare("SELECT id FROM campaign_engagement WHERE order_id=? AND event_type='conversion' LIMIT 1").bind(id).first();
+            if (!existingConversion) {
+              await env.DB.prepare("INSERT INTO campaign_engagement(id,campaign_id,event_type,visitor_key,placement,source,order_id) VALUES(?,?,'conversion',?,'delivered_order','email',?)")
+                .bind(crypto.randomUUID(), linkedClick.campaign_id, linkedClick.visitor_key, id).run();
+            }
+          }
+        } else if (currentRow.status === "delivered") {
+          await env.DB.prepare("DELETE FROM campaign_engagement WHERE order_id=? AND event_type='conversion'").bind(id).run();
+        }
+      } catch (trackingError) {
+        console.error("PhoneYa2 campaign order attribution could not be updated:", String(trackingError).slice(0, 180));
+      }
       if (currentRow.status !== status) {
         try { await recordAdminActivity(env.DB,{key:"order-status:"+id+":"+status+":"+Date.now(),category:"orders",type:"order_status_changed",title:"Order "+(currentRow.order_number||"")+" updated",message:"Order status changed from "+String(currentRow.status||"unknown")+" to "+status+".",priority:status==="cancelled"?"high":"normal",destination:"/admin/orders.html",related_id:id,related_label:currentRow.order_number||id}); }
         catch(activityError){console.error("Command Centre order activity log failed:",String(activityError).slice(0,180));}
