@@ -200,7 +200,7 @@ try {
   if (!nativeCommunications.includes('data-review-drafts') || !nativeCommunications.includes('tab-campaigns')) fail('Communications automation review must open the pending campaign draft.');
   if (!commandCentre.includes('id="cc-menu-toggle"') || !commandCentre.includes('id="cc-menu-drawer"') || !commandCentre.includes('id="cc-menu-backdrop"') || !commandCentre.includes('const openCommandMenu=') || !commandCentre.includes("sectionToggle.addEventListener('click'")) fail('The independent Command Centre drawer must have a working, accessible menu control.');
   if (!navigationController.includes("nav.parentElement!==drawer") || !navigationController.includes('drawer.append(nav)') || !navigationController.includes("nav.hidden=false")) fail('Workspace section navigation must remain visible inside the independent menu drawer.');
-  if (!commandCentre.includes('command-center-extreme.css?v=20261213-drawerfix2') || !commandCentre.includes('command-center-extreme.js?v=20261213-drawerfix2') || !commandCentre.includes('const ensureCommandMenuSections=') || !commandCentre.includes("try{setupWorkspace();}catch(error)")) fail('Drawer navigation fixes must use fresh assets and recover if workspace initialization fails.');
+  if (!commandCentre.includes('command-center-extreme.css?v=20261213-drawerfix3') || !commandCentre.includes('command-center-extreme.js?v=20261213-drawerfix3') || !commandCentre.includes('const ensureCommandMenuSections=') || !commandCentre.includes("try{setupWorkspace();}catch(error)")) fail('Drawer navigation fixes must use fresh assets and recover if workspace initialization fails.');
   if (!commandCentre.includes("if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded'" ) || !commandCentre.includes("/admin/customer-studio.js") ) fail('Customer Desk and Seasonal Studio must mount after their scripts are ready.');
   const activationStart = commandCentre.indexOf('function activateWorkspaceTab(');
   const activationEnd = commandCentre.indexOf('function recordTabVisit', activationStart);
@@ -251,7 +251,7 @@ try {
   ]) if (!pattern.test(storefrontNotifications)) fail('Storefront notification interface is missing ' + label + '.');
   if (storefrontNotifications.includes('py2-notify-sound') || storefrontNotifications.includes('Sound off')) fail('Storefront notification sound control should be removed.');
   if (!workQueue.includes('function adminActive()') || !workQueue.includes('function stopRefreshTimers()') || !workQueue.includes('py2-admin-logout') || !commandCentre.includes("new Event('py2-admin-logout')") || !workQueue.includes('refreshTimer=setInterval(()=>{if(adminActive())load(section,true);},90000)')) fail('Work Queue must pause requests while signed out and clean up timers on admin logout.');
-  if (!commandCentre.includes('command-center-extreme.js?v=20261213-drawerfix2') || !commandCentre.includes('work-queue.js?v=20261213-event-target2')) fail('Updated Command Centre scripts must use fresh cache-busting versions.');
+  if (!commandCentre.includes('command-center-extreme.js?v=20261213-drawerfix3') || !commandCentre.includes('work-queue.js?v=20261213-event-target2')) fail('Updated Command Centre scripts must use fresh cache-busting versions.');
   for (const [label, pattern] of [
     ['clear empty-queue message', /Nothing needs your attention right now/],
     ['live new-work popups', /showWorkPopup/],
