@@ -423,7 +423,6 @@ body.cc-menu-open{overflow:hidden}
   <div class="footer-note">PhoneYa2 Command Centre · Private administration area · <span id="last-updated">Data not refreshed yet</span></div>
 </section>
 </main>
-<script src="/admin/command-center-campaigns.js?v=20261213-campaign-direct1"></script>
 <script>
 (function(){
 'use strict';
@@ -1092,7 +1091,7 @@ function setupWorkspace(){
   network:{src:'/admin/command-center-partners.js?v=20261213-event-target2',target:targets.network,label:'Partner Network',ready:()=>!!window.PY2NativePartners,mount:()=>window.PY2NativePartners.mount(targets.network)},
   communications:{src:'/admin/command-center-communications.js?v=20261213-event-target2',target:targets.communications,label:'Communications Centre',ready:()=>!!window.PY2NativeCommunications,mount:()=>window.PY2NativeCommunications.mount(targets.communications)},
   comments:{src:'/admin/command-center-comments.js?v=20261213-comments-authfix1',target:targets.comments,label:'Blog Comments',ready:()=>!!window.PY2NativeComments,mount:()=>window.PY2NativeComments.mount(targets.comments)},
-  campaigns:{src:'/admin/command-center-campaigns.js?v=20261213-campaign-diagnostic2',target:targets.campaigns,label:'Campaign Studio',ready:()=>!!window.PY2NativeCampaigns,mount:()=>window.PY2NativeCampaigns.mount(targets.campaigns)}
+  campaigns:{src:'/admin/command-center-campaigns.js?v=20261213-campaign-singleloader1',target:targets.campaigns,label:'Campaign Studio',ready:()=>!!window.PY2NativeCampaigns&&typeof window.PY2NativeCampaigns.mount==='function',mount:()=>{if(!window.PY2NativeCampaigns||typeof window.PY2NativeCampaigns.mount!=='function')throw new Error('Campaign module loaded but did not register its mount function.');window.PY2NativeCampaigns.mount(targets.campaigns);}}
  };
  function ensureWorkspaceModule(id){
   const module=nativeWorkspaceModules[id];if(!module)return Promise.resolve();
@@ -1104,7 +1103,7 @@ function setupWorkspace(){
   if(module.ready()){try{mount();return Promise.resolve();}catch(error){loader.textContent='Could not open '+module.label+': '+error.message;return Promise.reject(error);}}
   const script=document.createElement('script');script.src=module.src;script.async=true;
   module.promise=new Promise((resolve,reject)=>{
-   script.onload=()=>{try{mount();resolve();}catch(error){loader.textContent='Could not open '+module.label+': '+error.message;module.promise=null;reject(error);}};
+   script.onload=()=>{try{if(!module.ready())throw new Error(module.label+' script loaded, but its module did not register. Check the browser script response and syntax.');mount();resolve();}catch(error){loader.textContent='Could not open '+module.label+': '+error.message;module.promise=null;reject(error);}};
    script.onerror=()=>{loader.textContent='Could not load '+module.label+'. Refresh the Command Centre and try again.';module.promise=null;reject(new Error('Could not load '+module.label+'.'));};
   });
   document.head.append(script);return module.promise;
