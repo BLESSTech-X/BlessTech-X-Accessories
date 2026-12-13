@@ -302,7 +302,7 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
       if(!response.ok)throw new Error("Could not load the product catalog.");
       const slugs=await response.json();if(!Array.isArray(slugs))throw new Error("Product catalog format is invalid.");
       const results=await Promise.allSettled(slugs.map(async slug=>{
-        if(typeof slug!=="string"||!/^[^\s/\?#]{1,150}$/u.test(slug))return null;
+        if(typeof slug!=="string"||!/^[^/\\?#\u0000-\u001f\u007f]{1,150}$/u.test(slug))return null;
         const r=await fetch("/content/products/"+encodeURIComponent(slug)+".md");if(!r.ok)return null;
         return parseMarkdown(await r.text(),slug);
       }));
@@ -471,7 +471,7 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
 
 
 <script src="/blog-header-button.js" defer></script>
-<script src="/cart.js?v=20261213-unicode-slugs1" defer></script>
+<script src="/cart.js?v=20261213-unicode-slugs2" defer></script>
 <script src="/site-header.js?v=20261117-dynamic-categories" defer></script>
 <script src="/interest-popups.js?v=20261029-product-picks-more-pages1" defer></script>
 <script src="/smart-guide.js?v=20261017-context-help7" defer></script>
