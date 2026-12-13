@@ -277,7 +277,7 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
   function clearNotice(){const el=$("notice");el.textContent="";el.className="notice";}
   function parseMarkdown(text, slug){
     const m=text.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);if(!m)return null;
-    const val=key=>{const x=m[1].match(new RegExp("^"+key+":\s*(.*?)\s*$","m"));return x?x[1].trim().replace(/^["']|["']$/g,""):"";};
+    const val=key=>{const x=m[1].match(new RegExp("^"+key+":\\s*(.*?)\\s*$","m"));return x?x[1].trim().replace(/^["']|["']$/g,""):"";};
     const title=val("title"),price=Number(val("price")),stock=Number(val("stock"));
     if(!title||!Number.isFinite(price)||!Number.isFinite(stock))return null;
     return {slug,title,price,stock:Math.max(0,Math.floor(stock)),image:val("image")};
