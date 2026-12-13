@@ -9,16 +9,18 @@
       if (!Array.isArray(value)) return [];
       const merged = new Map();
       value.forEach(entry => {
-        if (!Array.isArray(entry) || typeof entry[0] !== "string") return;
+        if (!Array.isArray(entry) || !validProductSlug(entry[0])) return;
         const slug = entry[0];
         const qty = Math.max(0, Math.min(99, Math.floor(Number(entry[1]) || 0)));
-        if (/^[a-z0-9][a-z0-9-]{0,100}$/.test(slug) && qty) {
+        if (validProductSlug(slug) && qty) {
           merged.set(slug, Math.min(99, (merged.get(slug) || 0) + qty));
         }
       });
       return Array.from(merged.entries());
     } catch (_) { return []; }
   }
+
+  function validProductSlug(slug){return typeof slug==="string"&&slug.length>0&&slug.length<=150&&!/[\s/\\?#]/u.test(slug);}
 
   function count() {
     return read().reduce((sum, entry) => sum + entry[1], 0);
@@ -68,7 +70,7 @@
     } catch (_) {}
   }
   function add(slug, quantity, stock, title) {
-    if (typeof slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,100}$/.test(slug)) {
+    if (!validProductSlug(slug)) {
       toast("Sorry, we couldn't add that product.");
       return false;
     }
