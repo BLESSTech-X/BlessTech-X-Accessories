@@ -27,7 +27,7 @@ function mount(target){
  async function testNotifications(button){button.disabled=true;say('Sending test notification…');try{const result=await api('/api/orders?admin=1',{method:'POST',body:JSON.stringify({action:'test-ntfy'})});say(result.message||'Test notifications sent. Check Telegram and email.','success');}catch(error){say(error.message,'error');}finally{button.disabled=false;}}
  root.addEventListener('click',e=>{const quick=e.target.closest('[data-quick]');if(quick){activeQuickFilter=quick.dataset.quick;$('[data-status]').value='all';updateQuick();applyFilters();}});
  $('[data-refresh]').addEventListener('click',loadOrders);$('[data-export]').addEventListener('click',exportCsv);$('[data-test]').addEventListener('click',e=>testNotifications(e.currentTarget));$('[data-search]').addEventListener('input',applyFilters);$('[data-status]').addEventListener('change',()=>{activeQuickFilter='all';updateQuick();applyFilters();});$('[data-sort]').addEventListener('change',applyFilters);
- document.addEventListener('py2-admin-ready',loadOrders);
+ window.addEventListener('py2-admin-ready',loadOrders);
  loadOrders();
 }
 window.PY2NativeOrders={mount};

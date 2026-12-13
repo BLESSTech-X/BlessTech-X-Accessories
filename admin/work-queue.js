@@ -104,5 +104,5 @@ function mount(){
 }
 document.addEventListener("py2-admin-logout",()=>{stopRefreshTimers();mounted=false;loginBriefingShown=false;});
 const observer=new MutationObserver(()=>{if(document.getElementById("view-actions")&&!document.querySelector("#view-actions .work-queue")){mounted=false;mount();}});observer.observe(document.documentElement,{childList:true,subtree:true});mount();
-document.addEventListener("py2-admin-ready",()=>{loginBriefingShown=false;mounted=false;mount();setTimeout(()=>{const target=document.getElementById("view-actions");if(target&&!target.querySelector(".work-queue")){mounted=false;mount();}},500);});
+window.addEventListener("py2-admin-ready",()=>{loginBriefingShown=false;mounted=false;mount();setTimeout(()=>{const target=document.getElementById("view-actions");if(target&&!target.querySelector(".work-queue")){mounted=false;mount();}},500);});
 })();
