@@ -1204,6 +1204,17 @@ notifications.addEventListener('click',e=>{
  setupResourceFinder();renderCommandCentreExtensions();renderSystemOverview();setVoiceBriefing(voiceBriefingEnabled,false);dashboard.addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||a.closest('.modules'))return;const u=new URL(a.href,location.href);if(u.origin!==location.origin)return;if(u.pathname==='/admin/orders.html'){e.preventDefault();activateWorkspaceTab('orders',true);}});const lastAnalytics=Number(localStorage.getItem('phoneya2_cc_tab_analytics')||0),lastHealth=Number(localStorage.getItem('phoneya2_cc_health_checked')||0),dismissed=Number(localStorage.getItem('phoneya2_cc_heads_up_dismissed')||0);
  if(Date.now()-dismissed>86400000){if(lastAnalytics&&Date.now()-lastAnalytics>3*86400000)showHeadsUp('Your traffic dashboard has been waiting','It has been more than '+Math.floor((Date.now()-lastAnalytics)/86400000)+' days since you checked Analytics. Review visitors, sources and product views before choosing your next promotion.',[{label:'Open Analytics',tab:'analytics'},{label:'Remind me later',dismiss:true}]);else if(lastHealth&&Date.now()-lastHealth>7*86400000)showHeadsUp('Time for a website health check','It has been over a week since your last recorded health check. Confirm the shop, product index, sitemap and order service are responding.',[{label:'Run health checks',tab:'health'},{label:'Remind me later',dismiss:true}]);else if(!lastAnalytics)showHeadsUp('Want to see how many people visit your website?','Open Analytics to view actual GA4 visitors, sessions, page views and the pages attracting attention.',[{label:'Show visitor numbers',tab:'analytics'},{label:'Not now',dismiss:true}]);}
  $('heads-up-close').addEventListener('click',dismissHeadsUp);
+ // Mount Campaign Studio during workspace setup, not only after a tab click.
+ // This prevents the Campaigns panel from remaining empty when tab activation is missed.
+ ensureWorkspaceModule('campaigns').catch(error=>{
+  console.error('Campaign Studio failed to initialize:',error);
+  const panel=targets.campaigns;
+  if(panel&&!panel.querySelector('.py2-native-campaigns')){
+   const notice=document.createElement('div');notice.className='panel message error';
+   notice.textContent='Campaign Studio could not start: '+(error?.message||'Unknown loading error')+'. Use Refresh to try again.';
+   panel.append(notice);
+  }
+ });
  // Restore the last workspace after a page reload instead of always opening Overview.
  const savedTab=localStorage.getItem('phoneya2_cc_last_tab');
  if(savedTab&&defs.some(v=>v[0]===savedTab)&&targets[savedTab])activateWorkspaceTab(savedTab,false);
