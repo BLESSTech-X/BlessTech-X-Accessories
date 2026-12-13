@@ -101,7 +101,7 @@ async function fetchStaticAsset(context, path) {
   return fetch(url);
 }
 async function loadProduct(context, slug) {
-  if (typeof slug !== "string" || !slug || slug.length > 150 || /[\s/\\?#]/u.test(slug)) return null;
+  if (typeof slug !== "string" || !slug || slug.length > 150 || /[\/\\?#\u0000-\u001f\u007f]/u.test(slug)) return null;
   const indexResponse = await fetchStaticAsset(context, "/content/products/index.json");
   if (!indexResponse.ok) throw new Error("Product catalog is temporarily unavailable.");
   const slugs = await indexResponse.json();
@@ -203,8 +203,8 @@ async function createD1Order(env, customer, items, attribution = {}) {
   const movementStatements=[
     ...agentReservations.map(x=>env.DB.prepare("INSERT INTO agent_inventory_movements(id,agent_id,product_slug,quantity_delta,movement_type,reference,actor) VALUES(?,?,?,?,?,?,?)")
       .bind(crypto.randomUUID(),attribution.agent_code,x.slug,-x.quantity,"order_reservation",orderNumber,"checkout:phoneya2")),
-    ...centralReservations.map(x=>env.DB.prepare("INSERT INTO agent_inventory_movements(id,agent_id,product_slug,quantity_delta,movement_type,reference,actor) VALUES(?,?,?,?,?,?,?)")
-      .bind(crypto.randomUUID(),attribution.agent_code,x.slug,-x.quantity,"central_order_reservation",orderNumber,"checkout:central_stock"))
+    ...(attribution.agent_code ? centralReservations.map(x=>env.DB.prepare("INSERT INTO agent_inventory_movements(id,agent_id,product_slug,quantity_delta,movement_type,reference,actor) VALUES(?,?,?,?,?,?,?)")
+      .bind(crypto.randomUUID(),attribution.agent_code,x.slug,-x.quantity,"central_order_reservation",orderNumber,"checkout:central_stock")) : [])
   ];
   const full=[
     env.DB.prepare("INSERT INTO orders (id, order_number, customer_name, customer_email, customer_phone, delivery_address, customer_note, status, total_amount_minor, currency, agent_code, agent_referral_code, agent_attribution_source, agent_attributed_at, fulfilment_source, fulfilment_agent_id, fulfilment_status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'ZMW', ?, ?, ?, ?, ?, ?, ?)")
@@ -527,7 +527,7 @@ export async function onRequest(context) {
     try {
       const quantities = new Map();
       for (const item of body.items) {
-        const slug = cleanText(item?.slug, 101);
+        const slug = cleanText(item?.slug, 150);
         const quantity = Number(item?.quantity);
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
           return json({ error: "Each product quantity must be between 1 and 99." }, 400);
