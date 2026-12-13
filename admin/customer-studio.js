@@ -2,12 +2,12 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- let mounted=false,query='',segment='all';
+ let mounted=false,query='',segment='all',allOrders=null,loadError='';
  const DAY=86400000,now=()=>Date.now();
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>'ZMW '+Number(v||0).toLocaleString('en-ZM',{minimumFractionDigits:2,maximumFractionDigits:2});
  function records(){
-  const orders=window.PY2_GET_ORDERS?.()||[],map=new Map();
+  const orders=allOrders||window.PY2_GET_ORDERS?.()||[],map=new Map();
   for(const order of orders){
    const email=String(order.customer_email||'').trim().toLowerCase(),phone=String(order.customer_phone||'').trim(),name=String(order.customer_name||'').trim();
    const key=email||phone||name.toLowerCase();if(!key)continue;
@@ -44,11 +44,11 @@
   return wa+mail||'<span class="cs-muted">No contact details</span>';
  }
  function render(){
-  const all=records(),orders=window.PY2_GET_ORDERS?.()||[],filtered=all.filter(matches);
+  const all=records(),orders=allOrders||window.PY2_GET_ORDERS?.()||[],filtered=all.filter(matches);
   const value=orders.filter(o=>o.status!=='cancelled').reduce((n,o)=>n+Number(o.total_amount||0),0);
   const counts={all:all.length,repeat:all.filter(c=>c.activeOrders.length>=2).length,atRisk:all.filter(c=>c.daysSinceLastOrder!==null&&c.daysSinceLastOrder>=45).length,new:all.filter(c=>c.activeOrders.length===1&&c.daysSinceLastOrder!==null&&c.daysSinceLastOrder<=30).length,noContact:all.filter(c=>c.noContact).length};
   $('customer-total').textContent=all.length.toLocaleString();$('customer-orders').textContent=orders.length.toLocaleString();$('customer-value').textContent=money(value);
-  $('customer-results').textContent=filtered.length+' of '+all.length+' customers';
+  $('customer-results').textContent=filtered.length+' of '+all.length+' customers'+(loadError?' · Showing last available records':'');const loadState=$('customer-load-state');if(loadState){loadState.textContent=loadError?'Could not load the complete customer history: '+loadError:'All recorded order pages loaded · '+orders.length.toLocaleString()+' orders';loadState.dataset.state=loadError?'error':'ready';}
   $('customer-segments').innerHTML=[
    ['all','All customers',counts.all],['repeat','Repeat customers',counts.repeat],['at-risk','Needs re-engagement',counts.atRisk],['new','New customers',counts.new],['no-contact','Missing contact details',counts.noContact]
   ].map(([key,label,count])=>'<button type="button" class="cs-segment '+(segment===key?'active':'')+'" data-segment="'+key+'" aria-pressed="'+(segment===key)+'"><span>'+label+'</span><b>'+count+'</b></button>').join('');
@@ -72,13 +72,39 @@
   const style=document.createElement('style');style.textContent='.cs-segments{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.cs-segment{display:flex;align-items:center;gap:9px;border:1px solid #e2e7f0;background:#fff;border-radius:10px;padding:9px 12px;color:#354052;font-size:12px;font-weight:750;cursor:pointer}.cs-segment b{background:#f0f3f8;border-radius:7px;padding:3px 7px}.cs-segment.active{border-color:#ff6500;background:#fff7f1;color:#a94300}.cs-segment.active b{background:#ffe5d4}.cs-actions{display:flex;gap:6px;flex-wrap:wrap}.cs-action{display:inline-block;padding:6px 9px;border-radius:7px;background:#f1f5fb;color:#234a7a;font-size:11px;font-weight:800;text-decoration:none}.cs-muted{font-size:11px;color:#8992a2}.cs-table{min-width:980px}.cs-note{font-size:11px;color:#758094;line-height:1.55}.cs-customer-card .cs-actions{margin-top:10px}';document.head.append(style);
   const tab=document.createElement('button');tab.type='button';tab.className='workspace-tab';tab.id='tab-customers';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.textContent='Customers';
   const panel=document.createElement('section');panel.className='workspace-view';panel.id='view-customers';panel.setAttribute('role','tabpanel');panel.hidden=true;
-  panel.innerHTML='<div class="cs-head"><div><div class="ss-kicker">CUSTOMER RELATIONSHIPS</div><h2>Customer Retention</h2><p>Find repeat buyers, new customers and people who may need a follow-up.</p></div><div class="cs-actions"><button class="btn" id="customer-refresh" type="button">Refresh records</button><button class="btn" id="customer-export" type="button">Export segment</button></div></div><div class="cs-stats"><div><small>Customers identified</small><strong id="customer-total">—</strong></div><div><small>Recorded orders</small><strong id="customer-orders">—</strong></div><div><small>Non-cancelled order value</small><strong id="customer-value">—</strong></div></div><div id="customer-segments" class="cs-segments" aria-label="Customer segments"></div><div class="cs-toolbar"><input id="customer-search" type="search" placeholder="Search name, email or phone" aria-label="Search customers"><span id="customer-results">—</span></div><div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Order value</th><th>Last order</th><th>Latest status</th><th>Contact</th></tr></thead><tbody id="customer-table-body"></tbody></table></div><div id="customer-mobile-list" class="cs-mobile-list"></div><p class="cs-note">Segments use non-cancelled order records, not confirmed payments or verified profit. “Needs re-engagement” means no non-cancelled order in at least 45 days. WhatsApp and email links are manual contact shortcuts. Marketing messages must only be sent to customers with the appropriate consent; placing an order does not subscribe someone to promotions.</p>';
+  panel.innerHTML='<div class="cs-head"><div><div class="ss-kicker">CUSTOMER RELATIONSHIPS</div><h2>Customer Retention</h2><p>Find repeat buyers, new customers and people who may need a follow-up.</p></div><div class="cs-actions"><button class="btn" id="customer-refresh" type="button">Refresh records</button><button class="btn" id="customer-export" type="button">Export segment</button></div></div><div class="cs-stats"><div><small>Customers identified</small><strong id="customer-total">—</strong></div><div><small>Recorded orders</small><strong id="customer-orders">—</strong></div><div><small>Non-cancelled order value</small><strong id="customer-value">—</strong></div></div><div id="customer-load-state" class="cs-note" role="status" aria-live="polite">Loading complete customer history…</div><div id="customer-segments" class="cs-segments" aria-label="Customer segments"></div><div class="cs-toolbar"><input id="customer-search" type="search" placeholder="Search name, email or phone" aria-label="Search customers"><span id="customer-results">—</span></div><div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Order value</th><th>Last order</th><th>Latest status</th><th>Contact</th></tr></thead><tbody id="customer-table-body"></tbody></table></div><div id="customer-mobile-list" class="cs-mobile-list"></div><p class="cs-note">Segments use non-cancelled order records, not confirmed payments or verified profit. “Needs re-engagement” means no non-cancelled order in at least 45 days. WhatsApp and email links are manual contact shortcuts. Marketing messages must only be sent to customers with the appropriate consent; placing an order does not subscribe someone to promotions.</p>';
   host.append(panel);const seasonal=$('tab-seasonal-studio');if(seasonal)nav.insertBefore(tab,seasonal);else nav.append(tab);
   function activate(){nav.querySelectorAll('[role=tab]').forEach(b=>{b.setAttribute('aria-selected',String(b===tab));b.tabIndex=b===tab?0:-1;});host.querySelectorAll('[role=tabpanel]').forEach(p=>p.hidden=p!==panel);panel.hidden=false;render();}
   tab.addEventListener('click',activate);$('customer-search').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render();});$('customer-export').addEventListener('click',exportCsv);
-  $('customer-refresh').addEventListener('click',async()=>{const b=$('customer-refresh');b.disabled=true;try{await window.PY2_REFRESH_DATA?.();render();}finally{b.disabled=false;}});
+  $('customer-refresh').addEventListener('click',refreshAllOrders);
   mounted=true;
  }
- function init(){mount();}
+ async function refreshAllOrders(){
+  const button=$('customer-refresh'),state=$('customer-load-state');
+  if(button)button.disabled=true;
+  if(state){state.textContent='Loading all recorded orders from the secure Order Desk…';state.dataset.state='loading';}
+  loadError='';
+  try{
+   const collected=[],pageSize=200;let offset=0,hasMore=true;
+   while(hasMore){
+    const response=await fetch('/api/orders?admin=1&summary=1&offset='+offset,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});
+    let payload={};try{payload=await response.json();}catch{}
+    if(!response.ok)throw new Error(payload.error||('Order history request failed ('+response.status+').'));
+    const batch=Array.isArray(payload.orders)?payload.orders:[];
+    collected.push(...batch);
+    hasMore=payload.has_more===true&&batch.length>0;
+    offset=Number.isFinite(Number(payload.next_offset))?Number(payload.next_offset):offset+pageSize;
+    if(offset>1000000)throw new Error('The order history is larger than the supported retrieval range.');
+   }
+   allOrders=collected;
+  }catch(error){
+   loadError=String(error?.message||error||'Unknown loading error');
+   if(!Array.isArray(allOrders))allOrders=window.PY2_GET_ORDERS?.()||[];
+  }finally{
+   render();
+   if(button)button.disabled=false;
+  }
+ }
+ function init(){mount();if(mounted)refreshAllOrders();}
  window.addEventListener('py2-admin-ready',init);if(window.PY2_SEASONAL_AUTH_TOKEN)init();
 })();
