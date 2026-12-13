@@ -26,9 +26,9 @@ async function addProductImages(context, orders) {
   const slugs = [...new Set(orders.flatMap(order => (order.order_items || []).map(item => item.product_slug).filter(Boolean)))];
   const images = new Map();
   await Promise.all(slugs.map(async slug => {
-    if (!/^[a-z0-9][a-z0-9-]{0,100}$/.test(slug)) return;
+    if (typeof slug !== "string" || !slug || slug.length > 150 || /[\s/\\?#]/u.test(slug)) return;
     try {
-      const response = await fetchStaticAsset(context, "/content/products/" + slug + ".md");
+      const response = await fetchStaticAsset(context, "/content/products/" + encodeURIComponent(slug) + ".md");
       if (response.ok) images.set(slug, readProductImage(await response.text()));
     } catch {}
   }));
