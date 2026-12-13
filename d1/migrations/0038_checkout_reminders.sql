@@ -15,3 +15,6 @@ CREATE TABLE IF NOT EXISTS checkout_reminders (
  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE INDEX IF NOT EXISTS idx_checkout_reminders_due ON checkout_reminders(status,scheduled_at);
+
+INSERT OR IGNORE INTO communication_automations(automation_key,name,description,enabled,approval_required,config_json)
+VALUES('checkout_reminder','Customer-requested checkout reminder','Send one reminder two hours after checkout only when a customer explicitly requests it. Automatically cancel when an order is placed.',1,0,'{"delay_hours":2,"frequency_cap":1,"consent_required":true}');
