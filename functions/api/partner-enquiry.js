@@ -46,6 +46,12 @@ export async function onRequest({request,env}){
   await env.DB.prepare("INSERT OR IGNORE INTO partner_notifications(id,advertiser_id,event_key,category,kind,title,message,priority,destination,action_label,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
    .bind(crypto.randomUUID(),site.advertiser_id,"enquiry:"+id,"enquiries","event","New customer enquiry",name+" sent a message via "+source+". Contact: "+(phone||email),"high","enquiries","Open inbox",new Date().toISOString()).run();
  }catch(error){console.error("Partner enquiry notification could not be created:",error?.stack||error);}
+ // Mirror the lead into the PhoneYa2 owner inbox as well as the partner inbox.
+ // The enquiry is already saved, so an alert failure must not undo the lead.
+ try{
+  await env.DB.prepare("INSERT OR IGNORE INTO admin_notifications(id,event_key,category,event_type,title,message,priority,destination,related_id,related_label) VALUES(?,?,?,?,?,?,?,?,?,?)")
+   .bind(crypto.randomUUID(),"partner-enquiry:"+id,"partners","partner_enquiry","New partner website enquiry",name+" sent an enquiry to a PhoneYa2 partner. Contact: "+(phone||email),"high","/admin/#/partners",id,name).run();
+ }catch(error){console.error("PhoneYa2 owner enquiry notification could not be created:",error?.stack||error);}
  // Record the rate-limit attempt after the lead is safely persisted.
  await env.DB.prepare("INSERT INTO partner_enquiry_attempts(ip_hash,attempted_at) VALUES(?,?)").bind(ip,now).run().catch(error=>console.error("Partner enquiry rate-limit log unavailable:",error?.message||error));
 
