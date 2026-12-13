@@ -2643,7 +2643,7 @@ function buildCard(p) {
     ? '<img src="'+p.image+'" alt="'+escHtml(p.title)+'" loading="lazy" onerror="this.parentElement.innerHTML=\'📱\'">'
     : '📱';
   const btn = st.canOrder
-    ? '<div class="pc-actions"><button type="button" class="py2-add-cart" onclick="event.stopPropagation();PhoneYa2Cart.add(\''+p.slug+'\',1,'+Number(p.stock||0)+')"><i class="fa-solid fa-cart-plus"></i> Add to cart</button><a href="'+orderUrl(p)+'" class="pc-wa" onclick="event.stopPropagation()"><i class="fa-solid fa-bolt"></i> Buy now</a></div>'
+    ? '<div class="pc-actions"><button type="button" class="py2-add-cart" data-product-stock="'+Number(p.stock||0)+'"><i class="fa-solid fa-cart-plus"></i> Add to cart</button><a href="'+orderUrl(p)+'" class="pc-wa" onclick="event.stopPropagation()"><i class="fa-solid fa-bolt"></i> Buy now</a></div>'
     : '<button class="pc-notify" onclick="event.stopPropagation();notifyMe(\''+escHtml(p.title).replace(/'/g,"\\'")+'\')"><i class="fa-regular fa-bell"></i> Notify Me</button>';
   const div = document.createElement('div');
   div.className='pc' + (hasDrop ? ' py2-discount-card' : '');
@@ -2673,6 +2673,16 @@ function buildCard(p) {
       '</div>'+
     '</div>';
   appendProductGalleryThumbs(div, p);
+  const addButton = div.querySelector('.py2-add-cart');
+  if (addButton) {
+    addButton.setAttribute('data-product-slug', p.slug);
+    addButton.addEventListener('click', function (event) {
+      event.preventDefault(); event.stopPropagation();
+      if (window.PhoneYa2Cart && typeof window.PhoneYa2Cart.add === 'function') {
+        window.PhoneYa2Cart.add(p.slug, 1, Number(p.stock || 0));
+      } else { console.error('[PhoneYa2] Cart is not ready on the homepage.'); }
+    });
+  }
   /* Product cards no longer navigate from blank space or text taps. */
   return div;
 }
@@ -2889,8 +2899,18 @@ function renderCsGrid(cat) {
       '</a><div class="pc-body"><div class="pc-name">'+escHtml(p.title)+'</div>'+
       '<div class="pc-price-row"><div class="pc-price">ZMW '+(p.price||0).toLocaleString()+'</div>'+(hasDrop?'<div class="pc-orig">ZMW '+op.toLocaleString()+'</div>':'')+'</div>'+
       '<a class="pc-view-details" href="product.html?id='+encodeURIComponent(p.slug)+'"><i class="fa-solid fa-eye" aria-hidden="true"></i> View Details</a>'+
-      (st.canOrder?'<div class="pc-actions"><button type="button" class="py2-add-cart" onclick="event.stopPropagation();PhoneYa2Cart.add(\''+p.slug+'\',1,'+Number(p.stock||0)+')"><i class="fa-solid fa-cart-plus"></i> Add to cart</button><a href="'+orderUrl(p)+'" class="pc-wa" onclick="event.stopPropagation()"><i class="fa-solid fa-bolt"></i> Buy now</a></div>':'<button class="pc-notify" onclick="event.stopPropagation();notifyMe(\''+escHtml(p.title)+'\')"><i class="fa-regular fa-bell"></i> Notify Me</button>')+
+      (st.canOrder?'<div class="pc-actions"><button type="button" class="py2-add-cart" data-product-stock="'+Number(p.stock||0)+'"><i class="fa-solid fa-cart-plus"></i> Add to cart</button><a href="'+orderUrl(p)+'" class="pc-wa" onclick="event.stopPropagation()"><i class="fa-solid fa-bolt"></i> Buy now</a></div>':'<button class="pc-notify" onclick="event.stopPropagation();notifyMe(\''+escHtml(p.title)+'\')"><i class="fa-regular fa-bell"></i> Notify Me</button>')+
       '</div>';
+    const addButton = div.querySelector('.py2-add-cart');
+    if (addButton) {
+      addButton.setAttribute('data-product-slug', p.slug);
+      addButton.addEventListener('click', function (event) {
+        event.preventDefault(); event.stopPropagation();
+        if (window.PhoneYa2Cart && typeof window.PhoneYa2Cart.add === 'function') {
+          window.PhoneYa2Cart.add(p.slug, 1, Number(p.stock || 0));
+        } else { console.error('[PhoneYa2] Cart is not ready on the homepage.'); }
+      });
+    }
     /* Only image and View Details links navigate to the product page. */
     grid.appendChild(div);
   });
