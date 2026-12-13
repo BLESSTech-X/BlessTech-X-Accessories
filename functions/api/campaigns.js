@@ -56,7 +56,7 @@ export async function onRequest({request,env}){
   if(request.method!=="POST")return json({error:"Method not allowed."},405);
   const body=await request.json().catch(()=>null);if(!body||typeof body!=="object")return json({error:"Invalid request body."},400);
   if(body.action==="create"){
-   const name=String(body.name||"").trim().slice(0,120),subject=String(body.subject||"").trim().slice(0,180),bodyText=String(body.body_text||"").trim().slice(0,12000),audience=body.audience==="partners"?"partners":"subscribed";
+   const name=String(body.name||"").trim().slice(0,120),subject=String(body.subject||"").trim().slice(0,180),bodyText=String(body.body_text||"").trim().slice(0,12000),audienceInput=String(body.audience||"subscribed"),audience=audienceInput==="partners"?"partners":"subscribed",customerSegment=["customer_repeat","customer_new","customer_at_risk"].includes(audienceInput)?audienceInput:"all";
    if(name.length<2||subject.length<3||bodyText.length<5)return json({error:"Enter a campaign name, subject and message."},400);
    const hero=safeCampaignUrl(body.hero_image_url),destination=safeCampaignUrl(body.destination_url),cta=String(body.cta_label||"Shop now").trim().slice(0,60)||"Shop now";
    const channels=Array.isArray(body.channels)?body.channels.filter(x=>["email","homepage"].includes(x)):["email"];
@@ -64,8 +64,8 @@ export async function onRequest({request,env}){
    const starts=validDate(body.starts_at),ends=validDate(body.ends_at);
    if(body.starts_at&&!starts||body.ends_at&&!ends)return json({error:"Campaign dates must be valid ISO date/time values."},400);
    if(starts&&ends&&ends<=starts)return json({error:"Campaign end must be after its start."},400);
-   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO email_campaigns(id,created_by,name,subject,body_text,audience,message_type,status,hero_image_url,destination_url,cta_label,starts_at,ends_at,channels_json) VALUES(?,?,?,?,?,?,?,'draft',?,?,?,?,?,?)")
-    .bind(id,String(session.email||""),name,subject,bodyText,audience,audience==="partners"?"service":"marketing",hero,destination,cta,starts,ends,JSON.stringify(channels)).run();
+   const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO email_campaigns(id,created_by,name,subject,body_text,audience,message_type,status,hero_image_url,destination_url,cta_label,starts_at,ends_at,channels_json,source_key) VALUES(?,?,?,?,?,?,?,'draft',?,?,?,?,?,?,?)")
+    .bind(id,String(session.email||""),name,subject,bodyText,audience,audience==="partners"?"service":"marketing",hero,destination,cta,starts,ends,JSON.stringify(channels),customerSegment==="all"?"":customerSegment).run();
    const campaign=await env.DB.prepare("SELECT * FROM email_campaigns WHERE id=?").bind(id).first();return json({success:true,campaign},201);
   }
   if(body.action==="approve"||body.action==="reject"||body.action==="publish"){
@@ -103,8 +103,14 @@ export async function onRequest({request,env}){
     const rows=await env.DB.prepare("SELECT id AS advertiser_id,email,owner_name AS full_name,business_name FROM advertisers WHERE status IN ('active','approved') AND TRIM(COALESCE(email,''))<>'' ORDER BY created_at ASC LIMIT 1000").all();
     recipients=(rows.results||[]).map(p=>({advertiser_id:p.advertiser_id,email:String(p.email||"").trim().toLowerCase(),full_name:p.full_name||p.business_name||"Partner"})).filter(p=>p.email);
    }else{
-    const rows=await env.DB.prepare("SELECT email,full_name,confirmation_token FROM customer_subscribers WHERE status='subscribed' ORDER BY created_at ASC LIMIT 1000").all();
-    recipients=(rows.results||[]).map(s=>({...s,email:String(s.email||"").trim().toLowerCase()}));
+    const segment=String(campaign.source_key||"");
+    if(["customer_repeat","customer_new","customer_at_risk"].includes(segment)){
+     const rows=await env.DB.prepare("SELECT s.email,s.full_name,s.confirmation_token FROM customer_subscribers s INNER JOIN (SELECT lower(trim(customer_email)) AS email_key,COUNT(*) AS order_count,MAX(created_at) AS last_order_at FROM orders WHERE status<>'cancelled' AND trim(COALESCE(customer_email,''))<>'' GROUP BY lower(trim(customer_email))) o ON lower(trim(s.email))=o.email_key WHERE s.status='subscribed' AND ((?='customer_repeat' AND o.order_count>=2) OR (?='customer_new' AND o.order_count=1 AND julianday('now')-julianday(o.last_order_at)<=30) OR (?='customer_at_risk' AND julianday('now')-julianday(o.last_order_at)>=45)) ORDER BY s.created_at ASC LIMIT 1000").bind(segment,segment,segment).all();
+     recipients=(rows.results||[]).map(s=>({...s,email:String(s.email||"").trim().toLowerCase()}));
+    }else{
+     const rows=await env.DB.prepare("SELECT email,full_name,confirmation_token FROM customer_subscribers WHERE status='subscribed' ORDER BY created_at ASC LIMIT 1000").all();
+     recipients=(rows.results||[]).map(s=>({...s,email:String(s.email||"").trim().toLowerCase()}));
+    }
    }
    const emailHistory=await env.DB.prepare("SELECT recipient_email,status FROM email_activity WHERE campaign_id=?").bind(id).all();
    const sentSet=new Set((emailHistory.results||[]).filter(x=>["sent","delivered"].includes(String(x.status||"").toLowerCase())).map(x=>String(x.recipient_email||"").toLowerCase()));
