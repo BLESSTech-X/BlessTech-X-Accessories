@@ -989,14 +989,16 @@ function showNotificationError(message){const host=$('cc-notification-list');if(
 async function loadAdminNotifications(){
  if(!session)return;
  try{
-  const [data,queue]=await Promise.all([
-   api('/api/admin-notifications?limit=150'),
-   api('/api/admin-work-queue').catch(error=>{console.warn('Approval queue unavailable while loading notifications:',error.message);return{items:[]};})
-  ]);
+  // Render the notification feed as soon as its own API responds. Do not
+  // hold the visible list behind the separate approval-queue request.
+  const data=await api('/api/admin-notifications?limit=150');
   notificationRows=Array.isArray(data.notifications)?data.notifications:[];
-  notificationWorkItems=Array.isArray(queue.items)?queue.items:[];
+  notificationWorkItems=[];
   notificationUnread=Number(data.unread||0);notificationCounts=data.unread_by_category||{};
   updateNotificationBadges();renderNotificationList();
+  const queue=await api('/api/admin-work-queue').catch(error=>{console.warn('Approval queue unavailable while loading notifications:',error.message);return{items:[]};});
+  notificationWorkItems=Array.isArray(queue.items)?queue.items:[];
+  renderNotificationList();
   if(notificationQueueRefreshTimer)clearTimeout(notificationQueueRefreshTimer);
   const needsCampaignSync=()=>notificationRows.some(n=>/^published:(products|blog):/.test(String(n.event_key||''))&&!notificationWorkItem(n));
   if(needsCampaignSync()){
