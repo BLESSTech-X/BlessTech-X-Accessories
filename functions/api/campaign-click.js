@@ -15,7 +15,8 @@ export async function onRequest({request,env}){
   if(!seen){
    await env.DB.prepare("INSERT INTO campaign_engagement(id,campaign_id,event_type,visitor_key,placement,source) VALUES(?,?,'click',?,'email_cta','email')").bind(crypto.randomUUID(),id,key).run();
   }
-  return new Response(null,{status:302,headers:{...HEADERS,location:destination.href}});
+  const campaignCookie="py2_campaign_touch="+id+"."+key+"; Max-Age=2592000; Path=/api/; HttpOnly; Secure; SameSite=Lax";
+  return new Response(null,{status:302,headers:{...HEADERS,location:destination.href,"set-cookie":campaignCookie}});
  }catch(error){
   console.error("Campaign click tracking failed:",String(error?.message||error).slice(0,180));
   return response("This campaign link is temporarily unavailable.",503);
