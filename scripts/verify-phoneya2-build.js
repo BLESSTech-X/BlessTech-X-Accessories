@@ -238,6 +238,7 @@ try {
   ]) if (!pattern.test(storefrontNotifications)) fail('Storefront notification interface is missing ' + label + '.');
   if (storefrontNotifications.includes('py2-notify-sound') || storefrontNotifications.includes('Sound off')) fail('Storefront notification sound control should be removed.');
   const workQueue = fs.readFileSync(path.join(root, 'admin', 'work-queue.js'), 'utf8');
+  if (!workQueue.includes('function adminActive()') || !workQueue.includes('function stopRefreshTimers()') || !workQueue.includes('py2-admin-logout') || !commandCentre.includes("new Event('py2-admin-logout')") || !workQueue.includes('refreshTimer=setInterval(()=>{if(adminActive())load(section,true);},90000)')) fail('Work Queue must pause requests while signed out and clean up timers on admin logout.');
   for (const [label, pattern] of [
     ['clear empty-queue message', /Nothing needs your attention right now/],
     ['live new-work popups', /showWorkPopup/],
