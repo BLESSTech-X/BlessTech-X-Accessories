@@ -123,5 +123,5 @@ export async function onRequest({request,env}){
    }finally{try{await env.DB.prepare("DELETE FROM campaign_send_locks WHERE campaign_id=? AND lock_token=?").bind(id,lockToken).run();}catch(lockError){console.error("Campaign send lock release failed:",String(lockError?.message||lockError).slice(0,180));}}
   }
   return json({error:"Unsupported action."},400);
- }catch(e){console.error("PhoneYa2 D1 campaign endpoint failed:",String(e).slice(0,300));return json({error:"Campaign operation failed. Check D1 migrations and server logs."},503);}
+ }catch(e){const detail=String(e?.message||e||"Unknown campaign error").slice(0,240);console.error("PhoneYa2 D1 campaign endpoint failed:",detail);return json({error:"Campaign operation failed: "+detail},503);}
 }
