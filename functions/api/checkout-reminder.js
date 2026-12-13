@@ -26,7 +26,7 @@ export async function onRequest({request,env}){
  }
  const scheduledAt=new Date(Date.now()+2*60*60*1000).toISOString();
  try{
-  await env.DB.prepare("INSERT INTO checkout_reminders(id,email,customer_name,items_json,consented_at,scheduled_at,status,attempt_count,error_message,created_at,updated_at) VALUES(?,?,?,?,?,?,'pending',0,'',?,?) ON CONFLICT(email) DO UPDATE SET customer_name=excluded.customer_name,items_json=excluded.items_json,consented_at=excluded.consented_at,scheduled_at=excluded.scheduled_at,status='pending',sent_at=NULL,attempt_count=0,error_message='',updated_at=excluded.updated_at")
+  await env.DB.prepare("INSERT INTO checkout_reminders(id,email,customer_name,items_json,consented_at,scheduled_at,status,attempt_count,error_message,created_at,updated_at) VALUES(?,?,?,?,?,?,'pending',0,'',?,?) ON CONFLICT(email) DO UPDATE SET customer_name=excluded.customer_name,items_json=excluded.items_json,consented_at=excluded.consented_at,scheduled_at=excluded.scheduled_at,status='pending',sent_at=NULL,attempt_count=0,error_message='',created_at=excluded.created_at,updated_at=excluded.updated_at")
    .bind(crypto.randomUUID(),email,name,JSON.stringify(items),now,scheduledAt,now,now).run();
   return json({success:true,message:"Your one-time checkout reminder is scheduled."},202);
  }catch(error){console.error("PhoneYa2 checkout reminder could not be saved:",String(error?.message||error).slice(0,220));return json({error:"We could not save your reminder. Please try again."},503);}
