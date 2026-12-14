@@ -301,19 +301,22 @@ export async function onRequest({ request, env }) {
         return /^[a-z0-9][a-z0-9-]{0,179}$/.test(slug) ? slug : "";
       };
       const now = new Date().toISOString();
-      const addViewed = async slug => {
+      if (action === "recently-viewed-add") {
+        const slug = validSlug(body.slug);
+        if (!slug) return fail("Invalid product in recently viewed history.");
         await env.DB.prepare(
           "INSERT INTO customer_recently_viewed(customer_id,product_slug,last_viewed_at,view_count) VALUES(?,?,?,1) " +
           "ON CONFLICT(customer_id,product_slug) DO UPDATE SET last_viewed_at=excluded.last_viewed_at,view_count=MIN(customer_recently_viewed.view_count+1,1000000)"
         ).bind(customer.id, slug, now).run();
-      };
-      if (action === "recently-viewed-add") {
-        const slug = validSlug(body.slug);
-        if (!slug) return fail("Invalid product in recently viewed history.");
-        await addViewed(slug);
       } else if (action === "recently-viewed-sync") {
-        const slugs = Array.isArray(body.slugs) ? body.slugs.slice(0, 40).map(validSlug).filter(Boolean) : [];
-        for (const slug of [...new Set(slugs)].reverse()) await addViewed(slug);
+        const slugs = [...new Set((Array.isArray(body.slugs) ? body.slugs.slice(0, 40) : []).map(validSlug).filter(Boolean))];
+        const oldestFirst = slugs.reverse();
+        for (let index = 0; index < oldestFirst.length; index++) {
+          const viewedAt = new Date(Date.now() + index).toISOString();
+          await env.DB.prepare(
+            "INSERT OR IGNORE INTO customer_recently_viewed(customer_id,product_slug,last_viewed_at,view_count) VALUES(?,?,?,1)"
+          ).bind(customer.id, oldestFirst[index], viewedAt).run();
+        }
       }
       const rows = await env.DB.prepare(
         "SELECT product_slug,last_viewed_at,view_count FROM customer_recently_viewed WHERE customer_id=? ORDER BY last_viewed_at DESC LIMIT 40"
