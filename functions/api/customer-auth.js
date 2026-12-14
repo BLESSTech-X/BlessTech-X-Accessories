@@ -1,0 +1,195 @@
+const HEADERS = {
+  "content-type": "application/json; charset=utf-8",
+  "cache-control": "no-store, no-cache, must-revalidate",
+  "x-content-type-options": "nosniff"
+};
+const COOKIE = "__Host-py2_customer";
+const LOGIN_SECONDS = 15 * 60;
+const SESSION_SECONDS = 30 * 24 * 60 * 60;
+
+function json(data, status = 200, extra = {}) {
+  return new Response(JSON.stringify(data), { status, headers: { ...HEADERS, ...extra } });
+}
+function fail(message, status = 400) {
+  return json({ ok: false, error: message }, status);
+}
+function clean(value, max = 254) {
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
+}
+function validEmail(email) {
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+async function digest(value) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+}
+function hex(bytes) {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+function readCookie(request) {
+  const prefix = COOKIE + "=";
+  for (const part of (request.headers.get("cookie") || "").split(";")) {
+    const item = part.trim();
+    if (item.startsWith(prefix)) return item.slice(prefix.length);
+  }
+  return "";
+}
+function sameOrigin(request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return request.headers.get("sec-fetch-site") === "same-origin";
+  try { return new URL(origin).host === new URL(request.url).host; }
+  catch { return false; }
+}
+function sessionCookie(token) {
+  return COOKIE + "=" + token + "; Path=/; Max-Age=" + SESSION_SECONDS + "; HttpOnly; Secure; SameSite=Lax";
+}
+function clearCookie() {
+  return COOKIE + "=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax";
+}
+function randomToken() {
+  return base64url(crypto.getRandomValues(new Uint8Array(32)));
+}
+async function rateLimit(db, request, email) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const ipHash = hex(await digest("customer-login-ip:" + ip));
+  const emailHash = hex(await digest("customer-login-email:" + email));
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare("DELETE FROM customer_auth_attempts WHERE attempted_at < ?").bind(now - 86400).run();
+  const [ipRow, emailRow] = await Promise.all([
+    db.prepare("SELECT COUNT(*) AS n FROM customer_auth_attempts WHERE ip_hash=? AND attempted_at>?").bind(ipHash, now - 900).first(),
+    db.prepare("SELECT COUNT(*) AS n FROM customer_auth_attempts WHERE email_hash=? AND attempted_at>?").bind(emailHash, now - 900).first()
+  ]);
+  if (Number(ipRow?.n || 0) >= 12 || Number(emailRow?.n || 0) >= 5) return false;
+  await db.prepare("INSERT INTO customer_auth_attempts(ip_hash,email_hash,attempted_at) VALUES(?,?,?)")
+    .bind(ipHash, emailHash, now).run();
+  return true;
+}
+async function sendLoginEmail(env, email, token, requestUrl) {
+  if (!env.BREVO_API_KEY || !env.BREVO_FROM_EMAIL) throw new Error("Brevo is not configured.");
+  const link = new URL("/account.html?login=" + encodeURIComponent(token), requestUrl).toString();
+  const safeLink = link.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  const html = "<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:26px;color:#172033;line-height:1.6\">" +
+    "<h2 style=\"color:#142b52\">Sign in to PhoneYa2</h2>" +
+    "<p>Use the secure button below to verify your email and open your PhoneYa2 customer account.</p>" +
+    "<p style=\"margin:26px 0\"><a href=\"" + safeLink + "\" style=\"display:inline-block;padding:14px 22px;background:#1266d5;color:#fff;text-decoration:none;border-radius:10px;font-weight:700\">Sign in to PhoneYa2</a></p>" +
+    "<p>This link works once and expires in 15 minutes. If you did not request it, you can ignore this email.</p>" +
+    "<p>PhoneYa2 Accessories<br>Smart CHOICES. Better CONNECTED 💙</p></div>";
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      sender: { name: env.BREVO_FROM_NAME || "PhoneYa2 Accessories", email: env.BREVO_FROM_EMAIL },
+      to: [{ email }],
+      subject: "Your secure PhoneYa2 sign-in link",
+      htmlContent: html,
+      textContent: "Sign in to PhoneYa2 using this one-time link: " + link + "\nThis link expires in 15 minutes."
+    })
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    console.error("PhoneYa2 customer login email failed:", response.status, detail.slice(0, 200));
+    throw new Error("Brevo could not send the sign-in email.");
+  }
+}
+async function currentCustomer(request, env) {
+  const raw = readCookie(request);
+  if (!raw || raw.length > 100) return null;
+  const tokenHash = base64url(await digest(raw));
+  const now = new Date().toISOString();
+  const row = await env.DB.prepare(
+    "SELECT a.id,a.email,a.display_name,a.phone,a.email_verified_at FROM customer_sessions s " +
+    "JOIN customer_accounts a ON a.id=s.customer_id " +
+    "WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND a.status='active' LIMIT 1"
+  ).bind(tokenHash, now).first();
+  if (!row) return null;
+  await env.DB.prepare("UPDATE customer_sessions SET last_seen_at=? WHERE token_hash=?")
+    .bind(now, tokenHash).run();
+  return row;
+}
+async function requestLogin(request, env, body) {
+  const email = clean(body.email).toLowerCase();
+  if (!validEmail(email)) return fail("Enter a valid email address.");
+  if (!await rateLimit(env.DB, request, email)) return fail("Too many sign-in requests. Please wait 15 minutes before trying again.", 429);
+  const token = randomToken();
+  const tokenHash = base64url(await digest(token));
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + LOGIN_SECONDS * 1000).toISOString();
+  await env.DB.prepare("UPDATE customer_auth_tokens SET consumed_at=? WHERE email=? COLLATE NOCASE AND consumed_at IS NULL")
+    .bind(now.toISOString(), email).run();
+  await env.DB.prepare("INSERT INTO customer_auth_tokens(id,email,token_hash,expires_at) VALUES(?,?,?,?)")
+    .bind(crypto.randomUUID(), email, tokenHash, expiresAt).run();
+  try {
+    await sendLoginEmail(env, email, token, request.url);
+  } catch (error) {
+    await env.DB.prepare("UPDATE customer_auth_tokens SET consumed_at=? WHERE token_hash=? AND consumed_at IS NULL")
+      .bind(new Date().toISOString(), tokenHash).run();
+    console.error("PhoneYa2 customer sign-in request failed:", String(error).slice(0, 180));
+    return fail("Sign-in email is temporarily unavailable. Please try again shortly.", 503);
+  }
+  return json({
+    ok: true,
+    message: "If this email can be used for PhoneYa2, a secure sign-in link has been sent. Check your inbox and Spam/Junk folder."
+  });
+}
+async function verifyLogin(request, env, body) {
+  const token = clean(body.token, 100);
+  if (!/^[A-Za-z0-9_-]{40,50}$/.test(token)) return fail("This sign-in link is invalid or has expired. Request a new one.", 401);
+  const tokenHash = base64url(await digest(token));
+  const now = new Date().toISOString();
+  const consumed = await env.DB.prepare(
+    "UPDATE customer_auth_tokens SET consumed_at=? WHERE token_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING email"
+  ).bind(now, tokenHash, now).first();
+  if (!consumed?.email) return fail("This sign-in link is invalid, expired, or has already been used. Request a new one.", 401);
+  const email = String(consumed.email).trim().toLowerCase();
+  const existing = await env.DB.prepare("SELECT id,status FROM customer_accounts WHERE email=? COLLATE NOCASE LIMIT 1").bind(email).first();
+  if (existing?.status === "disabled") return fail("This customer account is currently unavailable. Contact PhoneYa2 support.", 403);
+  const customerId = existing?.id || crypto.randomUUID();
+  await env.DB.prepare(
+    "INSERT INTO customer_accounts(id,email,email_verified_at) VALUES(?,?,?) " +
+    "ON CONFLICT(email) DO UPDATE SET email_verified_at=COALESCE(customer_accounts.email_verified_at,excluded.email_verified_at),updated_at=excluded.email_verified_at"
+  ).bind(customerId, email, now).run();
+  const rawSession = randomToken();
+  const sessionHash = base64url(await digest(rawSession));
+  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000).toISOString();
+  await env.DB.prepare("INSERT INTO customer_sessions(id,customer_id,token_hash,expires_at) VALUES(?,?,?,?)")
+    .bind(crypto.randomUUID(), customerId, sessionHash, expiresAt).run();
+  const customer = await env.DB.prepare(
+    "SELECT id,email,display_name,phone,email_verified_at FROM customer_accounts WHERE id=? LIMIT 1"
+  ).bind(customerId).first();
+  return json({ ok: true, authenticated: true, customer }, 200, { "set-cookie": sessionCookie(rawSession) });
+}
+export async function onRequest({ request, env }) {
+  if (!env.DB) return fail("PhoneYa2 customer accounts are temporarily unavailable.", 503);
+  try {
+    if (request.method === "GET") {
+      const customer = await currentCustomer(request, env);
+      return json({ ok: true, authenticated: !!customer, customer: customer || null });
+    }
+    if (request.method !== "POST") return fail("Method not allowed.", 405);
+    if (!sameOrigin(request)) return fail("Cross-origin request blocked.", 403);
+    const rawBody = await request.text();
+    if (rawBody.length > 4000) return fail("Invalid sign-in request.", 413);
+    let body;
+    try { body = JSON.parse(rawBody); } catch { return fail("Invalid sign-in request."); }
+    const action = String(body.action || "");
+    if (action === "request-link") return await requestLogin(request, env, body);
+    if (action === "verify") return await verifyLogin(request, env, body);
+    if (action === "logout") {
+      const raw = readCookie(request);
+      if (raw) {
+        const tokenHash = base64url(await digest(raw));
+        await env.DB.prepare("UPDATE customer_sessions SET revoked_at=? WHERE token_hash=? AND revoked_at IS NULL")
+          .bind(new Date().toISOString(), tokenHash).run();
+      }
+      return json({ ok: true, authenticated: false }, 200, { "set-cookie": clearCookie() });
+    }
+    return fail("Unknown customer authentication action.", 400);
+  } catch (error) {
+    console.error("PhoneYa2 customer authentication failed:", error?.stack || error);
+    return fail("Customer sign-in is temporarily unavailable. Please try again shortly.", 503);
+  }
+}
