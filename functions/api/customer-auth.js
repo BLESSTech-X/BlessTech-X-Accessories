@@ -376,14 +376,16 @@ export async function onRequest({ request, env }) {
       ).bind(customer.id).all();
       return json({ ok: true, items: rows.results || [] });
     }
-    if (action === "wishlist-sync" || action === "wishlist-add" || action === "wishlist-remove" || action === "wishlist-list") {
+    if (action === "wishlist-sync" || action === "wishlist-add" || action === "wishlist-remove" || action === "wishlist-list" || action === "wishlist-clear") {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Sign in to sync your wishlist across devices.", 401);
       const validSlug = value => {
         const slug = clean(value, 180).toLowerCase();
         return /^[a-z0-9][a-z0-9-]{0,179}$/.test(slug) ? slug : "";
       };
-      if (action === "wishlist-sync") {
+      if (action === "wishlist-clear") {
+        await env.DB.prepare("DELETE FROM customer_wishlist WHERE customer_id=?").bind(customer.id).run();
+      } else if (action === "wishlist-sync") {
         const slugs = Array.isArray(body.slugs) ? body.slugs.slice(0, 200).map(validSlug).filter(Boolean) : [];
         for (const slug of [...new Set(slugs)]) {
           await env.DB.prepare("INSERT OR IGNORE INTO customer_wishlist(customer_id,product_slug) VALUES(?,?)").bind(customer.id, slug).run();
