@@ -331,4 +331,40 @@ try {
   fail('Prepared-work interaction validation failed: ' + error.message);
 }
 
+
+try {
+  const migration = fs.readFileSync(path.join(root, 'd1', 'migrations', '0040_customer_identity.sql'), 'utf8');
+  for (const table of ['customer_accounts', 'customer_auth_tokens', 'customer_sessions', 'customer_auth_attempts']) {
+    if (!migration.includes('CREATE TABLE IF NOT EXISTS ' + table)) fail('Customer identity migration is missing ' + table + '.');
+  }
+  if (!migration.includes('token_hash TEXT NOT NULL UNIQUE') || !migration.includes('revoked_at TEXT')) {
+    fail('Customer identity migration must store hashed one-time tokens and revocable sessions.');
+  }
+  const auth = fs.readFileSync(path.join(root, 'functions', 'api', 'customer-auth.js'), 'utf8');
+  for (const [label, pattern] of [
+    ['short-lived single-use sign-in links', /LOGIN_SECONDS\s*=\s*15\s*\*\s*60/],
+    ['hashed magic-link tokens', /digest\(token\)/],
+    ['hashed session tokens', /digest\(rawSession\)/],
+    ['host-only HttpOnly secure customer cookie', /__Host-py2_customer[\s\S]*?HttpOnly; Secure; SameSite=Lax/],
+    ['origin protection for state changes', /if\(!sameOrigin\(request\)\)/],
+    ['IP and email sign-in throttling', /customer_auth_attempts[\s\S]*?email_hash/],
+    ['Brevo sign-in email', /api\.brevo\.com\/v3\/smtp\/email/],
+    ['one-time token consumption', /consumed_at IS NULL AND expires_at>\?/],
+    ['customer session revocation', /SET revoked_at=\?/]
+  ]) if (!pattern.test(auth)) fail('Customer authentication API is missing ' + label + '.');
+  if (auth.includes('PHONEYA2_ADMIN_PASSWORD') || auth.includes('py2_admin') || auth.includes('partner_sessions')) {
+    fail('Customer authentication must remain independent from administrator and partner authentication.');
+  }
+  const account = fs.readFileSync(path.join(root, 'account.html'), 'utf8');
+  for (const id of ['customer-login-form', 'customer-login-verify', 'customer-signout-button', 'customer-login-message']) {
+    if (!account.includes('id="' + id + '"')) fail('Customer account page is missing ' + id + '.');
+  }
+  if (!account.includes('/api/customer-auth') || !account.includes('searchParams.get("login")')) {
+    fail('Customer account page is not connected to passwordless customer authentication.');
+  }
+  pass('Customer identity migration, isolated passwordless authentication, and account sign-in UI are present.');
+} catch (error) {
+  fail('Customer identity validation failed: ' + error.message);
+}
+
 if (!process.exitCode) console.log('PhoneYa2 repository integrity checks passed.');
