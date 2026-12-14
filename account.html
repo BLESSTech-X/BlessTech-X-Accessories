@@ -599,6 +599,8 @@ main:has(#account-panel){width:min(1180px,100%);max-width:1180px;margin:0 auto;p
 #customer-recommendations-section{margin-top:22px}.customer-pick-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:15px;border:1px solid #e0e8f5;border-radius:14px;background:#fff}.customer-pick-name{font-weight:850;color:#172b4d;overflow-wrap:anywhere}.customer-pick-category{font-size:12px;color:#718096}.customer-pick-price{font-weight:900;color:#1769d2}.customer-pick-link{margin-top:auto;color:#1769d2;font-size:13px;font-weight:850}
 .customer-address-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:15px;border:1px solid #dfe7f2;border-radius:14px;background:#fff}.customer-address-card strong{color:#172b4d}.customer-address-card p{margin:0;color:#596985;font-size:13px;overflow-wrap:anywhere}.customer-address-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.customer-address-actions button{padding:8px 11px;font-size:12px}
 #customer-notifications-section{margin-top:22px}.customer-notification-list{display:grid;gap:10px;margin-top:16px}.customer-notification{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #e2e8f0;border-radius:13px;background:#fff}.customer-notification.unread{border-color:#b9d2f7;background:#f7faff}.customer-notification-mark{width:9px;height:9px;flex:0 0 9px;margin-top:6px;border-radius:50%;background:#1769d2}.customer-notification.read .customer-notification-mark{background:#cbd5e1}.customer-notification-content{min-width:0;flex:1}.customer-notification-content strong{display:block;color:#172b4d}.customer-notification-content p{margin:4px 0;color:#596985;font-size:13px}.customer-notification-content time{font-size:11px;color:#8290a4}
+#customer-rewards-section,#customer-help-security-section{margin-top:22px}.customer-rewards-balance{display:flex;flex-direction:column;gap:5px;margin:16px 0;padding:18px;border:1px solid #dce8f8;border-radius:15px;background:linear-gradient(135deg,#f5f9ff,#fff)}.customer-rewards-balance span{font-size:13px;font-weight:750;color:#52647e}.customer-rewards-balance strong{font-size:34px;line-height:1.1;color:#1769d2}.customer-rewards-balance small{font-size:12px;color:#718096}.customer-help-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.customer-help-grid article{padding:15px;border:1px solid #e1e8f3;border-radius:13px;background:#fff}.customer-help-grid article strong{color:#172b4d}.customer-help-grid article p{font-size:13px;color:#596985;line-height:1.55}@media(max-width:680px){.customer-help-grid{grid-template-columns:1fr}}
+
 @media(max-width:600px){#customer-address-form{grid-template-columns:minmax(0,1fr)!important}#customer-address-form label[style*="grid-column"]{grid-column:1!important}}
 
 
@@ -852,6 +854,19 @@ body:has(#account-panel) main>#recognition-panel{
   <div id="customer-recent" class="customer-recent-grid" aria-live="polite"><div class="empty">Your recently viewed products will appear here.</div></div>
 </section>
 </section>
+<section id="customer-rewards-section" class="panel" aria-labelledby="customer-rewards-title">
+  <div class="toolbar"><div><h2 id="customer-rewards-title">Rewards & loyalty</h2><p class="muted" style="margin:0">Your future PhoneYa2 rewards will be tracked here.</p></div><button class="btn secondary" id="refresh-rewards" type="button">↻ Refresh</button></div>
+  <div class="customer-rewards-balance"><span>Available points</span><strong id="customer-reward-points">0</strong><small id="customer-reward-status">Rewards programme is being prepared. Points will only be issued under published earning rules.</small></div>
+  <div id="customer-reward-history" class="customer-notification-list"><div class="empty">Your rewards activity will appear here when the programme launches.</div></div>
+</section>
+<section id="customer-help-security-section" class="panel" aria-labelledby="customer-help-security-title">
+  <h2 id="customer-help-security-title">Help, privacy & security</h2>
+  <div class="customer-help-grid">
+    <article><strong>Need help?</strong><p>Questions about an order, delivery or product? Contact the PhoneYa2 team.</p><a class="customer-recent-open" href="/contact.html">Contact PhoneYa2 →</a></article>
+    <article><strong>Your account security</strong><p>Your email is verified for sign-in. Your customer session is protected by a secure, HttpOnly cookie and expires automatically. Sign out when using a shared device.</p><button class="btn secondary" id="security-signout" type="button">Sign out of this device</button></article>
+    <article><strong>Your personal information</strong><p>Your saved profile and delivery addresses are used to provide your account and fulfil orders. Promotional messages remain separate from essential account and order updates.</p><a class="customer-recent-open" href="/privacy-policy.html">Read the privacy policy →</a></article>
+  </div>
+</section>
 <section id="customer-notifications-section" class="panel" aria-labelledby="customer-notifications-title">
   <div class="toolbar"><div><h2 id="customer-notifications-title">Notifications <span id="customer-notification-count" class="pill" style="font-size:11px">0 new</span></h2><p class="muted" style="margin:0">Important updates about your PhoneYa2 orders.</p></div><button class="btn secondary" id="mark-notifications-read" type="button">Mark all as read</button></div>
   <div id="customer-notifications" class="customer-notification-list" aria-live="polite"><div class="empty">Sign in to view account notifications.</div></div>
@@ -947,6 +962,17 @@ async function syncAccountRecentlyViewed(){
    renderAccountRecentlyViewed(merged);
   }
  }catch(_){}
+}
+async function loadCustomerRewards(){
+ const points=$("customer-reward-points"),status=$("customer-reward-status"),history=$("customer-reward-history");
+ if(!signedInCustomer){if(points)points.textContent="0";if(status)status.textContent="Sign in to view your rewards account.";return;}
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"rewards-summary"})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not load rewards.");
+  if(points)points.textContent=Number(data.points_balance||0).toLocaleString();
+  if(status)status.textContent=data.active?"Your rewards account is active.":"Rewards programme is being prepared. Points will only be issued under published earning rules.";
+  if(history){history.replaceChildren();const rows=Array.isArray(data.entries)?data.entries:[];if(!rows.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No rewards activity yet.";history.append(empty);}else rows.forEach(entry=>{const row=document.createElement("article");row.className="customer-notification read";const body=document.createElement("div");body.className="customer-notification-content";const title=document.createElement("strong");title.textContent=String(entry.description||entry.entry_type||"Rewards activity");const amount=document.createElement("p");amount.textContent=(Number(entry.points)>0?"+":"")+Number(entry.points||0)+" points";body.append(title,amount);row.append(body);history.append(row);});}
+ }catch(_){if(status)status.textContent="Rewards information is temporarily unavailable.";}
 }
 let customerNotifications=[];
 function renderCustomerNotifications(rows,unreadCount=0){
@@ -1085,7 +1111,7 @@ function customerAuthMessage(text,color="#596985"){
 }
 function renderCustomerAuth(customer){
  signedInCustomer=customer||null;
- if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();loadCustomerAddresses();loadCustomerNotifications();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());renderCustomerAddresses([]);renderCustomerNotifications([]);}
+ if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();loadCustomerAddresses();loadCustomerNotifications();loadCustomerRewards();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());renderCustomerAddresses([]);renderCustomerNotifications([]);}
  $("customer-login-form")?.classList.toggle("hidden",!!signedInCustomer||!!pendingLoginToken);
  $("customer-login-confirm")?.classList.toggle("hidden",!pendingLoginToken||!!signedInCustomer);
  $("customer-signed-in")?.classList.toggle("hidden",!signedInCustomer);
@@ -1365,6 +1391,9 @@ $("customer-address-form")?.addEventListener("submit",saveCustomerAddress);
 $("address-cancel-edit")?.addEventListener("click",resetAddressForm);
 $("refresh-addresses")?.addEventListener("click",loadCustomerAddresses);
 $("mark-notifications-read")?.addEventListener("click",markAllCustomerNotificationsRead);
+$("refresh-rewards")?.addEventListener("click",loadCustomerRewards);
+$("security-signout")?.addEventListener("click",signOutCustomer);
+
 
 
 
