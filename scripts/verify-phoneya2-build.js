@@ -378,6 +378,44 @@ try {
       !account.includes('Do not mix another browser user')) {
     fail('Customer account UI must refresh verified account orders and keep them separate from local device receipts.');
   }
+  const customerFeatureMigrations = [
+    ['0041_customer_wishlist.sql', 'customer_wishlist'],
+    ['0042_customer_recently_viewed.sql', 'customer_recently_viewed'],
+    ['0043_customer_addresses.sql', 'customer_addresses'],
+    ['0044_customer_notifications.sql', 'customer_notifications'],
+    ['0045_customer_rewards.sql', 'customer_reward_ledger'],
+    ['0046_customer_preferences.sql', 'customer_preferences']
+  ];
+  for (const [file, table] of customerFeatureMigrations) {
+    const sql = fs.readFileSync(path.join(root, 'd1', 'migrations', file), 'utf8');
+    if (!sql.includes('CREATE TABLE IF NOT EXISTS ' + table)) fail('Customer feature migration is missing ' + table + '.');
+  }
+  for (const action of [
+    'wishlist-sync', 'wishlist-add', 'wishlist-remove',
+    'recently-viewed-sync', 'recently-viewed-add',
+    'address-list', 'address-create', 'address-update', 'address-delete',
+    'notification-list', 'notification-read', 'notification-read-all',
+    'rewards-summary', 'preferences-get', 'preferences-update'
+  ]) if (!auth.includes(action)) fail('Customer account API is missing ' + action + '.');
+  for (const id of [
+    'customer-wishlist-section', 'customer-recent-section',
+    'customer-recommendations-section', 'customer-addresses-section',
+    'customer-notifications-section', 'customer-rewards-section',
+    'customer-preferences-form', 'customer-dashboard-nav'
+  ]) if (!account.includes('id="' + id + '"') && !account.includes('class="' + id + '"')) fail('Customer dashboard is missing ' + id + '.');
+  const productPage = fs.readFileSync(path.join(root, 'product.html'), 'utf8');
+  if (!productPage.includes('trackRecentlyViewed(slug)') || !productPage.includes('py2_recently_viewed')) {
+    fail('Product page must record recently viewed products locally and sync signed-in activity.');
+  }
+  const checkout = fs.readFileSync(path.join(root, 'checkout.html'), 'utf8');
+  if (!checkout.includes('loadSavedCustomerAddresses') || !checkout.includes('address-list')) {
+    fail('Checkout must allow signed-in customers to select a saved delivery address.');
+  }
+  const customerNav = fs.readFileSync(path.join(root, 'customer-nav.js'), 'utf8');
+  if (!customerNav.includes('data-customer-nav') || !customerNav.includes('PROFILE') || !customerNav.includes('LOGIN')) {
+    fail('Shared customer navigation must switch between LOGIN and PROFILE.');
+  }
+  pass('Customer wishlist, browsing history, recommendations, saved addresses, notifications, rewards, preferences and navigation are wired.');
   pass('Verified customer sessions connect to existing email-matched orders without merging another device user’s receipts.');
   pass('Customer identity migration, isolated passwordless authentication, and account sign-in UI are present.');
 } catch (error) {
