@@ -17,7 +17,7 @@ export async function onRequest({request,env}){
   const response=await fetch("https://api.github.com/repos/BLESSTech-X/BlessTech-X-Accessories/contents/"+path.split("/").map(encodeURIComponent).join("/"),{
    method:"PUT",headers:{accept:"application/vnd.github+json","x-github-api-version":"2022-11-28",authorization:"Bearer "+token,"content-type":"application/json","user-agent":"PhoneYa2-Command-Centre-CMS"},
    body:JSON.stringify({message:"Upload PhoneYa2 content image: "+safe,content:encodeBase64(bytes),branch:"main"}),
-   signal:AbortSignal.timeout(45000)
+   signal:AbortSignal.timeout(30000)
   });
   if(!response.ok){const detail=await response.text();throw new Error("GitHub image upload failed (HTTP "+response.status+"): "+detail.slice(0,220));}
   const result=await response.json();
