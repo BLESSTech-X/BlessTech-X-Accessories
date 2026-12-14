@@ -892,6 +892,7 @@ async function verifyCustomerLogin(){
   pendingLoginToken="";
   renderCustomerAuth(data.customer);
   message("You’re now signed in to your PhoneYa2 customer account.","success");
+  await loadOrders();
  }catch(error){customerAuthMessage(error.message||"Email verification failed.","#a32d2d");}
  finally{if(button){button.disabled=false;button.textContent="Continue securely";}}
  const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("login");history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
@@ -902,7 +903,10 @@ async function signOutCustomer(){
   const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"logout"})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.error||"Could not sign out. Please retry.");
-  renderCustomerAuth(null);message("You have signed out of your PhoneYa2 customer account.","success");
+  renderCustomerAuth(null);
+  cachedOrders=readDeviceOrders();
+  await loadOrders();
+  message("You have signed out of your PhoneYa2 customer account.","success");
  }catch(error){customerAuthMessage(error.message||"Sign-out failed.","#a32d2d");}
  finally{if(button){button.disabled=false;button.textContent="Sign out";}}
 }
@@ -998,16 +1002,22 @@ async function loadOrders(){
   if(statusMessage)statusMessage.textContent=cachedOrders.length
     ? "Your saved receipts are ready · checking for order updates…"
     : "Checking whether this device securely recognises you…";
+  let data={};
   try{
    const response=await fetch("/api/customer",{headers:{accept:"application/json"},cache:"no-store",credentials:"same-origin"});
-   const data=await response.json().catch(()=>({}));
-   if(response.ok&&Array.isArray(data.orders)&&(data.remembered||data.deviceRecognized)){
-    cachedOrders=mergeOrderRecords(data.orders,readDeviceOrders()).sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime());
-    try{
-     localStorage.setItem("py2_customer_orders_v1",JSON.stringify(cachedOrders.slice(0,100)));
-     localStorage.setItem("py2_customer_email",String(data.customer?.email||"").trim().toLowerCase());
-     if(data.customer?.name)localStorage.setItem("py2_customer_name",String(data.customer.name).slice(0,100));
-    }catch(_){}
+   data=await response.json().catch(()=>({}));
+   if(response.ok&&Array.isArray(data.orders)&&(data.signedIn||data.remembered||data.deviceRecognized)){
+    if(data.signedIn){
+     // Do not mix another browser user's local receipts into a verified account.
+     cachedOrders=data.orders.slice();
+    }else{
+     cachedOrders=mergeOrderRecords(data.orders,readDeviceOrders()).sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime());
+     try{
+      localStorage.setItem("py2_customer_orders_v1",JSON.stringify(cachedOrders.slice(0,100)));
+      localStorage.setItem("py2_customer_email",String(data.customer?.email||"").trim().toLowerCase());
+      if(data.customer?.name)localStorage.setItem("py2_customer_name",String(data.customer.name).slice(0,100));
+     }catch(_){}
+    }
     savedEmail=String(data.customer?.email||savedEmail||"").trim().toLowerCase();
     $("customer-email").textContent=savedEmail||name;
     if(savedEmail)$("recovery-email").value=savedEmail;
@@ -1018,15 +1028,17 @@ async function loadOrders(){
   if(cachedOrders.length){
    if(statusMessage)statusMessage.textContent="Showing "+cachedOrders.length+" order receipt"+(cachedOrders.length===1?"":"s")+" · automatically refreshed";
    if(heading)heading.textContent="Welcome back to PhoneYa2";
-   if(copy)copy.textContent=data.remembered
-    ?"PhoneYa2 recognises this device and securely refreshes your complete order history in the background."
-    :"PhoneYa2 automatically restores orders placed on this device and refreshes their status. Use secure email recovery only to restore older orders from other devices.";
-   if(status)status.textContent=(data.remembered?"Account remembered":"This device recognised")+" · "+cachedOrders.length+" order"+(cachedOrders.length===1?"":"s");
+   if(copy)copy.textContent=data.signedIn
+    ?"Your verified PhoneYa2 account securely loads orders placed with this email address, including eligible orders from other devices."
+    :data.remembered
+      ?"PhoneYa2 recognises this device and securely refreshes your complete order history in the background."
+      :"PhoneYa2 automatically restores orders placed on this device and refreshes their status. Use secure email recovery only to restore older orders from other devices.";
+   if(status)status.textContent=(data.signedIn?"Customer account signed in":data.remembered?"Account remembered":"This device recognised")+" · "+cachedOrders.length+" order"+(cachedOrders.length===1?"":"s");
   }else{
-   if(statusMessage)statusMessage.textContent="No saved receipts on this device yet.";
-   if(heading)heading.textContent="Your PhoneYa2 space is ready";
-   if(copy)copy.textContent="Orders placed on this device will appear here automatically. To restore older orders from another device, use the secure email link below.";
-   if(status)status.textContent="Smart recognition ready · no password needed";
+   if(statusMessage)statusMessage.textContent=data.signedIn?"No orders have been found for this verified email address yet.":"No saved receipts on this device yet.";
+   if(heading)heading.textContent=data.signedIn?"Welcome to your PhoneYa2 account":"Your PhoneYa2 space is ready";
+   if(copy)copy.textContent=data.signedIn?"Your account is active. Orders placed using this verified email address will appear here.":"Orders placed on this device will appear here automatically. To restore older orders from another device, use the secure email link below.";
+   if(status)status.textContent=data.signedIn?"Customer account signed in · no orders yet":"Smart recognition ready · no password needed";
   }
  }catch(e){
   console.error("[PhoneYa2] Could not load order history:",e);
