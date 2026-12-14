@@ -196,6 +196,33 @@ export async function onRequest({ request, env }) {
         .bind(customer.id).first();
       return json({ ok: true, customer: updated });
     }
+    if (action === "recently-viewed-sync" || action === "recently-viewed-add" || action === "recently-viewed-list") {
+      const customer = await currentCustomer(request, env);
+      if (!customer) return fail("Sign in to sync recently viewed products across devices.", 401);
+      const validSlug = value => {
+        const slug = clean(value, 180).toLowerCase();
+        return /^[a-z0-9][a-z0-9-]{0,179}$/.test(slug) ? slug : "";
+      };
+      const now = new Date().toISOString();
+      const addViewed = async slug => {
+        await env.DB.prepare(
+          "INSERT INTO customer_recently_viewed(customer_id,product_slug,last_viewed_at,view_count) VALUES(?,?,?,1) " +
+          "ON CONFLICT(customer_id,product_slug) DO UPDATE SET last_viewed_at=excluded.last_viewed_at,view_count=MIN(customer_recently_viewed.view_count+1,1000000)"
+        ).bind(customer.id, slug, now).run();
+      };
+      if (action === "recently-viewed-add") {
+        const slug = validSlug(body.slug);
+        if (!slug) return fail("Invalid product in recently viewed history.");
+        await addViewed(slug);
+      } else if (action === "recently-viewed-sync") {
+        const slugs = Array.isArray(body.slugs) ? body.slugs.slice(0, 40).map(validSlug).filter(Boolean) : [];
+        for (const slug of [...new Set(slugs)].reverse()) await addViewed(slug);
+      }
+      const rows = await env.DB.prepare(
+        "SELECT product_slug,last_viewed_at,view_count FROM customer_recently_viewed WHERE customer_id=? ORDER BY last_viewed_at DESC LIMIT 40"
+      ).bind(customer.id).all();
+      return json({ ok: true, items: rows.results || [] });
+    }
     if (action === "wishlist-sync" || action === "wishlist-add" || action === "wishlist-remove" || action === "wishlist-list") {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Sign in to sync your wishlist across devices.", 401);
