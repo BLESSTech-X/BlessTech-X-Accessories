@@ -1,14 +1,88 @@
 (function(){
 "use strict";
+
+const DRAWER_PARAM = "drawer";
+const DRAWER_VALUE = "1";
+let customerDrawer = null;
+let previousScrollY = 0;
+let previousBodyOverflow = "";
+let activeTrigger = null;
+
+function installCustomerNavigationStyles(){
+ if(document.getElementById("py2-customer-navigation-styles"))return;
+ const style=document.createElement("style");
+ style.id="py2-customer-navigation-styles";
+ style.textContent=`
+  /* The customer account belongs in the bottom navigation, not the header tabs. */
+  body>nav.py2-quick-tabs>a[href="/account.html"],
+  body>nav.py2-quick-tabs>a[href="account.html"]{display:none!important}
+  .bottom-nav .bnav-item.py2-customer-login-highlight{
+   position:relative!important;isolation:isolate!important;
+   min-height:44px!important;padding:7px 9px!important;margin:2px 3px!important;
+   border:1px solid #8cc5ff!important;border-radius:12px!important;
+   background:linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)!important;
+   color:#fff!important;
+   box-shadow:0 3px 13px rgba(22,119,232,.28),inset 0 1px 0 rgba(255,255,255,.28)!important;
+   transition:transform .18s ease,box-shadow .18s ease!important;
+  }
+  .bottom-nav .bnav-item.py2-customer-login-highlight i,
+  .bottom-nav .bnav-item.py2-customer-login-highlight span{
+   color:#fff!important;
+  }
+  .bottom-nav .bnav-item.py2-customer-login-highlight i{
+   filter:drop-shadow(0 1px 2px rgba(0,0,0,.2));
+  }
+  .bottom-nav .bnav-item.py2-customer-login-highlight:hover{
+   transform:translateY(-2px)!important;
+   box-shadow:0 5px 17px rgba(22,119,232,.38)!important;
+  }
+  .bottom-nav .bnav-item.py2-customer-login-highlight:focus-visible{
+   outline:3px solid #60a5fa!important;outline-offset:3px!important;
+  }
+  .py2-customer-dashboard-drawer{
+   position:fixed!important;inset:0!important;z-index:2147483000!important;
+   display:none!important;width:100%!important;height:100vh!important;height:100dvh!important;
+   max-width:none!important;max-height:100dvh!important;margin:0!important;padding:0!important;
+   overflow:hidden!important;background:#f4f6fa!important;
+  }
+  .py2-customer-dashboard-drawer.open{
+   display:block!important;animation:py2CustomerDashboardEnter .24s cubic-bezier(.2,.75,.25,1) both;
+  }
+  .py2-customer-dashboard-drawer iframe{
+   display:block!important;width:100%!important;height:100%!important;
+   border:0!important;margin:0!important;padding:0!important;background:#f4f6fa!important;
+  }
+  @keyframes py2CustomerDashboardEnter{
+   from{opacity:.82;transform:translateX(28px)}
+   to{opacity:1;transform:translateX(0)}
+  }
+  @media(prefers-reduced-motion:reduce){
+   .py2-customer-dashboard-drawer.open{animation:none!important}
+   .bottom-nav .bnav-item.py2-customer-login-highlight{transition:none!important}
+  }
+ `;
+ document.head.appendChild(style);
+}
+
+function removeHeaderAccountLink(){
+ document.querySelectorAll("nav.py2-quick-tabs a[href]").forEach(link=>{
+  try{
+   if(new URL(link.getAttribute("href"),location.href).pathname.replace(/\\/+$/,"")==="/account.html")link.remove();
+  }catch(_){}
+ });
+}
+
 function applyCustomerNavigation(signedIn){
  document.querySelectorAll("[data-customer-nav]").forEach(link=>{
   const label=link.querySelector("[data-customer-nav-label]");
   const icon=link.querySelector("i");
   if(label)label.textContent=signedIn?"PROFILE":"LOGIN";
   if(icon)icon.className=signedIn?"fa-solid fa-user-check":"fa-solid fa-right-to-bracket";
-  link.setAttribute("aria-label",signedIn?"Open your PhoneYa2 profile":"Log in to your PhoneYa2 account");
+  link.setAttribute("aria-label",signedIn?"Open your PhoneYa2 customer dashboard":"Log in to your PhoneYa2 customer dashboard");
+  link.classList.add("py2-customer-login-highlight");
  });
 }
+
 async function refreshCustomerNavigation(){
  try{
   const response=await fetch("/api/customer-auth",{headers:{accept:"application/json"},credentials:"same-origin",cache:"no-store"});
@@ -16,7 +90,152 @@ async function refreshCustomerNavigation(){
   applyCustomerNavigation(!!(response.ok&&data.authenticated&&data.customer));
  }catch(_){applyCustomerNavigation(false);}
 }
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",refreshCustomerNavigation,{once:true});
-else refreshCustomerNavigation();
-window.addEventListener("pageshow",refreshCustomerNavigation);
+
+function closeCustomerDashboard(){
+ if(!customerDrawer)return;
+ const drawer=customerDrawer;
+ customerDrawer=null;
+ drawer.remove();
+ document.body.style.overflow=previousBodyOverflow;
+ window.scrollTo(0,previousScrollY);
+ if(activeTrigger&&activeTrigger.isConnected){
+  try{activeTrigger.focus({preventScroll:true});}catch(_){activeTrigger.focus();}
+ }
+ activeTrigger=null;
+}
+
+function openCustomerDashboard(trigger){
+ if(customerDrawer)return;
+ activeTrigger=trigger||document.activeElement;
+ previousScrollY=window.scrollY||window.pageYOffset||0;
+ previousBodyOverflow=document.body.style.overflow;
+ document.body.style.overflow="hidden";
+
+ const drawer=document.createElement("div");
+ drawer.className="py2-customer-dashboard-drawer open";
+ drawer.id="py2-customer-dashboard-drawer";
+ drawer.setAttribute("role","dialog");
+ drawer.setAttribute("aria-modal","true");
+ drawer.setAttribute("aria-label","PhoneYa2 customer dashboard");
+
+ const frame=document.createElement("iframe");
+ frame.title="PhoneYa2 customer dashboard";
+ frame.setAttribute("allow","clipboard-read; clipboard-write");
+ frame.src="/account.html?drawer=1";
+ drawer.appendChild(frame);
+ document.body.appendChild(drawer);
+ customerDrawer=drawer;
+
+ frame.addEventListener("load",()=>{try{frame.contentWindow.focus();}catch(_){}},{once:true});
+}
+
+function setupParentDashboardDrawer(){
+ document.addEventListener("click",event=>{
+  const link=event.target.closest("[data-customer-nav]");
+  if(!link)return;
+  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  openCustomerDashboard(link);
+ },true);
+
+ document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&customerDrawer){
+   event.preventDefault();
+   closeCustomerDashboard();
+  }
+ });
+
+ window.addEventListener("message",event=>{
+  if(event.origin!==location.origin||!customerDrawer)return;
+  const frame=customerDrawer.querySelector("iframe");
+  if(!frame||event.source!==frame.contentWindow)return;
+  if(event.data&&event.data.type==="phoneya2:customer-dashboard-close")closeCustomerDashboard();
+ });
+}
+
+function setupEmbeddedDashboardDrawer(){
+ if(new URLSearchParams(location.search).get(DRAWER_PARAM)!==DRAWER_VALUE)return;
+ document.documentElement.classList.add("py2-customer-drawer-mode");
+ document.body.classList.add("py2-customer-drawer-mode");
+
+ const style=document.createElement("style");
+ style.id="py2-customer-drawer-mode-styles";
+ style.textContent=`
+  html.py2-customer-drawer-mode,html.py2-customer-drawer-mode body{
+   width:100%!important;min-width:0!important;min-height:100%!important;height:auto!important;
+   margin:0!important;padding:0!important;overflow-x:hidden!important;
+   background:#f4f6fa!important;
+  }
+  body.py2-customer-drawer-mode{padding-top:0!important}
+  body.py2-customer-drawer-mode>.top-header,
+  body.py2-customer-drawer-mode>nav.py2-quick-tabs,
+  body.py2-customer-drawer-mode>.mob-nav,
+  body.py2-customer-drawer-mode>.cat-nav,
+  body.py2-customer-drawer-mode>.bottom-nav,
+  body.py2-customer-drawer-mode>footer{display:none!important}
+  body.py2-customer-drawer-mode>main{
+   width:100%!important;max-width:none!important;min-width:0!important;
+   margin:0 auto!important;padding:82px clamp(12px,2.4vw,34px) 48px!important;
+  }
+  body.py2-customer-drawer-mode .customer-dashboard-nav{
+   position:sticky!important;top:66px!important;z-index:20!important;
+   max-width:100%!important;overflow-x:auto!important;
+   background:rgba(255,255,255,.97)!important;
+   box-shadow:0 5px 16px rgba(15,23,42,.08)!important;
+  }
+  .py2-customer-drawer-topbar{
+   position:fixed!important;inset:0 0 auto 0!important;z-index:100000!important;
+   min-height:64px!important;display:flex!important;align-items:center!important;
+   justify-content:space-between!important;gap:14px!important;
+   padding:10px clamp(14px,2.4vw,34px)!important;
+   background:rgba(255,255,255,.98)!important;
+   border-bottom:1px solid #dce6f2!important;
+   box-shadow:0 4px 18px rgba(15,23,42,.08)!important;
+   -webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important;
+  }
+  .py2-customer-drawer-brand{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+  .py2-customer-drawer-brand strong{font:900 16px/1.1 system-ui,sans-serif!important;letter-spacing:.04em!important;color:#172b4d!important}
+  .py2-customer-drawer-brand span{font:700 10px/1.2 system-ui,sans-serif!important;letter-spacing:.1em!important;color:#1677e8!important}
+  .py2-customer-drawer-close{
+   display:inline-flex!important;align-items:center!important;justify-content:center!important;
+   gap:8px!important;min-height:42px!important;padding:9px 14px!important;
+   border:1px solid #c9d9ee!important;border-radius:11px!important;
+   background:#edf5ff!important;color:#1459b8!important;
+   font:850 13px/1 system-ui,sans-serif!important;cursor:pointer!important;
+   box-shadow:0 2px 8px rgba(22,119,232,.1)!important;
+  }
+  .py2-customer-drawer-close:hover{background:#dcecff!important}
+  @media(max-width:600px){
+   body.py2-customer-drawer-mode>main{padding:74px 10px 34px!important}
+   body.py2-customer-drawer-mode .customer-dashboard-nav{top:60px!important}
+   .py2-customer-drawer-topbar{min-height:56px!important;padding:8px 11px!important}
+   .py2-customer-drawer-brand strong{font-size:14px!important}
+   .py2-customer-drawer-close{min-height:38px!important;padding:8px 11px!important}
+  }
+ `;
+ document.head.appendChild(style);
+
+ const topbar=document.createElement("div");
+ topbar.className="py2-customer-drawer-topbar";
+ topbar.innerHTML='<div class="py2-customer-drawer-brand"><strong>PHONEYA2 CUSTOMER DASHBOARD</strong><span>YOUR ACCOUNT · YOUR SHOPPING SPACE</span></div>';
+ const close=document.createElement("button");
+ close.type="button";
+ close.className="py2-customer-drawer-close";
+ close.setAttribute("aria-label","Close customer dashboard and return to the store");
+ close.innerHTML='<span aria-hidden="true">✕</span><span>Close</span>';
+ close.addEventListener("click",()=>window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin));
+ topbar.appendChild(close);
+ document.body.insertBefore(topbar,document.body.firstChild);
+}
+
+function init(){
+ installCustomerNavigationStyles();
+ removeHeaderAccountLink();
+ setupEmbeddedDashboardDrawer();
+ if(new URLSearchParams(location.search).get(DRAWER_PARAM)!==DRAWER_VALUE)setupParentDashboardDrawer();
+ refreshCustomerNavigation();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});
+else init();
+window.addEventListener("pageshow",()=>{removeHeaderAccountLink();refreshCustomerNavigation();});
 })();
