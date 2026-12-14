@@ -855,7 +855,8 @@ body:has(#account-panel) main>#recognition-panel{
 <section id="account-analytics" class="panel account-analytics" aria-labelledby="account-analytics-title"><div class="analytics-heading"><div><span class="eyebrow">YOUR ACTIVITY</span><h2 id="account-analytics-title">Your shopping insights</h2><p>Clear statistics from the orders linked to your account.</p></div><span class="analytics-live"><i></i> Personal summary</span></div><div class="stats-grid"><article class="stat-card"><span class="stat-icon stat-green">↗</span><span class="stat-label">Total orders</span><strong id="stat-total-orders">0</strong><small>Orders in your history</small></article><article class="stat-card"><span class="stat-icon stat-orange">K</span><span class="stat-label">Total order value</span><strong id="stat-total-spend">ZMW 0.00</strong><small>Combined recorded order totals</small></article><article class="stat-card"><span class="stat-icon stat-blue">▦</span><span class="stat-label">Items ordered</span><strong id="stat-items">0</strong><small>Total item quantities</small></article><article class="stat-card"><span class="stat-icon stat-purple">✓</span><span class="stat-label">Delivered</span><strong id="stat-delivered">0</strong><small>Successfully delivered orders</small></article></div><div class="analytics-lower"><div class="chart-panel"><div class="chart-title">Orders by status</div><p class="chart-subtitle">Each bar reflects the number of orders in that status.</p><div id="status-chart" class="status-chart"></div></div><div class="insight-panel"><span class="insight-symbol">✦</span><h3>Your account at a glance</h3><p id="account-insight">Your personal statistics will build here as you place orders.</p><a href="/shop.html" class="insight-link">Explore the shop <span aria-hidden="true">→</span></a></div></div></section>
 
 <section id="customer-wishlist-section" class="panel" aria-labelledby="customer-wishlist-title">
-  <div class="toolbar"><div><h2 id="customer-wishlist-title">My wishlist</h2><p class="muted" style="margin:0">Products you’ve saved. Sign in to keep this list synced across devices.</p></div><button class="btn secondary" id="refresh-wishlist" type="button">↻ Sync wishlist</button></div>
+  <div class="toolbar"><div><h2 id="customer-wishlist-title">My wishlist</h2><p class="muted" style="margin:0">Products you’ve saved. Remove individual products or clear the entire list whenever you want.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" id="refresh-wishlist" type="button">↻ Sync</button><button class="btn secondary" id="clear-wishlist" type="button">Clear wishlist</button></div></div>
+  <p id="customer-wishlist-message" class="small" role="status" aria-live="polite"></p>
   <div id="customer-wishlist" class="customer-wishlist-grid" aria-live="polite"><div class="empty">Loading your saved products…</div></div>
 </section>
 <section id="customer-recent-section" class="panel" aria-labelledby="customer-recent-title">
@@ -1508,6 +1509,25 @@ $("customer-login-verify").addEventListener("click",verifyCustomerLogin);
 $("customer-signout-button").addEventListener("click",signOutCustomer);
 $("customer-profile-form").addEventListener("submit",saveCustomerProfile);
 $("refresh-wishlist").addEventListener("click",()=>{if(signedInCustomer)syncAccountWishlist();else renderAccountWishlist(readAccountWishlist());});
+$("clear-wishlist")?.addEventListener("click",async()=>{
+ const current=readAccountWishlist();
+ const status=$("customer-wishlist-message");
+ if(!current.length){if(status)status.textContent="Your wishlist is already empty.";return;}
+ if(!window.confirm("Remove every saved product from your wishlist?"))return;
+ const button=$("clear-wishlist");if(button)button.disabled=true;
+ if(status)status.textContent="Clearing your wishlist…";
+ try{
+  if(signedInCustomer){
+   const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"wishlist-clear"})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.ok)throw new Error(data.error||"Could not clear your wishlist.");
+  }
+  try{localStorage.setItem("py2_wish","[]");}catch(_){}
+  renderAccountWishlist([]);
+  if(status)status.textContent="Your wishlist has been cleared.";
+ }catch(error){if(status)status.textContent=error.message||"Could not clear your wishlist.";}
+ finally{if(button)button.disabled=false;}
+});
 $("refresh-recent")?.addEventListener("click",()=>syncAccountRecentlyViewed());
 $("clear-recent")?.addEventListener("click",()=>{
  if(!readAccountRecentlyViewed().length){const status=$("customer-recent-message");if(status)status.textContent="Your recently viewed history is already empty.";return;}
