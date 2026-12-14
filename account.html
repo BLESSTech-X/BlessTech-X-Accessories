@@ -718,6 +718,45 @@ body:has(#account-panel) main>#recognition-panel{
   <link rel="stylesheet" href="/phoneya2-conversion-design.css?v=20261020-discount-everywhere3">
   <link rel="stylesheet" href="/seasonal-experience.css?v=20261030-image-polish2">
 <link rel="stylesheet" href="/storefront-canvas.css?v=20261030-white-canvas2">
+<style id="py2-customer-login-first-gate">
+/* A visitor sees only the secure sign-in form until email verification succeeds. */
+body:has(#customer-auth-card):not(.py2-customer-authenticated)>header,
+body:has(#customer-auth-card):not(.py2-customer-authenticated)>.top-header,
+body:has(#customer-auth-card):not(.py2-customer-authenticated)>nav.py2-quick-tabs,
+body:has(#customer-auth-card):not(.py2-customer-authenticated)>.mob-nav,
+body:has(#customer-auth-card):not(.py2-customer-authenticated)>.cat-nav,
+body:has(#customer-auth-card):not(.py2-customer-authenticated)>.bottom-nav,
+body:has(#customer-auth-card):not(.py2-customer-authenticated)>footer,
+body:has(#customer-auth-card):not(.py2-customer-authenticated)>#notice{display:none!important}
+body:has(#customer-auth-card):not(.py2-customer-authenticated) main{
+ display:grid!important;place-items:center!important;
+ width:100%!important;max-width:none!important;min-height:100vh!important;min-height:100dvh!important;
+ margin:0!important;padding:24px 16px!important;background:#f4f7fc!important;
+}
+body:has(#customer-auth-card):not(.py2-customer-authenticated) main>#notice,
+body:has(#customer-auth-card):not(.py2-customer-authenticated) main>.customer-dashboard-nav,
+body:has(#customer-auth-card):not(.py2-customer-authenticated) main>section:not(#recognition-panel),
+body:has(#customer-auth-card):not(.py2-customer-authenticated) #recognition-panel>:not(#customer-auth-card){display:none!important}
+body:has(#customer-auth-card):not(.py2-customer-authenticated) #recognition-panel{
+ display:block!important;width:min(100%,470px)!important;margin:0!important;padding:0!important;
+ border:0!important;background:transparent!important;box-shadow:none!important;
+}
+body:has(#customer-auth-card):not(.py2-customer-authenticated) #customer-auth-card{
+ display:block!important;margin:0!important;padding:26px!important;
+ border:1px solid #d8e5f8!important;border-radius:20px!important;
+ background:#fff!important;box-shadow:0 18px 55px rgba(22,54,96,.13)!important;
+}
+body:has(#customer-auth-card):not(.py2-customer-authenticated) #customer-auth-card>div:first-child{margin-bottom:20px!important}
+body:has(#customer-auth-card):not(.py2-customer-authenticated) #customer-auth-card h3{font-size:20px!important}
+body:has(#customer-auth-card):not(.py2-customer-authenticated) #customer-login-form{gap:14px!important}
+body:has(#customer-auth-card):not(.py2-customer-authenticated) #customer-login-email{min-height:48px!important;font-size:16px!important}
+body:has(#customer-auth-card):not(.py2-customer-authenticated) #customer-login-button,
+body:has(#customer-auth-card):not(.py2-customer-authenticated) #customer-login-verify{min-height:50px!important;border-radius:12px!important;font-weight:850!important}
+@media(max-width:600px){
+ body:has(#customer-auth-card):not(.py2-customer-authenticated) main{padding:18px!important}
+ body:has(#customer-auth-card):not(.py2-customer-authenticated) #customer-auth-card{padding:21px!important;border-radius:17px!important}
+}
+</style>
 </head>
 <body>
 <!-- SHARED PHONEYA2 HEADER -->
@@ -794,15 +833,6 @@ body:has(#account-panel) main>#recognition-panel{
 
 
 <main>
-<section class="hero account-brand-hero" aria-label="PhoneYa2 account introduction">
-  <div class="account-hero-mark"><img src="https://i.ibb.co/s9CG52wV/file-0000000059948211a0bdd52c4d236852-1.jpg" alt="PhoneYa2 logo"></div>
-  <div class="account-hero-copy">
-    <span class="account-hero-kicker">YOUR PHONEYA2 SPACE</span>
-    <h1>My PhoneYa2</h1>
-    <p class="account-hero-slogan">Smart <strong>CHOICES.</strong> Better <strong>CONNECTED</strong> 💙</p>
-    <p class="account-hero-description">Your orders, your history, and your next favourite accessory — all in one place.</p>
-  </div>
-</section>
 <nav class="customer-dashboard-nav" aria-label="Your account sections">
   <a href="#recognition-panel">Profile</a><a href="#account-panel">Orders</a><a href="#customer-wishlist-section">Wishlist</a><a href="#customer-recent-section">Recently viewed</a><a href="#customer-recommendations-section">For you</a><a href="#customer-addresses-section">Addresses</a><a href="#customer-notifications-section">Notifications</a><a href="#customer-rewards-section">Rewards</a><a href="#customer-help-security-section">Privacy & help</a>
 </nav>
@@ -1236,6 +1266,7 @@ function customerAuthMessage(text,color="#596985"){
 }
 function renderCustomerAuth(customer){
  signedInCustomer=customer||null;
+ document.body.classList.toggle("py2-customer-authenticated",!!signedInCustomer);
  const preferencesForm=$("customer-preferences-form");if(preferencesForm)preferencesForm.hidden=!signedInCustomer;
  if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();loadCustomerAddresses();loadCustomerNotifications();loadCustomerRewards();loadCustomerPreferences();loadCustomerSessions();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());renderCustomerAddresses([]);renderCustomerNotifications([]);}
  $("customer-login-form")?.classList.toggle("hidden",!!signedInCustomer||!!pendingLoginToken);
