@@ -391,10 +391,10 @@ try {
     if (!sql.includes('CREATE TABLE IF NOT EXISTS ' + table)) fail('Customer feature migration is missing ' + table + '.');
   }
   for (const action of [
-    'wishlist-sync', 'wishlist-add', 'wishlist-remove',
-    'recently-viewed-sync', 'recently-viewed-add',
+    'wishlist-sync', 'wishlist-add', 'wishlist-remove', 'wishlist-clear',
+    'recently-viewed-sync', 'recently-viewed-add', 'recently-viewed-remove', 'recently-viewed-clear',
     'address-list', 'address-create', 'address-update', 'address-delete',
-    'notification-list', 'notification-read', 'notification-read-all',
+    'notification-list', 'notification-read', 'notification-read-all', 'notification-dismiss', 'notification-clear-read',
     'rewards-summary', 'preferences-get', 'preferences-update',
     'session-list', 'session-revoke', 'session-revoke-others'
   ]) if (!auth.includes(action)) fail('Customer account API is missing ' + action + '.');
@@ -415,6 +415,27 @@ try {
   const customerNav = fs.readFileSync(path.join(root, 'customer-nav.js'), 'utf8');
   if (!customerNav.includes('data-customer-nav') || !customerNav.includes('PROFILE') || !customerNav.includes('LOGIN')) {
     fail('Shared customer navigation must switch between LOGIN and PROFILE.');
+  }
+  for (const [label, pattern] of [
+    ['full-screen customer dashboard drawer', /py2-customer-dashboard-drawer/],
+    ['same-page dashboard close message', /phoneya2:customer-dashboard-close/],
+    ['highlighted blue login control', /py2-customer-login-highlight/],
+    ['standalone dashboard iframe route', /account\.html\?drawer=1/],
+    ['header account-link removal', /removeHeaderAccountLink/]
+  ]) if (!pattern.test(customerNav)) fail('Customer navigation is missing ' + label + '.');
+  for (const [label, pattern] of [
+    ['recently viewed individual removal', /data-recent-remove/],
+    ['recently viewed clear-all control', /id="clear-recent"/],
+    ['wishlist clear-all control', /id="clear-wishlist"/],
+    ['notification dismissal control', /dismissCustomerNotification/],
+    ['read-notification cleanup control', /id="clear-read-notifications"/],
+    ['active dashboard section navigation', /initDashboardSectionNavigation/]
+  ]) if (!pattern.test(account)) fail('Customer dashboard is missing ' + label + '.');
+  const homeNav = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const quickNavStart = homeNav.indexOf('<nav class="py2-quick-tabs"');
+  const quickNavEnd = homeNav.indexOf('</nav>', quickNavStart);
+  if (quickNavStart >= 0 && quickNavEnd > quickNavStart && homeNav.slice(quickNavStart, quickNavEnd).includes('/account.html')) {
+    fail('The Account link must not appear in the header-attached quick navigation.');
   }
   pass('Customer wishlist, browsing history, recommendations, saved addresses, notifications, rewards, preferences and navigation are wired.');
   pass('Verified customer sessions connect to existing email-matched orders without merging another device user’s receipts.');
