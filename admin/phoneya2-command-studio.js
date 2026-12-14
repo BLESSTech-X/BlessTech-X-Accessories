@@ -176,8 +176,10 @@ function applyCollectionFilters(view){
   rows=rows.filter(row=>{
    const raw=String(cache[row.path]?.category??"").trim();
    const data=cache[row.path]||{};
-   const aliases=[raw,categoryKey(raw),raw.toLowerCase()];
-   return aliases.some(alias=>selectedAliases.has(alias));
+   const normalized=categoryKey(raw);
+   const aliases=[raw.toLowerCase(),normalized,normalized.replace(/s$/,""),normalized+"s"];
+   const targets=[...selectedAliases].flatMap(alias=>[alias,categoryKey(alias),categoryKey(alias).replace(/s$/,""),categoryKey(alias)+"s"]);
+   return aliases.some(alias=>targets.includes(alias));
   });
  }
  if(filters.search){
@@ -295,10 +297,10 @@ async function renderCollectionAsync(view){const root=$("#studioEditor-"+view);i
 async function saveJsonFile(path,data,sha){const content=JSON.stringify(data,null,2)+"\n";return api(path,{method:"PUT",body:JSON.stringify({path,content,sha})});}
 async function checkSession(){const r=await fetch("/api/auth",{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(10000)});if(!r.ok){location.href="/admin/command-center.html";return false;}const d=await r.json();return !!d.authenticated;}
 document.addEventListener("click",async e=>{if(e.target.closest("[data-retry-media]")){state.media=[];renderMedia();return;}const nav=e.target.closest("[data-view]");if(nav){setView(nav.dataset.view);return;}const jump=e.target.closest("[data-jump]");if(jump){setView(jump.dataset.jump);return;}const add=e.target.closest("[data-new]");if(add){newRecord(add.dataset.new);return;}const open=e.target.closest("[data-open-path]");if(open){try{await readRecord(open.dataset.openPath,open.dataset.viewKind);}catch(err){toast(err.message);}return;}const del=e.target.closest("[data-delete-path]");if(del){if(!confirm("Delete this content item permanently?"))return;try{await api(del.dataset.deletePath,{method:"DELETE",body:JSON.stringify({path:del.dataset.deletePath,sha:del.dataset.deleteSha})});toast("Content deleted from GitHub main.");state.records[state.view]=await loadDirectory(collections[state.view].dir);state.previews[state.view]=null;renderCollection(state.view);}catch(err){toast("Delete failed: "+err.message);}return;}const choose=e.target.closest("[data-select-media]");if(choose){const url=choose.dataset.selectMedia;const input=e.target.closest(".field")?.querySelector("input,textarea");if(input){input.value=url;input.dispatchEvent(new Event("input",{bubbles:true}));const img=e.target.closest(".field")?.querySelector(".image-preview");if(img){img.src=url;img.hidden=false;}}return;}});
-document.addEventListener("change",e=>{if(e.target.id==="studioSort"){state.sortBy[state.view]=e.target.value;renderCollection(state.view);}else if(e.target.id==="studioCategoryFilter"){const f=state.filters[state.view]||(state.filters[state.view]={search:"",category:""});f.category=e.target.value;applyCollectionFilters(state.view);}});document.addEventListener("click",e=>{if(e.target.closest("#studioFilterReset")){state.filters[state.view]={search:"",category:""};renderCollection(state.view);}});
+
+})();document.addEventListener("change",e=>{if(e.target.id==="studioSort"){state.sortBy[state.view]=e.target.value;renderCollection(state.view);}else if(e.target.id==="studioCategoryFilter"){const f=state.filters[state.view]||(state.filters[state.view]={search:"",category:""});f.category=e.target.value;applyCollectionFilters(state.view);}});document.addEventListener("click",e=>{if(e.target.closest("#studioFilterReset")){state.filters[state.view]={search:"",category:""};renderCollection(state.view);}});
 document.addEventListener("input",e=>{if(e.target.id==="studioSearch"){const f=state.filters[state.view]||(state.filters[state.view]={search:"",category:""});f.search=e.target.value.trim();applyCollectionFilters(state.view);}});
 document.addEventListener("change",async e=>{if(e.target.id==="studioMediaUpload"){const file=e.target.files?.[0];if(!file)return;const status=$("#studioMediaStatus");status.textContent="Uploading "+file.name+"…";try{status.textContent="Sending image to PhoneYa2…";const cropped=await openImageCropper(file);if(!cropped){status.textContent="Upload cancelled.";return;}const d=await uploadContentImage(cropped);state.media=[];status.textContent="Uploaded "+file.name+". Preview: "+(d.previewUrl||d.url);await renderMedia();toast("Image uploaded.");}catch(err){status.textContent="Upload failed: "+err.message;}e.target.value="";}});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy-media]");if(b){const v=b.dataset.copyMedia;try{await navigator.clipboard.writeText(v);toast("Image path copied.");}catch{toast(v);}}});
 $("#studioPublishTop").addEventListener("click",publish);
 (async()=>{if(!await checkSession())return;try{if(!window.jsyaml)throw Error("YAML library did not load.");await loadStudioSchema();setView(location.hash.slice(1)||"overview");loadAll().catch(e=>{console.error("Studio background data load failed",e);toast("Some dashboard data could not load: "+e.message);});}catch(e){toast("Studio could not start: "+e.message);}})();
-})();
