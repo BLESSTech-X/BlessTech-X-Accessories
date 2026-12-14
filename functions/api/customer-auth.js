@@ -196,6 +196,48 @@ export async function onRequest({ request, env }) {
         .bind(customer.id).first();
       return json({ ok: true, customer: updated });
     }
+    if (action === "address-list" || action === "address-create" || action === "address-update" || action === "address-delete") {
+      const customer = await currentCustomer(request, env);
+      if (!customer) return fail("Sign in to manage your saved delivery addresses.", 401);
+      const cleanField = (value, max) => clean(value, max);
+      if (action === "address-create" || action === "address-update") {
+        const id = action === "address-update" ? cleanField(body.id, 80) : crypto.randomUUID();
+        const label = cleanField(body.label || "Home", 40) || "Home";
+        const recipient = cleanField(body.recipient_name, 100);
+        const phone = cleanField(body.phone, 30);
+        const line = cleanField(body.address_line, 220);
+        const area = cleanField(body.area, 100);
+        const city = cleanField(body.city || "Lusaka", 100);
+        const instructions = cleanField(body.delivery_instructions, 300);
+        const makeDefault = body.is_default === true || body.is_default === 1;
+        if (recipient.length < 2) return fail("Enter the recipient's name.");
+        if (!/^\+?[0-9][0-9\s().-]{6,28}$/.test(phone)) return fail("Enter a valid delivery phone number.");
+        if (line.length < 4) return fail("Enter the street, building or delivery address.");
+        if (!city) return fail("Enter the delivery city or town.");
+        const now = new Date().toISOString();
+        if (makeDefault) await env.DB.prepare("UPDATE customer_addresses SET is_default=0 WHERE customer_id=?").bind(customer.id).run();
+        if (action === "address-create") {
+          const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM customer_addresses WHERE customer_id=?").bind(customer.id).first();
+          const isDefault = makeDefault || Number(count?.total || 0) === 0 ? 1 : 0;
+          await env.DB.prepare(
+            "INSERT INTO customer_addresses(id,customer_id,label,recipient_name,phone,address_line,area,city,delivery_instructions,is_default,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)"
+          ).bind(id, customer.id, label, recipient, phone, line, area, city, instructions, isDefault, now, now).run();
+        } else {
+          const result = await env.DB.prepare(
+            "UPDATE customer_addresses SET label=?,recipient_name=?,phone=?,address_line=?,area=?,city=?,delivery_instructions=?,is_default=?,updated_at=? WHERE id=? AND customer_id=?"
+          ).bind(label, recipient, phone, line, area, city, instructions, makeDefault ? 1 : 0, now, id, customer.id).run();
+          if (!result.meta?.changes) return fail("That saved address could not be found.", 404);
+        }
+      } else if (action === "address-delete") {
+        const id = cleanField(body.id, 80);
+        if (!id) return fail("Choose a saved address to remove.");
+        await env.DB.prepare("DELETE FROM customer_addresses WHERE id=? AND customer_id=?").bind(id, customer.id).run();
+      }
+      const rows = await env.DB.prepare(
+        "SELECT id,label,recipient_name,phone,address_line,area,city,delivery_instructions,is_default,created_at,updated_at FROM customer_addresses WHERE customer_id=? ORDER BY is_default DESC,updated_at DESC LIMIT 30"
+      ).bind(customer.id).all();
+      return json({ ok: true, addresses: rows.results || [] });
+    }
     if (action === "recently-viewed-sync" || action === "recently-viewed-add" || action === "recently-viewed-list") {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Sign in to sync recently viewed products across devices.", 401);
