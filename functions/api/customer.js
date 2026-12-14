@@ -222,6 +222,37 @@ export async function onRequest(context) {
       return json({ error: "Order recovery is temporarily unavailable. Please try again." }, 503);
     }
   }
+  // A verified customer-account session takes precedence over legacy device recognition.
+  const customerSessionToken = getCookie(request, "__Host-py2_customer");
+  if (customerSessionToken && customerSessionToken.length <= 100 && env.DB) {
+    try {
+      const sessionHash = base64url(new Uint8Array(await crypto.subtle.digest(
+        "SHA-256", new TextEncoder().encode(customerSessionToken)
+      )));
+      const now = new Date().toISOString();
+      const account = await env.DB.prepare(
+        "SELECT a.id,a.email,a.display_name FROM customer_sessions s " +
+        "JOIN customer_accounts a ON a.id=s.customer_id " +
+        "WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND a.status='active' LIMIT 1"
+      ).bind(sessionHash, now).first();
+      if (account) {
+        await env.DB.prepare("UPDATE customer_sessions SET last_seen_at=? WHERE token_hash=?")
+          .bind(now, sessionHash).run();
+        const result = await fetchOrdersForEmail(env, context, String(account.email).trim().toLowerCase());
+        return json({
+          ...result,
+          signedIn: true,
+          customer: {
+            email: String(account.email).trim().toLowerCase(),
+            name: account.display_name || result.customer?.name || ""
+          }
+        });
+      }
+    } catch (error) {
+      console.error("PhoneYa2 signed-in customer order lookup failed:", String(error).slice(0, 200));
+      return json({ error: "Your signed-in order history is temporarily unavailable." }, 503);
+    }
+  }
   // First preference: a customer who verified their inbox can load all orders for that email.
   const remembered = await verifyRememberToken(getCookie(request, "py2_customer_remember"), signingSecrets);
   if (remembered) {
