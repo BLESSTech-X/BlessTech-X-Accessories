@@ -923,7 +923,7 @@ function renderAccountWishlist(slugs){
  slugs.forEach(slug=>{
   const card=document.createElement("article");card.className="customer-wishlist-card";
   const href="/product.html?id="+encodeURIComponent(slug);
-  const title=document.createElement("a");title.href=href;title.className="customer-wishlist-name";title.textContent=slug.replace(/-/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+  const title=document.createElement("a");title.href=href;title.className="customer-wishlist-name";title.textContent=customerProductTitle(slug);
   const open=document.createElement("a");open.href=href;open.className="customer-wishlist-open";open.textContent="View product →";
   const remove=document.createElement("button");remove.type="button";remove.className="btn secondary customer-wishlist-remove";remove.dataset.wishlistRemove=slug;remove.textContent="Remove";
   card.append(title,open,remove);host.append(card);
@@ -954,7 +954,7 @@ function renderAccountRecentlyViewed(slugs){
  slugs.forEach((slug,index)=>{
   const card=document.createElement("article");card.className="customer-recent-card";
   const href="/product.html?id="+encodeURIComponent(slug);
-  const title=document.createElement("a");title.href=href;title.className="customer-recent-name";title.textContent=slug.replace(/-/g," ").replace(/\b\w/g,ch=>ch.toUpperCase());
+  const title=document.createElement("a");title.href=href;title.className="customer-recent-name";title.textContent=customerProductTitle(slug);
   const meta=document.createElement("span");meta.className="customer-recent-meta";meta.textContent=index===0?"Most recently viewed":"Viewed recently";
   const open=document.createElement("a");open.href=href;open.className="customer-recent-open";open.textContent="View product →";
   card.append(title,meta,open);host.append(card);
@@ -1136,6 +1136,8 @@ async function saveCustomerPreferences(event){
  }catch(error){if(messageEl){messageEl.style.color="#a32d2d";messageEl.textContent=error.message||"Could not save preferences.";}}
  finally{button.disabled=false;button.textContent="Save preferences";}
 }
+let customerCatalogBySlug=new Map();
+function customerProductTitle(slug){const product=customerCatalogBySlug.get(slug);return String(product?.title||slug.replace(/-/g," ").replace(/\b\w/g,letter=>letter.toUpperCase()));}
 let recommendationCatalogPromise=null;
 async function loadRecommendedProducts(){
  const host=$("customer-recommendations");if(!host)return;
@@ -1144,6 +1146,8 @@ async function loadRecommendedProducts(){
   if(!recommendationCatalogPromise)recommendationCatalogPromise=fetch("/content/products/catalog.json",{cache:"no-cache"}).then(response=>{if(!response.ok)throw new Error("Catalogue unavailable");return response.json();});
   const catalog=await recommendationCatalogPromise;
   if(!Array.isArray(catalog))throw new Error("Invalid catalogue");
+  customerCatalogBySlug=new Map(catalog.filter(item=>item&&typeof item.slug==="string").map(item=>[item.slug,item]));
+  renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());
   const validSlug=value=>typeof value==="string"&&/^[a-z0-9][a-z0-9-]{0,179}$/i.test(value);
   const recent=readAccountRecentlyViewed(),wishlist=readAccountWishlist();
   const purchased=(cachedOrders||[]).flatMap(order=>(order.order_items||[]).map(item=>item.product_slug)).filter(validSlug);
