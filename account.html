@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta name="robots" content="noindex,follow">
+<meta name="referrer" content="no-referrer">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ff6000"><title>My Account — PhoneYa2</title>
 <meta name="description" content="View PhoneYa2 orders, track purchases and reorder accessories.">
@@ -1091,6 +1092,7 @@ $("customer-signout-button").addEventListener("click",signOutCustomer);
 const loginToken=new URLSearchParams(location.search).get("login");
 if(loginToken){
  pendingLoginToken=loginToken;
+ const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("login");history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
  $("customer-login-form").classList.add("hidden");
  $("customer-login-confirm").classList.remove("hidden");
  customerAuthMessage("Confirm below to finish signing in. The link can only be used once.");
