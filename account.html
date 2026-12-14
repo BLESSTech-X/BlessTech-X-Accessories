@@ -804,6 +804,11 @@ body:has(#account-panel) main>#recognition-panel{
   <div id="customer-signed-in" class="hidden" style="padding:10px 0 0">
     <p style="margin:0 0 5px;color:#17613c;font-weight:850">✓ You’re signed in</p>
     <p id="customer-session-email" style="margin:0 0 12px;font-weight:700;overflow-wrap:anywhere"></p>
+    <form id="customer-profile-form" style="display:grid;gap:10px;margin:10px 0 14px">
+      <label class="field" style="margin:0"><span style="font-size:12px;font-weight:750">Your name</span><input id="customer-profile-name" type="text" autocomplete="name" maxlength="100" required placeholder="Full name" style="width:100%;padding:11px;border:1px solid #cbd8ea;border-radius:10px"></label>
+      <label class="field" style="margin:0"><span style="font-size:12px;font-weight:750">Phone number (optional)</span><input id="customer-profile-phone" type="tel" autocomplete="tel" maxlength="30" placeholder="+260…" style="width:100%;padding:11px;border:1px solid #cbd8ea;border-radius:10px"></label>
+      <button class="btn" id="customer-profile-save" type="submit" style="min-height:43px;background:#1769d2;color:#fff">Save profile</button>
+    </form>
     <button class="btn secondary" id="customer-signout-button" type="button">Sign out</button>
   </div>
   <p id="customer-login-message" role="status" aria-live="polite" style="margin:10px 0 0;font-size:12px;color:#596985"></p>
@@ -852,6 +857,8 @@ function renderCustomerAuth(customer){
  if(signedInCustomer){
   $("customer-session-email").textContent=signedInCustomer.email||"";
   $("customer-login-email").value=signedInCustomer.email||"";
+   $("customer-profile-name").value=signedInCustomer.display_name||"";
+   $("customer-profile-phone").value=signedInCustomer.phone||"";
   customerAuthMessage("Your email is verified and this browser has a secure customer session.","#17613c");
  }else if(!pendingLoginToken){
   customerAuthMessage("Sign in to begin building your PhoneYa2 customer profile.");
@@ -896,6 +903,20 @@ async function verifyCustomerLogin(){
  }catch(error){customerAuthMessage(error.message||"Email verification failed.","#a32d2d");}
  finally{if(button){button.disabled=false;button.textContent="Continue securely";}}
  const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("login");history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+}
+async function saveCustomerProfile(event){
+  event.preventDefault();
+  const button=$("customer-profile-save");
+  if(button){button.disabled=true;button.textContent="Saving…";}
+  customerAuthMessage("Saving your customer profile…");
+  try{
+   const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"update-profile",display_name:$("customer-profile-name").value,phone:$("customer-profile-phone").value})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.customer)throw new Error(data.error||"We could not save your profile.");
+   renderCustomerAuth(data.customer);
+   customerAuthMessage("Your profile details have been saved.","#17613c");
+  }catch(error){customerAuthMessage(error.message||"Profile update failed. Please try again.","#a32d2d");}
+  finally{if(button){button.disabled=false;button.textContent="Save profile";}}
 }
 async function signOutCustomer(){
  const button=$("customer-signout-button");if(button){button.disabled=true;button.textContent="Signing out…";}
@@ -1101,6 +1122,7 @@ $("customer-login-form").addEventListener("submit",async event=>{
 });
 $("customer-login-verify").addEventListener("click",verifyCustomerLogin);
 $("customer-signout-button").addEventListener("click",signOutCustomer);
+$("customer-profile-form").addEventListener("submit",saveCustomerProfile);
 const loginToken=new URLSearchParams(location.search).get("login");
 if(loginToken){
  pendingLoginToken=loginToken;
