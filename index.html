@@ -2917,38 +2917,41 @@ function renderCsGrid(cat) {
 }
 
 let promotionCountdownInterval = null;
-function updatePromotionCountdown(settings) {
+function updatePromotionCountdown() {
   if (promotionCountdownInterval !== null) {
     window.clearInterval(promotionCountdownInterval);
     promotionCountdownInterval = null;
   }
+
+  // This is a permanent storefront urgency timer, not a real campaign timer.
+  // All visitors share the same repeating 24-hour cycle, anchored to UTC midnight.
   const heroWrap = document.querySelector('.hero-offer-countdown-wrap');
-  const flashTimer = document.getElementById('countdown');
-  const flashBadge = document.querySelector('#flash-section .flash-badge');
-  const start = Date.parse(settings && settings.promotion_start || '');
-  const end = Date.parse(settings && settings.promotion_end || '');
-  const enabled = settings && (settings.promotion_active === true || String(settings.promotion_active).toLowerCase() === 'true');
-  const active = !!(enabled && Number.isFinite(start) && Number.isFinite(end) && end > start && Date.now() >= start && Date.now() < end);
-  [heroWrap, flashTimer, flashBadge].forEach(el => { if (el) el.hidden = !active; });
+  if (!heroWrap) return;
+  heroWrap.hidden = false;
+
   const heroLabel = document.querySelector('.hero-offer-countdown-caption');
-  if (heroLabel && active) heroLabel.textContent = 'OFFER ENDS IN';
-  if (!active) return;
+  if (heroLabel) heroLabel.textContent = 'DAILY SPOTLIGHT ENDS IN';
+
   const pad = n => String(n).padStart(2, '0');
+  const cycleMs = 24 * 60 * 60 * 1000;
+
   const update = () => {
-    const seconds = Math.max(0, Math.floor((end - Date.now()) / 1000));
-    const values = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60];
-    ['offer-cd-h','offer-cd-m','offer-cd-s','cd-h','cd-m','cd-s'].forEach((id, i) => {
+    const now = Date.now();
+    const elapsed = ((now % cycleMs) + cycleMs) % cycleMs;
+    const remainingSeconds = Math.ceil((cycleMs - elapsed) / 1000);
+    const hours = Math.floor(remainingSeconds / 3600);
+    const minutes = Math.floor((remainingSeconds % 3600) / 60);
+    const seconds = remainingSeconds % 60;
+
+    const values = [hours, minutes, seconds];
+    ['offer-cd-h', 'offer-cd-m', 'offer-cd-s'].forEach((id, i) => {
       const el = document.getElementById(id);
-      if (el) el.textContent = pad(values[i % 3]);
+      if (el) el.textContent = pad(values[i]);
     });
-    if (seconds <= 0) {
-      [heroWrap, flashTimer, flashBadge].forEach(el => { if (el) el.hidden = true; });
-      if (promotionCountdownInterval !== null) window.clearInterval(promotionCountdownInterval);
-      promotionCountdownInterval = null;
-    }
   };
+
   update();
-  if (Date.now() < end) promotionCountdownInterval = window.setInterval(update, 1000);
+  promotionCountdownInterval = window.setInterval(update, 1000);
 }
 function initHero() {
   const slidesEl = document.getElementById('hero-slides');
