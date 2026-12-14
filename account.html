@@ -596,6 +596,8 @@ main:has(#account-panel){width:min(1180px,100%);max-width:1180px;margin:0 auto;p
 @media(max-width:820px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-lower{grid-template-columns:1fr}}@media(max-width:600px){main:has(#account-panel){padding:18px 12px 52px}.hero{padding:27px 21px;border-radius:20px}.hero:after{width:180px;height:180px;right:-88px;top:-70px}.panel{border-radius:17px}.order-list-summary{gap:8px;padding:13px 11px;flex-wrap:wrap}.order-list-identity{flex-basis:calc(100% - 42px)}.order-list-summary .pill{order:2;margin-left:0}.view-full-label{order:3;margin-left:auto}.order-list-summary:after{order:4}.order-expanded{padding:4px 12px 14px}.order-expanded .item{align-items:flex-start}.order-bottom{gap:10px}.order-bottom .btn{flex:1 1 100%}.purchased-info{grid-template-columns:1fr 1fr;padding:12px;gap:8px}.purchased-detail{padding:9px}.stats-grid{gap:9px}.stat-card{padding:13px 12px}.chart-panel,.insight-panel{padding:16px}.chart-row{grid-template-columns:78px minmax(0,1fr) 20px;gap:7px}}@media(max-width:380px){.stats-grid{grid-template-columns:1fr 1fr}.purchased-info{grid-template-columns:1fr}.chart-row{grid-template-columns:70px minmax(0,1fr) 18px}.order-list-summary .pill{font-size:10px;padding:5px 7px}}@media(prefers-reduced-motion:reduce){.btn,.filter-chip,.order-list-card,.chart-bar{transition:none}.btn:hover{transform:none}}
 #customer-wishlist-section{margin-top:22px}.customer-wishlist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:11px;margin-top:17px}.customer-wishlist-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:15px;border:1px solid #e1eae4;border-radius:14px;background:#fff}.customer-wishlist-name{font-weight:850;color:#20372a;overflow-wrap:anywhere}.customer-wishlist-open{color:#168044;font-size:13px;font-weight:800}.customer-wishlist-remove{margin-top:auto;padding:8px 12px;font-size:12px}
 #customer-recent-section{margin-top:22px}.customer-recent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:11px;margin-top:17px}.customer-recent-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:15px;border:1px solid #e1e8f3;border-radius:14px;background:#fff}.customer-recent-name{font-weight:850;color:#20365a;overflow-wrap:anywhere}.customer-recent-open{color:#1769d2;font-size:13px;font-weight:800}.customer-recent-meta{font-size:12px;color:#718096}
+#customer-recommendations-section{margin-top:22px}.customer-pick-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:15px;border:1px solid #e0e8f5;border-radius:14px;background:#fff}.customer-pick-name{font-weight:850;color:#172b4d;overflow-wrap:anywhere}.customer-pick-category{font-size:12px;color:#718096}.customer-pick-price{font-weight:900;color:#1769d2}.customer-pick-link{margin-top:auto;color:#1769d2;font-size:13px;font-weight:850}
+
 
 </style>
 <style id="phoneya2-account-background-force-light">
@@ -846,6 +848,10 @@ body:has(#account-panel) main>#recognition-panel{
   <div id="customer-recent" class="customer-recent-grid" aria-live="polite"><div class="empty">Your recently viewed products will appear here.</div></div>
 </section>
 </section>
+<section id="customer-recommendations-section" class="panel" aria-labelledby="customer-recommendations-title">
+  <div class="toolbar"><div><h2 id="customer-recommendations-title">Picked for you</h2><p class="muted" style="margin:0">Product suggestions shaped by the categories you browse, save and order.</p></div><button class="btn secondary" id="refresh-recommendations" type="button">↻ Refresh picks</button></div>
+  <div id="customer-recommendations" class="customer-recent-grid" aria-live="polite"><div class="empty">Preparing product picks for you…</div></div>
+</section>
 </main>
 <script>
 (function(){
@@ -916,6 +922,38 @@ async function syncAccountRecentlyViewed(){
    renderAccountRecentlyViewed(merged);
   }
  }catch(_){}
+}
+let recommendationCatalogPromise=null;
+async function loadRecommendedProducts(){
+ const host=$("customer-recommendations");if(!host)return;
+ host.replaceChildren();const loading=document.createElement("div");loading.className="empty";loading.textContent="Finding products that match your interests…";host.append(loading);
+ try{
+  if(!recommendationCatalogPromise)recommendationCatalogPromise=fetch("/content/products/catalog.json",{cache:"no-cache"}).then(response=>{if(!response.ok)throw new Error("Catalogue unavailable");return response.json();});
+  const catalog=await recommendationCatalogPromise;
+  if(!Array.isArray(catalog))throw new Error("Invalid catalogue");
+  const validSlug=value=>typeof value==="string"&&/^[a-z0-9][a-z0-9-]{0,179}$/i.test(value);
+  const recent=readAccountRecentlyViewed(),wishlist=readAccountWishlist();
+  const purchased=(cachedOrders||[]).flatMap(order=>(order.order_items||[]).map(item=>item.product_slug)).filter(validSlug);
+  const interestSlugs=[...recent,...wishlist,...purchased];
+  const bySlug=new Map(catalog.filter(item=>item&&validSlug(item.slug)).map(item=>[item.slug,item]));
+  const categoryScores=new Map();
+  const addInterest=(slug,weight)=>{const item=bySlug.get(slug);const category=String(item?.category||"").toLowerCase();if(category)categoryScores.set(category,(categoryScores.get(category)||0)+weight);};
+  recent.forEach(slug=>addInterest(slug,3));wishlist.forEach(slug=>addInterest(slug,4));purchased.forEach(slug=>addInterest(slug,2));
+  const excluded=new Set(interestSlugs);
+  const ranked=catalog.filter(item=>item&&validSlug(item.slug)&&!excluded.has(item.slug)&&Number(item.stock)>0&&item.visibility?.store!==false)
+   .map(item=>({...item,score:(categoryScores.get(String(item.category||"").toLowerCase())||0)+(item.featured?0.35:0)+(Number(item.original_price)>Number(item.price)&&Number(item.price)>0?0.2:0)}))
+   .sort((a,b)=>b.score-a.score||String(a.title||"").localeCompare(String(b.title||""))).slice(0,8);
+  host.replaceChildren();
+  if(!ranked.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="We’ll have more personalised picks as you browse and shop.";host.append(empty);return;}
+  ranked.forEach(item=>{
+   const card=document.createElement("article");card.className="customer-pick-card";
+   const title=document.createElement("a");title.className="customer-pick-name";title.href="/product.html?id="+encodeURIComponent(item.slug);title.textContent=String(item.title||item.slug);
+   const category=document.createElement("span");category.className="customer-pick-category";category.textContent=String(item.category_title||item.category||"Recommended");
+   const price=document.createElement("strong");price.className="customer-pick-price";price.textContent=money(item.price);
+   const link=document.createElement("a");link.className="customer-pick-link";link.href=title.href;link.textContent="Explore product →";
+   card.append(title,category,price,link);host.append(card);
+  });
+ }catch(_){host.replaceChildren();const empty=document.createElement("div");empty.className="empty";empty.textContent="Product recommendations are temporarily unavailable.";host.append(empty);}
 }
 function customerAuthMessage(text,color="#596985"){
  const el=$("customer-login-message");
@@ -1198,6 +1236,8 @@ $("customer-signout-button").addEventListener("click",signOutCustomer);
 $("customer-profile-form").addEventListener("submit",saveCustomerProfile);
 $("refresh-wishlist").addEventListener("click",()=>{if(signedInCustomer)syncAccountWishlist();else renderAccountWishlist(readAccountWishlist());});
 $("refresh-recent")?.addEventListener("click",()=>syncAccountRecentlyViewed());
+$("refresh-recommendations")?.addEventListener("click",()=>{recommendationCatalogPromise=null;loadRecommendedProducts();});
+
 renderAccountRecentlyViewed(readAccountRecentlyViewed());
 $("customer-wishlist").addEventListener("click",async event=>{
  const button=event.target.closest("[data-wishlist-remove]");if(!button)return;
@@ -1229,7 +1269,7 @@ $("refresh-orders").addEventListener("click",async()=>{
  await loadOrders();
  message("Your saved PhoneYa2 order history has been refreshed.","success");
 });
-loadOrders();
+loadOrders().then(loadRecommendedProducts).catch(()=>loadRecommendedProducts());
 const recoveryToken=new URLSearchParams(location.search).get("restore");
 if(recoveryToken)restoreOrdersFromEmailLink(recoveryToken);
 })();
