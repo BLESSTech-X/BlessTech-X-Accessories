@@ -346,7 +346,7 @@ try {
     ['hashed magic-link tokens', /digest\(token\)/],
     ['hashed session tokens', /digest\(rawSession\)/],
     ['host-only HttpOnly secure customer cookie', /__Host-py2_customer[\s\S]*?HttpOnly; Secure; SameSite=Lax/],
-    ['origin protection for state changes', /if\\s*\\(!sameOrigin\\(request\\)\\)/],
+    ['origin protection for state changes', /if\s*\(!sameOrigin\(request\)\)/],
     ['IP and email sign-in throttling', /customer_auth_attempts[\s\S]*?email_hash/],
     ['Brevo sign-in email', /api\.brevo\.com\/v3\/smtp\/email/],
     ['one-time token consumption', /consumed_at IS NULL AND expires_at>\?/],
