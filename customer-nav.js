@@ -17,6 +17,7 @@ function installCustomerNavigationStyles(){
   /* The customer account belongs in the bottom navigation, not the header tabs. */
   body>nav.py2-quick-tabs>a[href="/account.html"],
   body>nav.py2-quick-tabs>a[href="account.html"]{display:none!important}
+  [data-customer-nav],
   nav.bottom-nav>a[data-customer-nav],
   nav.bottom-nav>a.bnav-item.py2-customer-login-highlight{
    position:relative!important;isolation:isolate!important;
@@ -31,19 +32,19 @@ function installCustomerNavigationStyles(){
    transform:none!important;
    transition:filter .18s ease,box-shadow .18s ease!important;
   }
-  nav.bottom-nav>a[data-customer-nav] i,
-  nav.bottom-nav>a[data-customer-nav] span,
+  [data-customer-nav] i,
+  [data-customer-nav] span,
   nav.bottom-nav>a.bnav-item.py2-customer-login-highlight i,
   nav.bottom-nav>a.bnav-item.py2-customer-login-highlight span{
    color:#fff!important;font-weight:900!important;
   }
   nav.bottom-nav>a[data-customer-nav] i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
-  nav.bottom-nav>a[data-customer-nav]:hover,
+  [data-customer-nav]:hover,
   nav.bottom-nav>a.bnav-item.py2-customer-login-highlight:hover{
    filter:brightness(1.08)!important;
    box-shadow:0 5px 18px rgba(22,119,232,.5)!important;
   }
-  nav.bottom-nav>a[data-customer-nav]:focus-visible{
+  [data-customer-nav]:focus-visible{
    outline:3px solid #60a5fa!important;outline-offset:2px!important;
   }
   .py2-customer-dashboard-drawer{
@@ -87,12 +88,22 @@ function applyCustomerNavigation(signedIn){
   if(icon)icon.className=signedIn?"fa-solid fa-user-check":"fa-solid fa-right-to-bracket";
   link.setAttribute("aria-label",signedIn?"Open your PhoneYa2 customer dashboard":"Log in to your PhoneYa2 customer dashboard");
   link.classList.add("py2-customer-login-highlight");
+  link.style.setProperty("display","inline-flex","important");
+  link.style.setProperty("position","relative","important");
+  link.style.setProperty("align-items","center","important");
+  link.style.setProperty("justify-content","center","important");
+  link.style.setProperty("min-height","48px","important");
+  link.style.setProperty("min-width","76px","important");
+  link.style.setProperty("margin","4px 5px","important");
   link.style.setProperty("background","linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)","important");
   link.style.setProperty("border","2px solid #8cc5ff","important");
+  link.style.setProperty("border-style","solid","important");
   link.style.setProperty("border-radius","13px","important");
   link.style.setProperty("box-shadow","0 4px 15px rgba(22,119,232,.42),inset 0 1px 0 rgba(255,255,255,.35)","important");
   link.style.setProperty("color","#fff","important");
-  link.style.setProperty("padding","7px 10px","important");
+  link.style.setProperty("padding","7px 12px","important");
+  link.style.setProperty("opacity","1","important");
+  link.style.setProperty("visibility","visible","important");
  });
 }
 
