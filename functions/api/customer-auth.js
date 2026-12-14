@@ -340,7 +340,7 @@ export async function onRequest({ request, env }) {
       ).bind(customer.id).all();
       return json({ ok: true, addresses: rows.results || [] });
     }
-    if (action === "recently-viewed-sync" || action === "recently-viewed-add" || action === "recently-viewed-list") {
+    if (action === "recently-viewed-sync" || action === "recently-viewed-add" || action === "recently-viewed-list" || action === "recently-viewed-remove" || action === "recently-viewed-clear") {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Sign in to sync recently viewed products across devices.", 401);
       const validSlug = value => {
@@ -348,7 +348,13 @@ export async function onRequest({ request, env }) {
         return /^[a-z0-9][a-z0-9-]{0,179}$/.test(slug) ? slug : "";
       };
       const now = new Date().toISOString();
-      if (action === "recently-viewed-add") {
+      if (action === "recently-viewed-remove") {
+        const slug = validSlug(body.slug);
+        if (!slug) return fail("Choose a valid product to remove from recently viewed.");
+        await env.DB.prepare("DELETE FROM customer_recently_viewed WHERE customer_id=? AND product_slug=?").bind(customer.id, slug).run();
+      } else if (action === "recently-viewed-clear") {
+        await env.DB.prepare("DELETE FROM customer_recently_viewed WHERE customer_id=?").bind(customer.id).run();
+      } else if (action === "recently-viewed-add") {
         const slug = validSlug(body.slug);
         if (!slug) return fail("Invalid product in recently viewed history.");
         await env.DB.prepare(
