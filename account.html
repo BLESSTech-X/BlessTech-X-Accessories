@@ -790,6 +790,24 @@ body:has(#account-panel) main>#recognition-panel{
 <h2 id="recognition-heading">Your PhoneYa2 space is ready</h2>
 <p id="recognition-copy" class="muted" style="margin:-8px 0 18px">PhoneYa2 automatically recognises this browser. Orders placed on this device will appear here without creating an account or signing in.</p>
 <div class="account-recognition-status"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i><span id="recognition-status">Smart recognition is active on this device.</span></div>
+<div id="customer-auth-card" style="margin:16px 0;padding:18px;border:1px solid #d8e5f8;border-radius:15px;background:linear-gradient(135deg,#f7faff,#fff)">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span aria-hidden="true" style="display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:#e6efff;color:#1459b8;font-size:19px">🔐</span><div><h3 style="margin:0;font-size:17px;color:#172b4d">Your PhoneYa2 customer account</h3><p class="muted" style="margin:2px 0 0;font-size:12px">Sign in securely with your email. No password to remember.</p></div></div>
+  <form id="customer-login-form" style="display:grid;gap:10px">
+    <label class="field" style="margin:0"><span style="font-size:12px;font-weight:750">Email address</span><input id="customer-login-email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com" style="width:100%;padding:12px;border:1px solid #cbd8ea;border-radius:10px"></label>
+    <button class="btn" id="customer-login-button" type="submit" style="min-height:46px;background:#1769d2;color:#fff">Send secure sign-in link</button>
+  </form>
+  <div id="customer-login-confirm" class="hidden" style="padding:10px 0">
+    <p style="margin:0 0 10px;font-weight:700;color:#18345e">Your sign-in link is ready to verify.</p>
+    <button class="btn" id="customer-login-verify" type="button" style="min-height:46px;background:#1769d2;color:#fff;width:100%">Continue securely</button>
+  </div>
+  <div id="customer-signed-in" class="hidden" style="padding:10px 0 0">
+    <p style="margin:0 0 5px;color:#17613c;font-weight:850">✓ You’re signed in</p>
+    <p id="customer-session-email" style="margin:0 0 12px;font-weight:700;overflow-wrap:anywhere"></p>
+    <button class="btn secondary" id="customer-signout-button" type="button">Sign out</button>
+  </div>
+  <p id="customer-login-message" role="status" aria-live="polite" style="margin:10px 0 0;font-size:12px;color:#596985"></p>
+  <p class="small" style="margin:8px 0 0">Your account is created only after you verify your email. Promotional emails remain separate from account sign-in.</p>
+</div>
 <div class="order-recovery-box" style="margin:16px 0;padding:16px;border:1px solid #dce9df;border-radius:14px;background:#f8fcf9">
   <h3 style="margin:0 0 6px;font-size:16px;color:#17271e">Restore your orders by email</h3>
   <p class="muted" style="margin:0 0 12px;font-size:13px">Enter the email address used when placing your PhoneYa2 orders. We’ll send you a secure, one-time link to restore your order history. No password, login, or phone number is needed.</p>
@@ -819,6 +837,74 @@ body:has(#account-panel) main>#recognition-panel{
 const $=id=>document.getElementById(id);
 const money=n=>"ZMW "+Number(n||0).toLocaleString("en-ZM",{minimumFractionDigits:2,maximumFractionDigits:2});
 function message(text,type="info"){const el=$("notice");el.textContent=text;el.className="notice "+type;}
+let signedInCustomer=null;
+let pendingLoginToken="";
+function customerAuthMessage(text,color="#596985"){
+ const el=$("customer-login-message");
+ if(el){el.textContent=text;el.style.color=color;}
+}
+function renderCustomerAuth(customer){
+ signedInCustomer=customer||null;
+ $("customer-login-form")?.classList.toggle("hidden",!!signedInCustomer||!!pendingLoginToken);
+ $("customer-login-confirm")?.classList.toggle("hidden",!pendingLoginToken||!!signedInCustomer);
+ $("customer-signed-in")?.classList.toggle("hidden",!signedInCustomer);
+ if(signedInCustomer){
+  $("customer-session-email").textContent=signedInCustomer.email||"";
+  $("customer-login-email").value=signedInCustomer.email||"";
+  customerAuthMessage("Your email is verified and this browser has a secure customer session.","#17613c");
+ }else if(!pendingLoginToken){
+  customerAuthMessage("Sign in to begin building your PhoneYa2 customer profile.");
+ }
+}
+async function loadCustomerAuth(){
+ try{
+  const response=await fetch("/api/customer-auth",{headers:{accept:"application/json"},cache:"no-store",credentials:"same-origin"});
+  const data=await response.json().catch(()=>({}));
+  if(response.ok&&data.authenticated&&data.customer)renderCustomerAuth(data.customer);
+  else if(response.status===401||data.authenticated===false)renderCustomerAuth(null);
+  else customerAuthMessage("Customer sign-in is temporarily unavailable. Please try again shortly.","#9a4b0d");
+ }catch(error){
+  customerAuthMessage("Could not check your customer session. Your order history remains available.","#9a4b0d");
+ }
+}
+async function requestCustomerLogin(email){
+ const button=$("customer-login-button");
+ if(button){button.disabled=true;button.textContent="Sending secure link…";}
+ customerAuthMessage("Requesting your one-time sign-in link…");
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"request-link",email:String(email||"").trim().toLowerCase()})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"We could not send your sign-in link.");
+  customerAuthMessage(data.message||"Check your inbox for your secure sign-in link.","#17613c");
+ }catch(error){customerAuthMessage(error.message||"Sign-in request failed. Please try again.","#a32d2d");}
+ finally{if(button){button.disabled=false;button.textContent="Send secure sign-in link";}}
+}
+async function verifyCustomerLogin(){
+ const button=$("customer-login-verify");
+ if(!pendingLoginToken)return;
+ if(button){button.disabled=true;button.textContent="Verifying…";}
+ customerAuthMessage("Verifying your email and creating your secure session…");
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"verify",token:pendingLoginToken})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.customer)throw new Error(data.error||"This sign-in link could not be used. Request a new one.");
+  pendingLoginToken="";
+  renderCustomerAuth(data.customer);
+  message("You’re now signed in to your PhoneYa2 customer account.","success");
+ }catch(error){customerAuthMessage(error.message||"Email verification failed.","#a32d2d");}
+ finally{if(button){button.disabled=false;button.textContent="Continue securely";}}
+ const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("login");history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+}
+async function signOutCustomer(){
+ const button=$("customer-signout-button");if(button){button.disabled=true;button.textContent="Signing out…";}
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"logout"})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.error||"Could not sign out. Please retry.");
+  renderCustomerAuth(null);message("You have signed out of your PhoneYa2 customer account.","success");
+ }catch(error){customerAuthMessage(error.message||"Sign-out failed.","#a32d2d");}
+ finally{if(button){button.disabled=false;button.textContent="Sign out";}}
+}
 function encodeCart(items){const bytes=new TextEncoder().encode(JSON.stringify(items));let binary="";bytes.forEach(b=>binary+=String.fromCharCode(b));return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 let cachedOrders=[];
 let activeOrderFilter="all";
@@ -996,6 +1082,20 @@ async function restoreOrdersFromEmailLink(token){
   const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("restore");history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
  }
 }
+$("customer-login-form").addEventListener("submit",async event=>{
+ event.preventDefault();
+ await requestCustomerLogin($("customer-login-email").value);
+});
+$("customer-login-verify").addEventListener("click",verifyCustomerLogin);
+$("customer-signout-button").addEventListener("click",signOutCustomer);
+const loginToken=new URLSearchParams(location.search).get("login");
+if(loginToken){
+ pendingLoginToken=loginToken;
+ $("customer-login-form").classList.add("hidden");
+ $("customer-login-confirm").classList.remove("hidden");
+ customerAuthMessage("Confirm below to finish signing in. The link can only be used once.");
+}
+loadCustomerAuth();
 $("order-recovery-form").addEventListener("submit",async event=>{
  event.preventDefault();
  await recoverOrders($("recovery-email").value,true);
