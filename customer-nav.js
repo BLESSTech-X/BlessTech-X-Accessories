@@ -225,6 +225,7 @@ function setupEmbeddedDashboardDrawer(){
  close.setAttribute("aria-label","Close customer dashboard and return to the store");
  close.innerHTML='<span aria-hidden="true">✕</span><span>Close</span>';
  close.addEventListener("click",()=>window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin));
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin);}});
  topbar.appendChild(close);
  document.body.insertBefore(topbar,document.body.firstChild);
 }
