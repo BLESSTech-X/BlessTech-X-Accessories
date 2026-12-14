@@ -118,6 +118,10 @@ async function requestLogin(request, env, body) {
   const tokenHash = base64url(await digest(token));
   const now = new Date();
   const expiresAt = new Date(now.getTime() + LOGIN_SECONDS * 1000).toISOString();
+  await env.DB.prepare("DELETE FROM customer_auth_tokens WHERE expires_at<? OR (consumed_at IS NOT NULL AND created_at<?)")
+    .bind(now.toISOString(), new Date(now.getTime() - 2 * 86400000).toISOString()).run();
+  await env.DB.prepare("DELETE FROM customer_sessions WHERE expires_at<? OR (revoked_at IS NOT NULL AND created_at<?)")
+    .bind(now.toISOString(), new Date(now.getTime() - 7 * 86400000).toISOString()).run();
   await env.DB.prepare("UPDATE customer_auth_tokens SET consumed_at=? WHERE email=? COLLATE NOCASE AND consumed_at IS NULL")
     .bind(now.toISOString(), email).run();
   await env.DB.prepare("INSERT INTO customer_auth_tokens(id,email,token_hash,expires_at) VALUES(?,?,?,?)")
