@@ -285,6 +285,10 @@ export async function onRequest({ request, env }) {
         if (!/^\+?[0-9][0-9\s().-]{6,28}$/.test(phone)) return fail("Enter a valid delivery phone number.");
         if (line.length < 4) return fail("Enter the street, building or delivery address.");
         if (!city) return fail("Enter the delivery city or town.");
+        if (action === "address-update") {
+          const existing = await env.DB.prepare("SELECT id FROM customer_addresses WHERE id=? AND customer_id=? LIMIT 1").bind(id, customer.id).first();
+          if (!existing) return fail("That saved address could not be found.", 404);
+        }
         const now = new Date().toISOString();
         if (makeDefault) await env.DB.prepare("UPDATE customer_addresses SET is_default=0 WHERE customer_id=?").bind(customer.id).run();
         if (action === "address-create") {
