@@ -16,28 +16,34 @@ function installCustomerNavigationStyles(){
   /* The customer account belongs in the bottom navigation, not the header tabs. */
   body>nav.py2-quick-tabs>a[href="/account.html"],
   body>nav.py2-quick-tabs>a[href="account.html"]{display:none!important}
-  .bottom-nav .bnav-item.py2-customer-login-highlight{
+  .bottom-nav a[data-customer-nav],
+  .bottom-nav a.bnav-item.py2-customer-login-highlight{
    position:relative!important;isolation:isolate!important;
-   min-height:44px!important;padding:7px 9px!important;margin:2px 3px!important;
-   border:1px solid #8cc5ff!important;border-radius:12px!important;
+   display:flex!important;align-items:center!important;justify-content:center!important;
+   min-height:48px!important;max-height:52px!important;
+   padding:7px 10px!important;margin:4px 5px!important;
+   border:2px solid #8cc5ff!important;border-radius:13px!important;
    background:linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)!important;
    color:#fff!important;
-   box-shadow:0 3px 13px rgba(22,119,232,.28),inset 0 1px 0 rgba(255,255,255,.28)!important;
-   transition:transform .18s ease,box-shadow .18s ease!important;
+   box-shadow:0 4px 15px rgba(22,119,232,.42),inset 0 1px 0 rgba(255,255,255,.35)!important;
+   text-shadow:0 1px 2px rgba(0,0,0,.18)!important;
+   transform:none!important;
+   transition:filter .18s ease,box-shadow .18s ease!important;
   }
-  .bottom-nav .bnav-item.py2-customer-login-highlight i,
-  .bottom-nav .bnav-item.py2-customer-login-highlight span{
-   color:#fff!important;
+  .bottom-nav a[data-customer-nav] i,
+  .bottom-nav a[data-customer-nav] span,
+  .bottom-nav a.bnav-item.py2-customer-login-highlight i,
+  .bottom-nav a.bnav-item.py2-customer-login-highlight span{
+   color:#fff!important;font-weight:900!important;
   }
-  .bottom-nav .bnav-item.py2-customer-login-highlight i{
-   filter:drop-shadow(0 1px 2px rgba(0,0,0,.2));
+  .bottom-nav a[data-customer-nav] i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
+  .bottom-nav a[data-customer-nav]:hover,
+  .bottom-nav a.bnav-item.py2-customer-login-highlight:hover{
+   filter:brightness(1.08)!important;
+   box-shadow:0 5px 18px rgba(22,119,232,.5)!important;
   }
-  .bottom-nav .bnav-item.py2-customer-login-highlight:hover{
-   transform:translateY(-2px)!important;
-   box-shadow:0 5px 17px rgba(22,119,232,.38)!important;
-  }
-  .bottom-nav .bnav-item.py2-customer-login-highlight:focus-visible{
-   outline:3px solid #60a5fa!important;outline-offset:3px!important;
+  .bottom-nav a[data-customer-nav]:focus-visible{
+   outline:3px solid #60a5fa!important;outline-offset:2px!important;
   }
   .py2-customer-dashboard-drawer{
    position:fixed!important;inset:0!important;z-index:2147483000!important;
