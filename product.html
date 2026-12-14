@@ -1478,12 +1478,25 @@ let currentProd = null, galleryImages = [], galIdx = 0, qty = 1, isWished = fals
 
 function getWishlist() { try { return JSON.parse(localStorage.getItem('py2_wish')||'[]'); } catch(e) { return []; } }
 function saveWishlist(l) { try { localStorage.setItem('py2_wish', JSON.stringify(l)); } catch(e) {} }
+async function syncWishlistWithAccount(){
+  try{
+    const local=getWishlist().filter(x=>typeof x==='string'&&/^[a-z0-9][a-z0-9-]{0,179}$/i.test(x)).slice(0,200);
+    const response=await fetch('/api/customer-auth',{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:'wishlist-sync',slugs:local})});
+    if(!response.ok)return;
+    const data=await response.json().catch(()=>({}));
+    if(data.ok&&Array.isArray(data.slugs))saveWishlist([...new Set([...local,...data.slugs])].slice(0,200));
+  }catch(_){}
+}
+function syncWishlistChange(slug,added){
+  fetch('/api/customer-auth',{method:'POST',headers:{'content-type':'application/json',accept:'application/json'},credentials:'same-origin',cache:'no-store',body:JSON.stringify({action:added?'wishlist-add':'wishlist-remove',slug})}).catch(()=>{});
+}
 function toggleWish(slug) {
   let list = getWishlist();
   const i = list.indexOf(slug);
   if (i===-1) { list.push(slug); showToast('❤️ Saved to wishlist'); isWished=true; }
   else { list.splice(i,1); showToast('Removed from wishlist'); isWished=false; }
   saveWishlist(list);
+  syncWishlistChange(slug,i===-1);
   document.querySelectorAll('.wish-btn').forEach(b => {
     b.classList.toggle('wished', isWished);
     b.innerHTML = isWished ? '<i class="fa-solid fa-heart"></i> Saved' : '<i class="fa-regular fa-heart"></i> Save';
@@ -1940,6 +1953,7 @@ window.dismissNotif = function() {
 };
 
 async function loadProductPage() {
+  syncWishlistWithAccount();
   const slug = new URLSearchParams(window.location.search).get('id');
   if (!slug) { renderNotFound(''); return; }
   let product = null;
