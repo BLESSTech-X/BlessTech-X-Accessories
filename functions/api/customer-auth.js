@@ -182,6 +182,20 @@ export async function onRequest({ request, env }) {
     const action = String(body.action || "");
     if (action === "request-link") return await requestLogin(request, env, body);
     if (action === "verify") return await verifyLogin(request, env, body);
+    if (action === "update-profile") {
+      const customer = await currentCustomer(request, env);
+      if (!customer) return fail("Your customer session has expired. Please sign in again.", 401);
+      const displayName = clean(body.display_name, 100);
+      const phone = clean(body.phone, 30);
+      if (displayName.length < 2) return fail("Enter your name using at least 2 characters.");
+      if (phone && !/^\\+?[0-9][0-9\\s().-]{6,28}$/.test(phone)) return fail("Enter a valid phone number, or leave the field blank.");
+      const now = new Date().toISOString();
+      await env.DB.prepare("UPDATE customer_accounts SET display_name=?,phone=?,updated_at=? WHERE id=? AND status='active'")
+        .bind(displayName, phone, now, customer.id).run();
+      const updated = await env.DB.prepare("SELECT id,email,display_name,phone,email_verified_at FROM customer_accounts WHERE id=? LIMIT 1")
+        .bind(customer.id).first();
+      return json({ ok: true, customer: updated });
+    }
     if (action === "logout") {
       const raw = readCookie(request);
       if (raw) {
