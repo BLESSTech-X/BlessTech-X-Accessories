@@ -305,7 +305,7 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
     if(address.phone)$("phone").value=String(address.phone);
     const parts=[address.address_line,address.area,address.city].filter(Boolean);
     if(address.delivery_instructions)parts.push("Delivery instructions: "+address.delivery_instructions);
-    $("address").value=parts.join(", ");
+    $("address").value=parts.join(", ").slice(0,500);
   }
   function analyticsItems(){
     return [...cart.entries()].map(([slug, quantity])=>{
