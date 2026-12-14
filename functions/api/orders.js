@@ -832,6 +832,33 @@ export async function onRequest(context) {
           provider: "brevo", providerMessageId: statusEmail.providerMessageId || "", error: statusEmail.error || "",
           orderNumber: updatedOrder.order_number || "", metadata: { orderStatus: status }
         });
+        // Add an in-account notification for verified PhoneYa2 customers. This is
+        // best-effort so a notification-table issue can never block fulfilment.
+        try {
+          const customerEmail = cleanText(updatedOrder.customer_email, 254).toLowerCase();
+          if (customerEmail) {
+            const account = await env.DB.prepare(
+              "SELECT id FROM customer_accounts WHERE email=? COLLATE NOCASE AND status='active' LIMIT 1"
+            ).bind(customerEmail).first();
+            if (account?.id) {
+              const readableStatus = ({confirmed:"confirmed",processing:"being prepared",shipped:"on its way",delivered:"delivered",cancelled:"cancelled"})[status] || statusLabel;
+              const orderNumber = cleanText(updatedOrder.order_number || id, 100);
+              const changedAt = String(updatedOrder.updated_at || new Date().toISOString());
+              await env.DB.prepare(
+                "INSERT OR IGNORE INTO customer_notifications(id,customer_id,notification_type,title,message,target_url,dedupe_key,created_at) VALUES(?,?,?,?,?,?,?,?)"
+              ).bind(
+                crypto.randomUUID(), account.id, "order_status",
+                "Order status updated",
+                "Your order " + orderNumber + " is now " + readableStatus + ".",
+                "/account.html#account-panel",
+                "order-status:" + id + ":" + changedAt,
+                changedAt
+              ).run();
+            }
+          }
+        } catch (notificationError) {
+          console.error("PhoneYa2 customer in-account order notification could not be saved:", String(notificationError).slice(0, 180));
+        }
         if (!statusEmail.ok) console.error("PhoneYa2 order status email failed for", updatedOrder.order_number, statusEmail.error);
       }
       return json({ success: true, order: updatedOrder, status_email_sent: statusEmailSent, status_sms_sent: statusSmsSent });
