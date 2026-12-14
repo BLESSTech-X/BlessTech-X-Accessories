@@ -366,6 +366,19 @@ try {
   if (!account.includes('/api/customer-auth') || !account.includes('new URLSearchParams(location.search).get("login")')) {
     fail('Customer account page is not connected to passwordless customer authentication.');
   }
+  const customerOrders = fs.readFileSync(path.join(root, 'functions', 'api', 'customer.js'), 'utf8');
+  if (!customerOrders.includes('__Host-py2_customer') ||
+      !customerOrders.includes('JOIN customer_accounts a ON a.id=s.customer_id') ||
+      !customerOrders.includes('signedIn: true') ||
+      !customerOrders.includes('s.revoked_at IS NULL')) {
+    fail('Customer order API must load existing orders only from a valid, active customer-account session.');
+  }
+  if (!account.includes('data.signedIn') ||
+      !account.includes('await loadOrders();') ||
+      !account.includes('Do not mix another browser user')) {
+    fail('Customer account UI must refresh verified account orders and keep them separate from local device receipts.');
+  }
+  pass('Verified customer sessions connect to existing email-matched orders without merging another device user’s receipts.');
   pass('Customer identity migration, isolated passwordless authentication, and account sign-in UI are present.');
 } catch (error) {
   fail('Customer identity validation failed: ' + error.message);
