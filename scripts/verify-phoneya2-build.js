@@ -395,13 +395,14 @@ try {
     'recently-viewed-sync', 'recently-viewed-add',
     'address-list', 'address-create', 'address-update', 'address-delete',
     'notification-list', 'notification-read', 'notification-read-all',
-    'rewards-summary', 'preferences-get', 'preferences-update'
+    'rewards-summary', 'preferences-get', 'preferences-update',
+    'session-list', 'session-revoke', 'session-revoke-others'
   ]) if (!auth.includes(action)) fail('Customer account API is missing ' + action + '.');
   for (const id of [
     'customer-wishlist-section', 'customer-recent-section',
     'customer-recommendations-section', 'customer-addresses-section',
     'customer-notifications-section', 'customer-rewards-section',
-    'customer-preferences-form', 'customer-dashboard-nav'
+    'customer-preferences-form', 'customer-dashboard-nav', 'customer-sessions'
   ]) if (!account.includes('id="' + id + '"') && !account.includes('class="' + id + '"')) fail('Customer dashboard is missing ' + id + '.');
   const productPage = fs.readFileSync(path.join(root, 'product.html'), 'utf8');
   if (!productPage.includes('trackRecentlyViewed(slug)') || !productPage.includes('py2_recently_viewed')) {
