@@ -196,6 +196,30 @@ export async function onRequest({ request, env }) {
         .bind(customer.id).first();
       return json({ ok: true, customer: updated });
     }
+    if (action === "wishlist-sync" || action === "wishlist-add" || action === "wishlist-remove" || action === "wishlist-list") {
+      const customer = await currentCustomer(request, env);
+      if (!customer) return fail("Sign in to sync your wishlist across devices.", 401);
+      const validSlug = value => {
+        const slug = clean(value, 180).toLowerCase();
+        return /^[a-z0-9][a-z0-9-]{0,179}$/.test(slug) ? slug : "";
+      };
+      if (action === "wishlist-sync") {
+        const slugs = Array.isArray(body.slugs) ? body.slugs.slice(0, 200).map(validSlug).filter(Boolean) : [];
+        for (const slug of [...new Set(slugs)]) {
+          await env.DB.prepare("INSERT OR IGNORE INTO customer_wishlist(customer_id,product_slug) VALUES(?,?)").bind(customer.id, slug).run();
+        }
+      } else if (action === "wishlist-add") {
+        const slug = validSlug(body.slug);
+        if (!slug) return fail("Invalid product in wishlist.");
+        await env.DB.prepare("INSERT OR IGNORE INTO customer_wishlist(customer_id,product_slug) VALUES(?,?)").bind(customer.id, slug).run();
+      } else if (action === "wishlist-remove") {
+        const slug = validSlug(body.slug);
+        if (!slug) return fail("Invalid product in wishlist.");
+        await env.DB.prepare("DELETE FROM customer_wishlist WHERE customer_id=? AND product_slug=?").bind(customer.id, slug).run();
+      }
+      const rows = await env.DB.prepare("SELECT product_slug FROM customer_wishlist WHERE customer_id=? ORDER BY created_at DESC LIMIT 200").bind(customer.id).all();
+      return json({ ok: true, slugs: (rows.results || []).map(row => row.product_slug) });
+    }
     if (action === "logout") {
       const raw = readCookie(request);
       if (raw) {
