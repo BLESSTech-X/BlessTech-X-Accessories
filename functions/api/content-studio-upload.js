@@ -21,6 +21,6 @@ export async function onRequest({request,env}){
   });
   if(!response.ok){const detail=await response.text();throw new Error("GitHub image upload failed (HTTP "+response.status+"): "+detail.slice(0,220));}
   const result=await response.json();
-  return json({ok:true,path,url:"/"+path,commit:result.commit?.sha||null});
+  return json({ok:true,path,url:"/"+path,previewUrl:"https://raw.githubusercontent.com/BLESSTech-X/BlessTech-X-Accessories/main/"+path.split("/").map(encodeURIComponent).join("/"),commit:result.commit?.sha||null});
  }catch(error){return json({error:error?.message||"Image upload failed."},500);}
 }
