@@ -2916,19 +2916,24 @@ function renderCsGrid(cat) {
   });
 }
 
+let promotionCountdownInterval = null;
 function updatePromotionCountdown(settings) {
+  if (promotionCountdownInterval !== null) {
+    window.clearInterval(promotionCountdownInterval);
+    promotionCountdownInterval = null;
+  }
   const heroWrap = document.querySelector('.hero-offer-countdown-wrap');
   const flashTimer = document.getElementById('countdown');
   const flashBadge = document.querySelector('#flash-section .flash-badge');
   const start = Date.parse(settings && settings.promotion_start || '');
   const end = Date.parse(settings && settings.promotion_end || '');
-  const active = !!(settings && settings.promotion_active === true && Number.isFinite(start) && Number.isFinite(end) && end > start && Date.now() >= start && Date.now() < end);
+  const enabled = settings && (settings.promotion_active === true || String(settings.promotion_active).toLowerCase() === 'true');
+  const active = !!(enabled && Number.isFinite(start) && Number.isFinite(end) && end > start && Date.now() >= start && Date.now() < end);
   [heroWrap, flashTimer, flashBadge].forEach(el => { if (el) el.hidden = !active; });
   const heroLabel = document.querySelector('.hero-offer-countdown-caption');
   if (heroLabel && active) heroLabel.textContent = 'OFFER ENDS IN';
   if (!active) return;
   const pad = n => String(n).padStart(2, '0');
-  let timer = null;
   const update = () => {
     const seconds = Math.max(0, Math.floor((end - Date.now()) / 1000));
     const values = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60];
@@ -2938,13 +2943,13 @@ function updatePromotionCountdown(settings) {
     });
     if (seconds <= 0) {
       [heroWrap, flashTimer, flashBadge].forEach(el => { if (el) el.hidden = true; });
-      window.clearInterval(timer);
+      if (promotionCountdownInterval !== null) window.clearInterval(promotionCountdownInterval);
+      promotionCountdownInterval = null;
     }
   };
   update();
-  timer = window.setInterval(update, 1000);
+  if (Date.now() < end) promotionCountdownInterval = window.setInterval(update, 1000);
 }
-
 function initHero() {
   const slidesEl = document.getElementById('hero-slides');
   const slides = slidesEl ? Array.from(slidesEl.querySelectorAll('.hero-slide')) : [];
