@@ -927,6 +927,7 @@ function readAccountWishlist(){
 }
 function renderAccountWishlist(slugs){
  const host=$("customer-wishlist");if(!host)return;host.replaceChildren();
+ const clearButton=$("clear-wishlist");if(clearButton)clearButton.disabled=!slugs.length;
  if(!slugs.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Your wishlist is empty. Save products from the shop and they’ll appear here.";const link=document.createElement("a");link.className="btn primary";link.href="/shop.html";link.textContent="Explore the shop";empty.append(document.createElement("br"),link);host.append(empty);return;}
  slugs.forEach(slug=>{
   const card=document.createElement("article");card.className="customer-wishlist-card";
@@ -958,6 +959,7 @@ function readAccountRecentlyViewed(){
 }
 function renderAccountRecentlyViewed(slugs){
  const host=$("customer-recent");if(!host)return;host.replaceChildren();
+ const clearButton=$("clear-recent");if(clearButton)clearButton.disabled=!slugs.length;
  if(!slugs.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Products you view will appear here. Explore the shop to get started.";const link=document.createElement("a");link.className="btn primary";link.href="/shop.html";link.textContent="Explore the shop";empty.append(document.createElement("br"),link);host.append(empty);return;}
  slugs.forEach((slug,index)=>{
   const card=document.createElement("article");card.className="customer-recent-card";
@@ -1047,6 +1049,7 @@ function renderCustomerNotifications(rows,unreadCount=0){
  const host=$("customer-notifications");if(!host)return;host.replaceChildren();
  const count=$("customer-notification-count");if(count)count.textContent=Number(unreadCount||0)+" new";
  const markAll=$("mark-notifications-read");if(markAll)markAll.disabled=!signedInCustomer||Number(unreadCount||0)===0;
+ const clearRead=$("clear-read-notifications");if(clearRead)clearRead.disabled=!signedInCustomer||!rows.some(item=>Number(item.is_read)===1);
  if(!signedInCustomer){const empty=document.createElement("div");empty.className="empty";empty.textContent="Sign in to receive important account and order updates.";host.append(empty);return;}
  if(!rows.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="You’re all caught up. New order status updates will appear here.";host.append(empty);return;}
  rows.forEach(item=>{
