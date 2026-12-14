@@ -246,11 +246,17 @@ export async function onRequest({ request, env }) {
       ).bind(customer.id).all();
       return json({ ok: true, active: false, points_balance: Number(balance?.points || 0), entries: rows.results || [] });
     }
-    if (action === "notification-list" || action === "notification-read" || action === "notification-read-all") {
+    if (action === "notification-list" || action === "notification-read" || action === "notification-read-all" || action === "notification-dismiss" || action === "notification-clear-read") {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Sign in to view your PhoneYa2 notifications.", 401);
       const now = new Date().toISOString();
-      if (action === "notification-read") {
+      if (action === "notification-dismiss") {
+        const id = clean(body.id, 80);
+        if (!id) return fail("Choose a notification to dismiss.");
+        await env.DB.prepare("DELETE FROM customer_notifications WHERE id=? AND customer_id=?").bind(id, customer.id).run();
+      } else if (action === "notification-clear-read") {
+        await env.DB.prepare("DELETE FROM customer_notifications WHERE customer_id=? AND is_read=1").bind(customer.id).run();
+      } else if (action === "notification-read") {
         const id = clean(body.id, 80);
         if (!id) return fail("Choose a notification to mark as read.");
         await env.DB.prepare("UPDATE customer_notifications SET is_read=1,read_at=? WHERE id=? AND customer_id=?")
