@@ -854,7 +854,8 @@ body:has(#account-panel) main>#recognition-panel{
   <div id="customer-wishlist" class="customer-wishlist-grid" aria-live="polite"><div class="empty">Loading your saved products…</div></div>
 </section>
 <section id="customer-recent-section" class="panel" aria-labelledby="customer-recent-title">
-  <div class="toolbar"><div><h2 id="customer-recent-title">Recently viewed</h2><p class="muted" style="margin:0">Pick up where you left off. Your latest product views stay on this device and sync when signed in.</p></div><button class="btn secondary" id="refresh-recent" type="button">↻ Refresh history</button></div>
+  <div class="toolbar"><div><h2 id="customer-recent-title">Recently viewed</h2><p class="muted" style="margin:0">Pick up where you left off. Remove individual products or clear this history whenever you want.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" id="refresh-recent" type="button">↻ Refresh</button><button class="btn secondary" id="clear-recent" type="button">Clear history</button></div></div>
+  <p id="customer-recent-message" class="small" role="status" aria-live="polite"></p>
   <div id="customer-recent" class="customer-recent-grid" aria-live="polite"><div class="empty">Your recently viewed products will appear here.</div></div>
 </section>
 </section>
@@ -957,7 +958,8 @@ function renderAccountRecentlyViewed(slugs){
   const title=document.createElement("a");title.href=href;title.className="customer-recent-name";title.textContent=customerProductTitle(slug);
   const meta=document.createElement("span");meta.className="customer-recent-meta";meta.textContent=index===0?"Most recently viewed":"Viewed recently";
   const open=document.createElement("a");open.href=href;open.className="customer-recent-open";open.textContent="View product →";
-  card.append(title,meta,open);host.append(card);
+  const remove=document.createElement("button");remove.type="button";remove.className="btn secondary customer-recent-remove";remove.dataset.recentRemove=slug;remove.textContent="Remove";
+  card.append(title,meta,open,remove);host.append(card);
  });
 }
 async function syncAccountRecentlyViewed(){
@@ -973,6 +975,25 @@ async function syncAccountRecentlyViewed(){
    renderAccountRecentlyViewed(merged);
   }
  }catch(_){}
+}
+async function manageRecentlyViewed(action,slug=""){
+ const status=$("customer-recent-message");
+ const button=$("clear-recent");
+ if(status)status.textContent=action==="recently-viewed-clear"?"Clearing your viewing history…":"Removing product…";
+ if(button)button.disabled=true;
+ try{
+  if(signedInCustomer){
+   const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(action==="recently-viewed-clear"?{action}:{action,slug})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.ok)throw new Error(data.error||"Could not update your viewing history.");
+  }
+  const next=action==="recently-viewed-clear"?[]:readAccountRecentlyViewed().filter(item=>item!==slug);
+  try{localStorage.setItem("py2_recently_viewed",JSON.stringify(next));}catch(_){}
+  renderAccountRecentlyViewed(next);
+  if(status)status.textContent=action==="recently-viewed-clear"?"Your recently viewed history has been cleared.":"Product removed from recently viewed.";
+ }catch(error){
+  if(status)status.textContent=error.message||"Could not update your viewing history.";
+ }finally{if(button)button.disabled=false;}
 }
 async function loadCustomerRewards(){
  const points=$("customer-reward-points"),status=$("customer-reward-status"),history=$("customer-reward-history");
@@ -1457,6 +1478,14 @@ $("customer-signout-button").addEventListener("click",signOutCustomer);
 $("customer-profile-form").addEventListener("submit",saveCustomerProfile);
 $("refresh-wishlist").addEventListener("click",()=>{if(signedInCustomer)syncAccountWishlist();else renderAccountWishlist(readAccountWishlist());});
 $("refresh-recent")?.addEventListener("click",()=>syncAccountRecentlyViewed());
+$("clear-recent")?.addEventListener("click",()=>{
+ if(!readAccountRecentlyViewed().length){const status=$("customer-recent-message");if(status)status.textContent="Your recently viewed history is already empty.";return;}
+ if(window.confirm("Clear all products from your recently viewed history?"))manageRecentlyViewed("recently-viewed-clear");
+});
+$("customer-recent")?.addEventListener("click",event=>{
+ const button=event.target.closest("[data-recent-remove]");
+ if(button)manageRecentlyViewed("recently-viewed-remove",button.dataset.recentRemove||"");
+});
 $("refresh-recommendations")?.addEventListener("click",()=>{recommendationCatalogPromise=null;loadRecommendedProducts();});
 $("customer-address-form")?.addEventListener("submit",saveCustomerAddress);
 $("address-cancel-edit")?.addEventListener("click",resetAddressForm);
