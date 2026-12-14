@@ -196,6 +196,51 @@ export async function onRequest({ request, env }) {
         .bind(customer.id).first();
       return json({ ok: true, customer: updated });
     }
+    if (action === "notification-list" || action === "notification-read" || action === "notification-read-all") {
+      const customer = await currentCustomer(request, env);
+      if (!customer) return fail("Sign in to view your PhoneYa2 notifications.", 401);
+      const now = new Date().toISOString();
+      if (action === "notification-read") {
+        const id = clean(body.id, 80);
+        if (!id) return fail("Choose a notification to mark as read.");
+        await env.DB.prepare("UPDATE customer_notifications SET is_read=1,read_at=? WHERE id=? AND customer_id=?")
+          .bind(now, id, customer.id).run();
+      } else if (action === "notification-read-all") {
+        await env.DB.prepare("UPDATE customer_notifications SET is_read=1,read_at=? WHERE customer_id=? AND is_read=0")
+          .bind(now, customer.id).run();
+      } else {
+        const orders = await env.DB.prepare(
+          "SELECT id,order_number,status FROM orders WHERE lower(customer_email)=lower(?) ORDER BY created_at DESC LIMIT 50"
+        ).bind(customer.email).all();
+        for (const order of orders.results || []) {
+          const status = clean(order.status || "pending", 40).toLowerCase();
+          const previous = await env.DB.prepare(
+            "SELECT last_status FROM customer_order_status_checkpoints WHERE customer_id=? AND order_id=? LIMIT 1"
+          ).bind(customer.id, String(order.id)).first();
+          if (!previous) {
+            await env.DB.prepare(
+              "INSERT OR IGNORE INTO customer_order_status_checkpoints(customer_id,order_id,last_status,checked_at) VALUES(?,?,?,?)"
+            ).bind(customer.id, String(order.id), status, now).run();
+          } else if (previous.last_status !== status) {
+            const orderNumber = clean(order.order_number || order.id, 100);
+            const readable = status.replace(/[_-]+/g, " ").replace(/\b\w/g, letter => letter.toUpperCase());
+            const dedupeKey = "order-status:" + String(order.id) + ":" + status;
+            await env.DB.prepare(
+              "INSERT OR IGNORE INTO customer_notifications(id,customer_id,notification_type,title,message,target_url,dedupe_key,created_at) VALUES(?,?,?,?,?,?,?,?)"
+            ).bind(crypto.randomUUID(), customer.id, "order_status", "Order status updated", "Your order " + orderNumber + " is now " + readable + ".", "/account.html", dedupeKey, now).run();
+            await env.DB.prepare(
+              "UPDATE customer_order_status_checkpoints SET last_status=?,checked_at=? WHERE customer_id=? AND order_id=?"
+            ).bind(status, now, customer.id, String(order.id)).run();
+          }
+        }
+      }
+      const rows = await env.DB.prepare(
+        "SELECT id,notification_type,title,message,target_url,is_read,created_at,read_at FROM customer_notifications WHERE customer_id=? ORDER BY created_at DESC LIMIT 50"
+      ).bind(customer.id).all();
+      const unread = await env.DB.prepare("SELECT COUNT(*) AS total FROM customer_notifications WHERE customer_id=? AND is_read=0")
+        .bind(customer.id).first();
+      return json({ ok: true, notifications: rows.results || [], unread_count: Number(unread?.total || 0) });
+    }
     if (action === "address-list" || action === "address-create" || action === "address-update" || action === "address-delete") {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Sign in to manage your saved delivery addresses.", 401);
