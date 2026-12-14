@@ -196,6 +196,22 @@ export async function onRequest({ request, env }) {
         .bind(customer.id).first();
       return json({ ok: true, customer: updated });
     }
+    if (action === "preferences-get" || action === "preferences-update") {
+      const customer = await currentCustomer(request, env);
+      if (!customer) return fail("Sign in to manage your communication preferences.", 401);
+      if (action === "preferences-update") {
+        const promotional = body.promotional_email_opt_in === true || body.promotional_email_opt_in === 1 ? 1 : 0;
+        const personalised = body.personalised_recommendations === false || body.personalised_recommendations === 0 ? 0 : 1;
+        await env.DB.prepare(
+          "INSERT INTO customer_preferences(customer_id,promotional_email_opt_in,personalised_recommendations,updated_at) VALUES(?,?,?,?) " +
+          "ON CONFLICT(customer_id) DO UPDATE SET promotional_email_opt_in=excluded.promotional_email_opt_in,personalised_recommendations=excluded.personalised_recommendations,updated_at=excluded.updated_at"
+        ).bind(customer.id, promotional, personalised, new Date().toISOString()).run();
+      }
+      const prefs = await env.DB.prepare(
+        "SELECT promotional_email_opt_in,personalised_recommendations,updated_at FROM customer_preferences WHERE customer_id=? LIMIT 1"
+      ).bind(customer.id).first();
+      return json({ ok: true, preferences: prefs || { promotional_email_opt_in: 0, personalised_recommendations: 1 } });
+    }
     if (action === "rewards-summary") {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Sign in to view your PhoneYa2 rewards.", 401);
