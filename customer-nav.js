@@ -102,6 +102,7 @@ function closeCustomerDashboard(){
   try{activeTrigger.focus({preventScroll:true});}catch(_){activeTrigger.focus();}
  }
  activeTrigger=null;
+ refreshCustomerNavigation();
 }
 
 function openCustomerDashboard(trigger){
