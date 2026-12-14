@@ -304,3 +304,5 @@ document.addEventListener("change",async e=>{if(e.target.id==="studioMediaUpload
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy-media]");if(b){const v=b.dataset.copyMedia;try{await navigator.clipboard.writeText(v);toast("Image path copied.");}catch{toast(v);}}});
 $("#studioPublishTop").addEventListener("click",publish);
 (async()=>{if(!await checkSession())return;try{if(!window.jsyaml)throw Error("YAML library did not load.");await loadStudioSchema();setView(location.hash.slice(1)||"overview");loadAll().catch(e=>{console.error("Studio background data load failed",e);toast("Some dashboard data could not load: "+e.message);});}catch(e){toast("Studio could not start: "+e.message);}})();
+
+})();
