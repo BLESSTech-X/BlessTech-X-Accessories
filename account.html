@@ -865,6 +865,13 @@ body:has(#account-panel) main>#recognition-panel{
     <article><strong>Need help?</strong><p>Questions about an order, delivery or product? Contact the PhoneYa2 team.</p><a class="customer-recent-open" href="/contact.html">Contact PhoneYa2 →</a></article>
     <article><strong>Your account security</strong><p>Your email is verified for sign-in. Your customer session is protected by a secure, HttpOnly cookie and expires automatically. Sign out when using a shared device.</p><button class="btn secondary" id="security-signout" type="button">Sign out of this device</button></article>
     <article><strong>Your personal information</strong><p>Your saved profile and delivery addresses are used to provide your account and fulfil orders. Promotional messages remain separate from essential account and order updates.</p><a class="customer-recent-open" href="/privacy-policy.html">Read the privacy policy →</a></article>
+    <article style="grid-column:1/-1"><strong>Communication & personalisation preferences</strong><p>Choose whether to receive optional promotions and whether browsing and shopping activity can shape product recommendations. Essential order, security and account messages remain enabled.</p>
+      <form id="customer-preferences-form" style="display:grid;gap:12px;margin-top:12px">
+        <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px"><input id="preference-promotional" type="checkbox" style="width:18px;height:18px;margin-top:1px"><span><b>Optional offers and product promotions</b><br><span class="muted">Receive occasional product announcements, offers and seasonal promotions by email.</span></span></label>
+        <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px"><input id="preference-personalised" type="checkbox" checked style="width:18px;height:18px;margin-top:1px"><span><b>Personalised product recommendations</b><br><span class="muted">Use your browsing, wishlist and order categories to improve the products shown in “Picked for you”.</span></span></label>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn primary" id="preferences-save" type="submit">Save preferences</button><span id="preferences-message" class="small" role="status"></span></div>
+      </form>
+    </article>
   </div>
 </section>
 <section id="customer-notifications-section" class="panel" aria-labelledby="customer-notifications-title">
@@ -1073,6 +1080,30 @@ async function deleteCustomerAddress(id){
   customerAddresses=Array.isArray(data.addresses)?data.addresses:[];renderCustomerAddresses(customerAddresses);addressMessage("Saved address removed.");
  }catch(error){addressMessage(error.message||"Address could not be removed.","#a32d2d");}
 }
+let customerPreferences={promotional_email_opt_in:0,personalised_recommendations:1};
+async function loadCustomerPreferences(){
+ if(!signedInCustomer)return;
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"preferences-get"})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok||!data.preferences)return;
+  customerPreferences=data.preferences;
+  $("preference-promotional").checked=Number(customerPreferences.promotional_email_opt_in)===1;
+  $("preference-personalised").checked=Number(customerPreferences.personalised_recommendations)!==0;
+  loadRecommendedProducts();
+ }catch(_){}
+}
+async function saveCustomerPreferences(event){
+ event.preventDefault();const button=$("preferences-save"),messageEl=$("preferences-message");
+ button.disabled=true;button.textContent="Saving…";
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"preferences-update",promotional_email_opt_in:$("preference-promotional").checked,personalised_recommendations:$("preference-personalised").checked})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not save your preferences.");
+  customerPreferences=data.preferences||customerPreferences;
+  if(messageEl){messageEl.style.color="#17613c";messageEl.textContent="Preferences saved.";}
+  loadRecommendedProducts();
+ }catch(error){if(messageEl){messageEl.style.color="#a32d2d";messageEl.textContent=error.message||"Could not save preferences.";}}
+ finally{button.disabled=false;button.textContent="Save preferences";}
+}
 let recommendationCatalogPromise=null;
 async function loadRecommendedProducts(){
  const host=$("customer-recommendations");if(!host)return;
@@ -1088,7 +1119,7 @@ async function loadRecommendedProducts(){
   const bySlug=new Map(catalog.filter(item=>item&&validSlug(item.slug)).map(item=>[item.slug,item]));
   const categoryScores=new Map();
   const addInterest=(slug,weight)=>{const item=bySlug.get(slug);const category=String(item?.category||"").toLowerCase();if(category)categoryScores.set(category,(categoryScores.get(category)||0)+weight);};
-  recent.forEach(slug=>addInterest(slug,3));wishlist.forEach(slug=>addInterest(slug,4));purchased.forEach(slug=>addInterest(slug,2));
+  if(Number(customerPreferences.personalised_recommendations)!==0){recent.forEach(slug=>addInterest(slug,3));wishlist.forEach(slug=>addInterest(slug,4));purchased.forEach(slug=>addInterest(slug,2));}
   const excluded=new Set(interestSlugs);
   const ranked=catalog.filter(item=>item&&validSlug(item.slug)&&!excluded.has(item.slug)&&Number(item.stock)>0&&item.visibility?.store!==false)
    .map(item=>({...item,score:(categoryScores.get(String(item.category||"").toLowerCase())||0)+(item.featured?0.35:0)+(Number(item.original_price)>Number(item.price)&&Number(item.price)>0?0.2:0)}))
@@ -1111,7 +1142,7 @@ function customerAuthMessage(text,color="#596985"){
 }
 function renderCustomerAuth(customer){
  signedInCustomer=customer||null;
- if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();loadCustomerAddresses();loadCustomerNotifications();loadCustomerRewards();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());renderCustomerAddresses([]);renderCustomerNotifications([]);}
+ if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();loadCustomerAddresses();loadCustomerNotifications();loadCustomerRewards();loadCustomerPreferences();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());renderCustomerAddresses([]);renderCustomerNotifications([]);}
  $("customer-login-form")?.classList.toggle("hidden",!!signedInCustomer||!!pendingLoginToken);
  $("customer-login-confirm")?.classList.toggle("hidden",!pendingLoginToken||!!signedInCustomer);
  $("customer-signed-in")?.classList.toggle("hidden",!signedInCustomer);
@@ -1393,6 +1424,8 @@ $("refresh-addresses")?.addEventListener("click",loadCustomerAddresses);
 $("mark-notifications-read")?.addEventListener("click",markAllCustomerNotificationsRead);
 $("refresh-rewards")?.addEventListener("click",loadCustomerRewards);
 $("security-signout")?.addEventListener("click",signOutCustomer);
+$("customer-preferences-form")?.addEventListener("submit",saveCustomerPreferences);
+
 
 
 
