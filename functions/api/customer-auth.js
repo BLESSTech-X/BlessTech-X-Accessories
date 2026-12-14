@@ -332,6 +332,9 @@ export async function onRequest({ request, env }) {
         if (!id) return fail("Choose a saved address to remove.");
         await env.DB.prepare("DELETE FROM customer_addresses WHERE id=? AND customer_id=?").bind(id, customer.id).run();
       }
+      await env.DB.prepare(
+        "UPDATE customer_addresses SET is_default=1 WHERE customer_id=? AND id=(SELECT id FROM customer_addresses WHERE customer_id=? ORDER BY updated_at DESC,created_at DESC LIMIT 1) AND NOT EXISTS(SELECT 1 FROM customer_addresses WHERE customer_id=? AND is_default=1)"
+      ).bind(customer.id, customer.id, customer.id).run();
       const rows = await env.DB.prepare(
         "SELECT id,label,recipient_name,phone,address_line,area,city,delivery_instructions,is_default,created_at,updated_at FROM customer_addresses WHERE customer_id=? ORDER BY is_default DESC,updated_at DESC LIMIT 30"
       ).bind(customer.id).all();
