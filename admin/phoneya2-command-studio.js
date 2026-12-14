@@ -133,59 +133,68 @@ function setView(view){state.view=view;state.current=null;$$(".studio-view").for
 function tile(view,icon,title,desc,count){return '<button class="workspace-tile workspace-module" data-jump="'+view+'"><span class="workspace-tile-icon">'+icon+'</span><span class="workspace-tile-copy"><b>'+title+'</b><small>'+desc+'</small></span><span class="workspace-tile-count">'+(count??"›")+'</span></button>';}
 function renderOverview(){const p=state.records.products||[],c=state.records.categories||[],b=state.records.blog||[];$("#studioStats").innerHTML=[[p.length,"Products","Website catalogue"],[c.length,"Categories","Product groups"],[b.length,"Blog posts","Editorial content"],[state.media.length,"Media assets","Website images"]].map(x=>'<div class="stat"><label>'+x[1]+'</label><strong>'+x[0]+'</strong><small>'+x[2]+'</small></div>').join("");$("#studioWorkspace").innerHTML=tile("products","▣","Products","Product details, pricing & galleries",p.length)+tile("categories","▦","Product categories","Shop navigation & organisation",c.length)+tile("blog","▤","Blog & updates","Articles, tips & announcements",b.length)+tile("comments","✉","Blog comments","Reader submissions & moderation",(state.records.comments||[]).length)+tile("homepage","⌂","Homepage","Hero, promotions & storefront copy","›")+tile("site-settings","⚙","Site settings","About, contact & shared wording","›")+tile("campaigns","✦","Seasonal campaigns","Campaign controls & saved seasons","›")+tile("media","▧","Media library","Upload & reuse website images",state.media.length);}
 function getRecordList(view){if(view==="homepage")return [{path:jsonFiles.homepage.path,name:"Homepage"}];if(view==="site-settings")return ["about","contact","sitewide","recent"].map(k=>({path:jsonFiles[k].path,name:jsonFiles[k].label,key:k}));if(view==="campaigns")return [{path:jsonFiles.campaignControl.path,name:jsonFiles.campaignControl.label,key:"campaignControl"},...(state.records.presets||[])];return state.records[view]||[];}
+function categoryKey(value){return String(value??"").normalize("NFKD").toLowerCase().replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
+function getProductCategoryOptions(){
+ const rows=state.records.categories||[],cache=state.previews.categories||[],byLabel=new Map();
+ rows.forEach(row=>{
+  const data=cache[row.path]||{};
+  if(data.active===false)return;
+  const key=row.path.split("/").pop().replace(/\\.md$/i,"");
+  const label=String(data.title||row.name||key).trim();
+  if(!label)return;
+  const item={key,label,sort:Number(data.sort_order)||100,aliases:new Set([key,categoryKey(key),categoryKey(label),label.toLowerCase()])};
+  const old=byLabel.get(label.toLowerCase());
+  if(!old||categoryKey(label)===key)byLabel.set(label.toLowerCase(),item);
+ });
+ return Array.from(byLabel.values()).sort((a,b)=>a.sort-b.sort||a.label.localeCompare(b.label));
+}
 function renderCollection(view){
  const root=$("#studioEditor-"+view);if(!root)return;
- let rows=getRecordList(view).slice();
+ const rows=getRecordList(view).slice();
  const collectionName={products:"products",categories:"product_categories",blog:"blog_posts",comments:"blog_comments"}[view];
  const sortable=(studioSchema?.collections||[]).find(x=>x.name===collectionName)?.sortable_fields||[];
  const sortBy=state.sortBy[view]||"";
  const filters=state.filters[view]||(state.filters[view]={search:"",category:""});
- const cache=state.previews[view]||{};
- const categoryRows=state.records.categories||[];
- const categoryMap=new Map();
- categoryRows.forEach(row=>{
-  const data=(state.previews.categories||{})[row.path]||{};
-  if(data.active===false)return;
-  const key=row.path.split("/").pop().replace(/\.md$/i,"");
-  const label=String(data.title||row.name||key).trim();
-  if(!label)return;
-  const canonical=label.toLocaleLowerCase();
-  if(!Array.from(categoryMap.values()).some(x=>x.label.toLocaleLowerCase()===canonical))categoryMap.set(key,{label,sort:Number(data.sort_order)||100});
- });
- if(sortBy){rows.sort((a,b)=>{const av=cache[a.path]?.[sortBy]??"",bv=cache[b.path]?.[sortBy]??"";return typeof av==="number"&&typeof bv==="number"?av-bv:String(av).localeCompare(String(bv),undefined,{numeric:true,sensitivity:"base"});});}
- const categoryOptions=view==="products"?'<option value="">All categories</option>'+Array.from(categoryMap.entries()).sort((a,b)=>a[1].sort-b[1].sort||a[1].label.localeCompare(b[1].label)).map(([value,item])=>'<option value="'+esc(value)+'"'+(filters.category===value?" selected":"")+'>'+esc(item.label)+'</option>').join(""):"";
- const search='<label class="studio-filter-search"><span aria-hidden="true">⌕</span><input id="studioSearch" type="search" value="'+esc(filters.search)+'" placeholder="Search products by name, price or details…" aria-label="Search products"></label>';
+ const categoryOptions=view==="products"?'<option value="">All categories</option>'+getProductCategoryOptions().map(item=>'<option value="'+esc(item.key)+'"'+(filters.category===item.key?" selected":"")+'>'+esc(item.label)+'</option>').join(""):"";
+ const search='<label class="studio-filter-search"><span aria-hidden="true">⌕</span><input id="studioSearch" type="search" value="'+esc(filters.search)+'" placeholder="Search products…" aria-label="Search products"></label>';
  const category=view==="products"?'<label class="studio-filter-select"><span>Category</span><select id="studioCategoryFilter" aria-label="Filter products by category">'+categoryOptions+'</select></label>':"";
- const sort=sortable.length?'<label class="studio-filter-select studio-sort-select"><span>Sort by</span><select id="studioSort" aria-label="Sort content"><option value="">Default order</option>'+sortable.map(k=>'<option value="'+esc(k)+'"'+(sortBy===k?" selected":"")+'>'+esc(k.replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase()))+'</option>').join("")+'</select></label>':"";
- const tools='<div class="studio-filter-panel"><div class="studio-filter-controls">'+search+category+sort+'</div><div class="studio-filter-footer"><span>Showing <b id="studioVisibleCount">'+rows.length+'</b> of <b>'+rows.length+'</b> products</span><button type="button" class="studio-filter-reset" id="studioFilterReset">Clear filters</button></div></div>';
+ const sort=sortable.length?'<label class="studio-filter-select studio-sort-select"><span>Sort</span><select id="studioSort" aria-label="Sort content"><option value="">Default order</option>'+sortable.map(k=>'<option value="'+esc(k)+'"'+(sortBy===k?" selected":"")+'>'+esc(k.replace(/_/g," ").replace(/\\b\\w/g,x=>x.toUpperCase()))+'</option>').join("")+'</select></label>':"";
+ const tools='<div class="studio-filter-panel"><div class="studio-filter-controls">'+search+category+sort+'</div><div class="studio-filter-footer"><span id="studioFilterSummary">Showing <b id="studioVisibleCount">0</b> of <b>'+rows.length+'</b> products</span><button type="button" class="studio-filter-reset" id="studioFilterReset">Clear filters</button></div></div>';
  const toolbar=view==="products"?tools:'<div class="workspace-toolbar"><span class="workspace-hint">✦ Content changes publish to GitHub main</span><div class="studio-list-tools">'+search+sort+'</div></div>';
- root.innerHTML=toolbar+'<section class="content-library"><div class="library-head"><div><h2>'+esc(groupMap[view]||view)+' <span class="library-count">'+rows.length+'</span></h2></div>'+(collections[view]?.create?'<button class="btn primary" data-new="'+view+'">＋ Add new</button>':"")+'</div><div class="visual-content-grid" id="studioCards">'+rows.map((r,i)=>{const loaded=state.current?.path===r.path?state.current.data:cache[r.path]||null;return card(r,loaded,i,view);}).join("")+'</div>'+(rows.length?"":'<div class="library-empty">No entries found in this section yet.</div>')+'</section>';
+ root.innerHTML=toolbar+'<section class="content-library"><div class="library-head"><div><h2>'+esc(groupMap[view]||view)+' <span class="library-count">'+rows.length+'</span></h2></div>'+(collections[view]?.create?'<button class="btn primary" data-new="'+view+'">＋ Add new</button>':"")+'</div><div class="visual-content-grid" id="studioCards"></div><div class="library-empty" id="studioNoMatches" hidden>No products match these filters. Try another search or clear the filters.</div></section>';
  applyCollectionFilters(view);
 }
 function applyCollectionFilters(view){
+ const root=$("#studioCards");if(!root)return;
  const filters=state.filters[view]||{search:"",category:""};
- const cards=$$("#studioCards .visual-content-card");
- const categoryRecords=state.records.categories||[];
- const categoryData=state.previews.categories||{};
- const categoryLabels=new Map(categoryRecords.map(row=>{const key=row.path.split("/").pop().replace(/\.md$/i,"");return [key,String(categoryData[row.path]?.title||key).trim().toLowerCase()];}));
- let visible=0;
- cards.forEach(card=>{
-  const path=card.querySelector("[data-open-path]")?.getAttribute("data-open-path")||"";
-  const data=(state.previews[view]||{})[path]||{};
-  const rawCategory=String(data.category||"").trim();
-  const selected=String(filters.category||"").trim();
-  const productCategoryLabel=categoryLabels.get(rawCategory)||rawCategory.toLowerCase();
-  const selectedLabel=categoryLabels.get(selected)||selected.toLowerCase();
-  const haystack=[card.textContent,path,data.title,data.category,data.description,data.sales_hook,data.price,data.stock].join(" ").toLowerCase();
-  const matchesSearch=!filters.search||haystack.includes(filters.search.toLowerCase());
-  const matchesCategory=view!=="products"||!selected||(rawCategory===selected||productCategoryLabel===selectedLabel);
-  const show=matchesSearch&&matchesCategory;
-  card.hidden=!show;
-  card.style.display=show?"":"none";
-  if(show)visible++;
- });
- const count=$("#studioVisibleCount");if(count)count.textContent=visible;
- const reset=$("#studioFilterReset");if(reset)reset.disabled=!filters.search&&!filters.category;
+ let rows=getRecordList(view).slice();
+ const cache=state.previews[view]||{};
+ const categories=getProductCategoryOptions();
+ const selected=categories.find(item=>item.key===filters.category);
+ const selectedAliases=selected?selected.aliases:new Set();
+ if(view==="products"&&filters.category){
+  rows=rows.filter(row=>{
+   const raw=String(cache[row.path]?.category??"").trim();
+   const data=cache[row.path]||{};
+   const aliases=[raw,categoryKey(raw),raw.toLowerCase()];
+   return aliases.some(alias=>selectedAliases.has(alias));
+  });
+ }
+ if(filters.search){
+  const query=filters.search.trim().toLocaleLowerCase();
+  rows=rows.filter(row=>{
+   const data=cache[row.path]||{};
+   const searchable=[row.name,row.path,...Object.values(data).flatMap(value=>typeof value==="string"||typeof value==="number"?[String(value)]:Array.isArray(value)?value.map(x=>typeof x==="object"?JSON.stringify(x):String(x)):[])].join(" ").toLocaleLowerCase();
+   return searchable.includes(query);
+  });
+ }
+ const sortBy=state.sortBy[view]||"";
+ if(sortBy)rows.sort((a,b)=>{const av=cache[a.path]?.[sortBy]??"",bv=cache[b.path]?.[sortBy]??"";return typeof av==="number"&&typeof bv==="number"?av-bv:String(av).localeCompare(String(bv),undefined,{numeric:true,sensitivity:"base"});});
+ root.innerHTML=rows.map((row,i)=>card(row,cache[row.path]||null,i,view)).join("");
+ const count=$("#studioVisibleCount");if(count)count.textContent=rows.length;
+ const noMatches=$("#studioNoMatches");if(noMatches)noMatches.hidden=rows.length>0;
+ const reset=$("#studioFilterReset");if(reset)reset.disabled=!(filters.search||filters.category);
+ const summary=$("#studioFilterSummary");if(summary)summary.innerHTML='Showing <b>'+rows.length+'</b> of <b>'+getRecordList(view).length+'</b> products';
 }
 function card(r,data,i,view){
  const d=data||{},title=d.title||d.season_label||d.commenter||r.name||fileTitle(r.path),img=imageValue(d),status=d.publish===false||d.status==="pending"?"draft":"live",description=configuredSummary(view,d)||summary(d)||collections[view]?.summary(d)||"Select to edit";
