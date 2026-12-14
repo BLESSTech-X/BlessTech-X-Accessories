@@ -2,7 +2,7 @@
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clone=v=>JSON.parse(JSON.stringify(v));
-const api=async(path,options={})=>{let r;try{r=await fetch("/api/content-studio"+(options.method?"":"?path="+encodeURIComponent(path)),{credentials:"same-origin",cache:"no-store",...options,signal:options.signal||AbortSignal.timeout(15000),headers:options.body instanceof FormData?{}:{"content-type":"application/json",...(options.headers||{})}});}catch(error){if(error.name==="TimeoutError"||error.name==="AbortError")throw Error("The content server took too long to respond. Please retry.");throw error;}const d=await r.json().catch(()=>({}));if(r.status===401){location.href="/admin/command-center.html";throw Error("Your administrator session has expired. Sign in again.");}if(!r.ok)throw Error(d.error||"Request failed ("+r.status+")");return d;};
+const api=async(path,options={})=>{let r;try{r=await fetch("/api/content-studio"+(options.method?"":"?path="+encodeURIComponent(path)),{credentials:"same-origin",cache:"no-store",...options,signal:options.signal||AbortSignal.timeout(30000),headers:options.body instanceof FormData?{}:{"content-type":"application/json",...(options.headers||{})}});}catch(error){if(error.name==="TimeoutError"||error.name==="AbortError")throw Error("The content server took too long to respond. Please retry.");throw error;}const d=await r.json().catch(()=>({}));if(r.status===401){location.href="/admin/command-center.html";throw Error("Your administrator session has expired. Sign in again.");}if(!r.ok)throw Error(d.error||"Request failed ("+r.status+")");return d;};
 const toast=t=>{const e=$("#studioToast");e.textContent=t;e.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.classList.remove("show"),3200);};
 const collections={
  products:{label:"Products",dir:"content/products",create:true,delete:true,kind:"markdown",summary:d=>[d.category,d.price!==undefined?"K"+d.price:"",d.publish===false?"Draft":"Live"].filter(Boolean).join(" · ")},
@@ -67,7 +67,7 @@ async function uploadContentImage(file){
  if(!file||!allowed.includes(file.type))throw Error("Choose a JPG, PNG, WebP or AVIF image.");
  if(file.size<1||file.size>5*1024*1024)throw Error("Images must be smaller than 5 MB.");
  const fd=new FormData();fd.append("file",file);
- let response;try{response=await fetch("/api/content-studio-upload",{method:"POST",credentials:"same-origin",body:fd,cache:"no-store",signal:AbortSignal.timeout(60000)});}
+ let response;try{response=await fetch("/api/content-studio-upload",{method:"POST",credentials:"same-origin",body:fd,cache:"no-store",signal:AbortSignal.timeout(40000)});}
  catch(error){if(error.name==="TimeoutError"||error.name==="AbortError")throw Error("Image upload timed out. Try a smaller image or retry.");throw error;}
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw Error(data.error||"Image upload failed (HTTP "+response.status+").");
