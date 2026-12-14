@@ -133,13 +133,13 @@ function setView(view){state.view=view;state.current=null;$$(".studio-view").for
 function tile(view,icon,title,desc,count){return '<button class="workspace-tile workspace-module" data-jump="'+view+'"><span class="workspace-tile-icon">'+icon+'</span><span class="workspace-tile-copy"><b>'+title+'</b><small>'+desc+'</small></span><span class="workspace-tile-count">'+(count??"›")+'</span></button>';}
 function renderOverview(){const p=state.records.products||[],c=state.records.categories||[],b=state.records.blog||[];$("#studioStats").innerHTML=[[p.length,"Products","Website catalogue"],[c.length,"Categories","Product groups"],[b.length,"Blog posts","Editorial content"],[state.media.length,"Media assets","Website images"]].map(x=>'<div class="stat"><label>'+x[1]+'</label><strong>'+x[0]+'</strong><small>'+x[2]+'</small></div>').join("");$("#studioWorkspace").innerHTML=tile("products","▣","Products","Product details, pricing & galleries",p.length)+tile("categories","▦","Product categories","Shop navigation & organisation",c.length)+tile("blog","▤","Blog & updates","Articles, tips & announcements",b.length)+tile("comments","✉","Blog comments","Reader submissions & moderation",(state.records.comments||[]).length)+tile("homepage","⌂","Homepage","Hero, promotions & storefront copy","›")+tile("site-settings","⚙","Site settings","About, contact & shared wording","›")+tile("campaigns","✦","Seasonal campaigns","Campaign controls & saved seasons","›")+tile("media","▧","Media library","Upload & reuse website images",state.media.length);}
 function getRecordList(view){if(view==="homepage")return [{path:jsonFiles.homepage.path,name:"Homepage"}];if(view==="site-settings")return ["about","contact","sitewide","recent"].map(k=>({path:jsonFiles[k].path,name:jsonFiles[k].label,key:k}));if(view==="campaigns")return [{path:jsonFiles.campaignControl.path,name:jsonFiles.campaignControl.label,key:"campaignControl"},...(state.records.presets||[])];return state.records[view]||[];}
-function categoryKey(value){return String(value??"").normalize("NFKD").toLowerCase().replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
+function categoryKey(value){return String(value??"").normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
 function getProductCategoryOptions(){
  const rows=state.records.categories||[],cache=state.previews.categories||[],byLabel=new Map();
  rows.forEach(row=>{
   const data=cache[row.path]||{};
   if(data.active===false)return;
-  const key=row.path.split("/").pop().replace(/\\.md$/i,"");
+  const key=row.path.split("/").pop().replace(/\.md$/i,"");
   const label=String(data.title||row.name||key).trim();
   if(!label)return;
   const item={key,label,sort:Number(data.sort_order)||100,aliases:new Set([key,categoryKey(key),categoryKey(label),label.toLowerCase()])};
