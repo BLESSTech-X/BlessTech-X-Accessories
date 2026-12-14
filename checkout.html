@@ -210,6 +210,12 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
       </div>
       <form id="order-form" class="panel">
         <h2><i class="fa-solid fa-user"></i> Customer and delivery details</h2>
+        <div id="saved-address-panel" class="field" hidden>
+          <label for="saved-address-select">Use a saved delivery address</label>
+          <select id="saved-address-select"><option value="">Enter a new address</option></select>
+          <p class="hint">Choose an address saved to your signed-in PhoneYa2 account. You can still edit the details before placing your order.</p>
+        </div>
+
         <div class="field"><label for="name">Full name <span class="required">*</span></label><input id="name" name="name" autocomplete="name" required maxlength="120"></div>
         <div class="field"><label for="email">Email address <span class="required">*</span></label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254"></div>
         <div class="field"><label for="phone">Phone / WhatsApp number <span class="required">*</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" required minlength="7" maxlength="40" placeholder="+260…" ></div>
@@ -265,6 +271,41 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
   let checkoutStartedTracked = false;
   function trackEvent(name, params){
     if(typeof window.gtag === "function") window.gtag("event", name, params || {});
+  }
+  async function loadSavedCustomerAddresses(){
+    const panel=$("saved-address-panel"),select=$("saved-address-select");
+    if(!panel||!select)return;
+    try{
+      const authResponse=await fetch("/api/customer-auth",{headers:{accept:"application/json"},credentials:"same-origin",cache:"no-store"});
+      const auth=await authResponse.json().catch(()=>({}));
+      if(!authResponse.ok||!auth.authenticated||!auth.customer)return;
+      if(auth.customer.email)$("email").value=auth.customer.email;
+      if(auth.customer.display_name)$("name").value=auth.customer.display_name;
+      if(auth.customer.phone)$("phone").value=auth.customer.phone;
+      const addressResponse=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"address-list"})});
+      const data=await addressResponse.json().catch(()=>({}));
+      if(!addressResponse.ok||!data.ok||!Array.isArray(data.addresses)||!data.addresses.length)return;
+      select.replaceChildren();const blank=document.createElement("option");blank.value="";blank.textContent="Enter a new address";select.append(blank);
+      data.addresses.forEach(address=>{
+        const option=document.createElement("option");option.value=address.id;
+        option.textContent=String(address.label||"Address")+(Number(address.is_default)===1?" · Default":"")+" — "+[address.area,address.city].filter(Boolean).join(", ");
+        option.dataset.address=JSON.stringify(address);select.append(option);
+      });
+      panel.hidden=false;
+      const preferred=data.addresses.find(address=>Number(address.is_default)===1);
+      if(preferred){select.value=preferred.id;applySavedCustomerAddress(preferred);}
+      select.addEventListener("change",()=>{
+        const option=select.selectedOptions[0];if(!option||!option.value)return;
+        try{applySavedCustomerAddress(JSON.parse(option.dataset.address||"{}"));}catch(_){}
+      });
+    }catch(error){console.warn("[PhoneYa2] Saved customer addresses are unavailable.",error);}
+  }
+  function applySavedCustomerAddress(address){
+    if(address.recipient_name)$("name").value=String(address.recipient_name);
+    if(address.phone)$("phone").value=String(address.phone);
+    const parts=[address.address_line,address.area,address.city].filter(Boolean);
+    if(address.delivery_instructions)parts.push("Delivery instructions: "+address.delivery_instructions);
+    $("address").value=parts.join(", ");
   }
   function analyticsItems(){
     return [...cart.entries()].map(([slug, quantity])=>{
@@ -466,6 +507,8 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
     }catch(error){orderReviewed=false;orderSubmitting=false;notice(error.message||"Something went wrong. Please try again.","error");button.disabled=false;button.innerHTML='<i class="fa-solid fa-lock"></i> Place order';}
   });
   loadProducts().catch(error=>{notice(error.message||"Could not load the shop.","error");$("product").disabled=true;$("add").disabled=true;});
+  loadSavedCustomerAddresses();
+
 })();
 </script>
 
