@@ -879,6 +879,7 @@ async function syncAccountWishlist(){
    return;
   }
  }catch(_){}
+ finally{wishlistSyncBusy=false;}
  renderAccountWishlist(local);
 }
 function customerAuthMessage(text,color="#596985"){
