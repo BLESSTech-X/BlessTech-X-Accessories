@@ -886,7 +886,8 @@ body:has(#account-panel) main>#recognition-panel{
   </div>
 </section>
 <section id="customer-notifications-section" class="panel" aria-labelledby="customer-notifications-title">
-  <div class="toolbar"><div><h2 id="customer-notifications-title">Notifications <span id="customer-notification-count" class="pill" style="font-size:11px">0 new</span></h2><p class="muted" style="margin:0">Important updates about your PhoneYa2 orders.</p></div><button class="btn secondary" id="mark-notifications-read" type="button">Mark all as read</button></div>
+  <div class="toolbar"><div><h2 id="customer-notifications-title">Notifications <span id="customer-notification-count" class="pill" style="font-size:11px">0 new</span></h2><p class="muted" style="margin:0">Manage your order and account updates. Dismiss individual items or clear notifications you have already read.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" id="mark-notifications-read" type="button">Mark all read</button><button class="btn secondary" id="clear-read-notifications" type="button">Clear read</button></div></div>
+  <p id="customer-notification-message" class="small" role="status" aria-live="polite"></p>
   <div id="customer-notifications" class="customer-notification-list" aria-live="polite"><div class="empty">Sign in to view account notifications.</div></div>
 </section>
 <section id="customer-addresses-section" class="panel" aria-labelledby="customer-addresses-title">
@@ -1056,7 +1057,10 @@ function renderCustomerNotifications(rows,unreadCount=0){
   const message=document.createElement("p");message.textContent=String(item.message||"");
   const time=document.createElement("time");time.dateTime=String(item.created_at||"");const date=new Date(item.created_at||"");time.textContent=Number.isNaN(date.getTime())?"":date.toLocaleString();
   content.append(title,message,time);
-  if(Number(item.is_read)!==1){const mark=document.createElement("button");mark.type="button";mark.className="btn secondary";mark.textContent="Mark read";mark.style.marginTop="8px";mark.style.padding="7px 10px";mark.style.fontSize="12px";mark.addEventListener("click",()=>markCustomerNotificationRead(item.id));content.append(mark);}
+  const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="7px";actions.style.flexWrap="wrap";actions.style.marginTop="8px";
+  if(Number(item.is_read)!==1){const mark=document.createElement("button");mark.type="button";mark.className="btn secondary";mark.textContent="Mark read";mark.style.padding="7px 10px";mark.style.fontSize="12px";mark.addEventListener("click",()=>markCustomerNotificationRead(item.id));actions.append(mark);}
+  const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="btn secondary";dismiss.textContent="Dismiss";dismiss.style.padding="7px 10px";dismiss.style.fontSize="12px";dismiss.addEventListener("click",()=>dismissCustomerNotification(item.id));actions.append(dismiss);
+  content.append(actions);
   card.append(dot,content);host.append(card);
  });
 }
@@ -1075,6 +1079,27 @@ async function markCustomerNotificationRead(id){
   customerNotifications=Array.isArray(data.notifications)?data.notifications:customerNotifications;
   renderCustomerNotifications(customerNotifications,data.unread_count);
  }catch(error){customerAuthMessage(error.message||"Could not mark notification as read.","#a32d2d");}
+}
+async function dismissCustomerNotification(id){
+ const status=$("customer-notification-message");
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"notification-dismiss",id})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not dismiss this notification.");
+  customerNotifications=Array.isArray(data.notifications)?data.notifications:[];renderCustomerNotifications(customerNotifications,data.unread_count);
+  if(status)status.textContent="Notification dismissed.";
+ }catch(error){if(status)status.textContent=error.message||"Could not dismiss notification.";}
+}
+async function clearReadCustomerNotifications(){
+ const status=$("customer-notification-message");
+ const button=$("clear-read-notifications");if(button)button.disabled=true;
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"notification-clear-read"})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not clear read notifications.");
+  customerNotifications=Array.isArray(data.notifications)?data.notifications:[];
+  renderCustomerNotifications(customerNotifications,data.unread_count);
+  if(status)status.textContent="Read notifications cleared.";
+ }catch(error){if(status)status.textContent=error.message||"Could not clear read notifications.";}
+ finally{if(button)button.disabled=false;}
 }
 async function markAllCustomerNotificationsRead(){
  try{
@@ -1542,6 +1567,7 @@ $("customer-address-form")?.addEventListener("submit",saveCustomerAddress);
 $("address-cancel-edit")?.addEventListener("click",resetAddressForm);
 $("refresh-addresses")?.addEventListener("click",loadCustomerAddresses);
 $("mark-notifications-read")?.addEventListener("click",markAllCustomerNotificationsRead);
+$("clear-read-notifications")?.addEventListener("click",clearReadCustomerNotifications);
 $("refresh-rewards")?.addEventListener("click",loadCustomerRewards);
 $("security-signout")?.addEventListener("click",signOutCustomer);
 $("security-revoke-others")?.addEventListener("click",()=>revokeCustomerSession("",true));
