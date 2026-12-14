@@ -600,7 +600,7 @@ main:has(#account-panel){width:min(1180px,100%);max-width:1180px;margin:0 auto;p
 .customer-address-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:15px;border:1px solid #dfe7f2;border-radius:14px;background:#fff}.customer-address-card strong{color:#172b4d}.customer-address-card p{margin:0;color:#596985;font-size:13px;overflow-wrap:anywhere}.customer-address-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.customer-address-actions button{padding:8px 11px;font-size:12px}
 #customer-notifications-section{margin-top:22px}.customer-notification-list{display:grid;gap:10px;margin-top:16px}.customer-notification{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #e2e8f0;border-radius:13px;background:#fff}.customer-notification.unread{border-color:#b9d2f7;background:#f7faff}.customer-notification-mark{width:9px;height:9px;flex:0 0 9px;margin-top:6px;border-radius:50%;background:#1769d2}.customer-notification.read .customer-notification-mark{background:#cbd5e1}.customer-notification-content{min-width:0;flex:1}.customer-notification-content strong{display:block;color:#172b4d}.customer-notification-content p{margin:4px 0;color:#596985;font-size:13px}.customer-notification-content time{font-size:11px;color:#8290a4}
 .customer-dashboard-nav{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;margin:0 0 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}.customer-dashboard-nav a{flex:0 0 auto;padding:8px 12px;border:1px solid #dfe7f2;border-radius:999px;background:#fff;color:#34506f;font-size:12px;font-weight:800;white-space:nowrap}.customer-dashboard-nav a:focus-visible{outline:2px solid #1769d2;outline-offset:2px}
-#customer-rewards-section,#customer-help-security-section{margin-top:22px}.customer-rewards-balance{display:flex;flex-direction:column;gap:5px;margin:16px 0;padding:18px;border:1px solid #dce8f8;border-radius:15px;background:linear-gradient(135deg,#f5f9ff,#fff)}.customer-rewards-balance span{font-size:13px;font-weight:750;color:#52647e}.customer-rewards-balance strong{font-size:34px;line-height:1.1;color:#1769d2}.customer-rewards-balance small{font-size:12px;color:#718096}.customer-help-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.customer-help-grid article{padding:15px;border:1px solid #e1e8f3;border-radius:13px;background:#fff}.customer-help-grid article strong{color:#172b4d}.customer-help-grid article p{font-size:13px;color:#596985;line-height:1.55}@media(max-width:680px){.customer-help-grid{grid-template-columns:1fr}}
+#customer-rewards-section,#customer-help-security-section{margin-top:22px}.customer-rewards-balance{display:flex;flex-direction:column;gap:5px;margin:16px 0;padding:18px;border:1px solid #dce8f8;border-radius:15px;background:linear-gradient(135deg,#f5f9ff,#fff)}.customer-rewards-balance span{font-size:13px;font-weight:750;color:#52647e}.customer-rewards-balance strong{font-size:34px;line-height:1.1;color:#1769d2}.customer-rewards-balance small{font-size:12px;color:#718096}.customer-help-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.customer-help-grid article{padding:15px;border:1px solid #e1e8f3;border-radius:13px;background:#fff}.customer-help-grid article strong{color:#172b4d}.customer-help-grid article p{font-size:13px;color:#596985;line-height:1.55}.customer-session-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #e8edf5;font-size:12px}.customer-session-row strong{display:block}.customer-session-row button{padding:6px 8px;font-size:11px}@media(max-width:680px){.customer-help-grid{grid-template-columns:1fr}}
 
 @media(max-width:600px){#customer-address-form{grid-template-columns:minmax(0,1fr)!important}#customer-address-form label[style*="grid-column"]{grid-column:1!important}}
 
@@ -867,7 +867,7 @@ body:has(#account-panel) main>#recognition-panel{
   <h2 id="customer-help-security-title">Help, privacy & security</h2>
   <div class="customer-help-grid">
     <article><strong>Need help?</strong><p>Questions about an order, delivery or product? Contact the PhoneYa2 team.</p><a class="customer-recent-open" href="/contact.html">Contact PhoneYa2 →</a></article>
-    <article><strong>Your account security</strong><p>Your email is verified for sign-in. Your customer session is protected by a secure, HttpOnly cookie and expires automatically. Sign out when using a shared device.</p><button class="btn secondary" id="security-signout" type="button">Sign out of this device</button></article>
+    <article><strong>Your account security</strong><p>Your email is verified for sign-in. Your customer session is protected by a secure, HttpOnly cookie and expires automatically. Sign out when using a shared device.</p><button class="btn secondary" id="security-signout" type="button">Sign out of this device</button><div id="customer-sessions" style="margin-top:12px"></div><button class="btn secondary" id="security-revoke-others" type="button" style="margin-top:10px">Sign out other devices</button></article>
     <article><strong>Your personal information</strong><p>Your saved profile and delivery addresses are used to provide your account and fulfil orders. Promotional messages remain separate from essential account and order updates.</p><a class="customer-recent-open" href="/privacy-policy.html">Read the privacy policy →</a></article>
     <article style="grid-column:1/-1"><strong>Communication & personalisation preferences</strong><p>Choose whether to receive optional promotions and whether browsing and shopping activity can shape product recommendations. Essential order, security and account messages remain enabled.</p>
       <form id="customer-preferences-form" style="display:grid;gap:12px;margin-top:12px">
@@ -984,6 +984,34 @@ async function loadCustomerRewards(){
   if(status)status.textContent=data.active?"Your rewards account is active.":"Rewards programme is being prepared. Points will only be issued under published earning rules.";
   if(history){history.replaceChildren();const rows=Array.isArray(data.entries)?data.entries:[];if(!rows.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No rewards activity yet.";history.append(empty);}else rows.forEach(entry=>{const row=document.createElement("article");row.className="customer-notification read";const body=document.createElement("div");body.className="customer-notification-content";const title=document.createElement("strong");title.textContent=String(entry.description||entry.entry_type||"Rewards activity");const amount=document.createElement("p");amount.textContent=(Number(entry.points)>0?"+":"")+Number(entry.points||0)+" points";body.append(title,amount);row.append(body);history.append(row);});}
  }catch(_){if(status)status.textContent="Rewards information is temporarily unavailable.";}
+}
+let customerSessions=[];
+function renderCustomerSessions(rows){
+ const host=$("customer-sessions");if(!host)return;host.replaceChildren();
+ if(!signedInCustomer){const p=document.createElement("p");p.className="small";p.textContent="Sign in to manage your active sessions.";host.append(p);return;}
+ if(!rows.length){const p=document.createElement("p");p.className="small";p.textContent="No active sessions were found.";host.append(p);return;}
+ rows.forEach(session=>{
+  const row=document.createElement("div");row.className="customer-session-row";
+  const info=document.createElement("div");const strong=document.createElement("strong");strong.textContent=Number(session.is_current)===1?"This device":"Other signed-in session";
+  const small=document.createElement("span");const last=new Date(session.last_seen_at||session.created_at||"");small.textContent="Last active: "+(Number.isNaN(last.getTime())?"Unknown":last.toLocaleString());info.append(strong,small);row.append(info);
+  if(Number(session.is_current)!==1){const revoke=document.createElement("button");revoke.type="button";revoke.className="btn secondary";revoke.textContent="Sign out";revoke.addEventListener("click",()=>revokeCustomerSession(session.id));row.append(revoke);}
+  host.append(row);
+ });
+}
+async function loadCustomerSessions(){
+ if(!signedInCustomer){renderCustomerSessions([]);return;}
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"session-list"})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not load active sessions.");
+  customerSessions=Array.isArray(data.sessions)?data.sessions:[];renderCustomerSessions(customerSessions);
+ }catch(_){renderCustomerSessions(customerSessions);}
+}
+async function revokeCustomerSession(id,allOthers=false){
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(allOthers?{action:"session-revoke-others"}:{action:"session-revoke",id})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not sign out that session.");
+  customerSessions=Array.isArray(data.sessions)?data.sessions:[];renderCustomerSessions(customerSessions);
+ }catch(error){customerAuthMessage(error.message||"Session update failed.","#a32d2d");}
 }
 let customerNotifications=[];
 function renderCustomerNotifications(rows,unreadCount=0){
@@ -1146,7 +1174,7 @@ function customerAuthMessage(text,color="#596985"){
 }
 function renderCustomerAuth(customer){
  signedInCustomer=customer||null;
- if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();loadCustomerAddresses();loadCustomerNotifications();loadCustomerRewards();loadCustomerPreferences();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());renderCustomerAddresses([]);renderCustomerNotifications([]);}
+ if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();loadCustomerAddresses();loadCustomerNotifications();loadCustomerRewards();loadCustomerPreferences();loadCustomerSessions();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());renderCustomerAddresses([]);renderCustomerNotifications([]);}
  $("customer-login-form")?.classList.toggle("hidden",!!signedInCustomer||!!pendingLoginToken);
  $("customer-login-confirm")?.classList.toggle("hidden",!pendingLoginToken||!!signedInCustomer);
  $("customer-signed-in")?.classList.toggle("hidden",!signedInCustomer);
@@ -1428,6 +1456,8 @@ $("refresh-addresses")?.addEventListener("click",loadCustomerAddresses);
 $("mark-notifications-read")?.addEventListener("click",markAllCustomerNotificationsRead);
 $("refresh-rewards")?.addEventListener("click",loadCustomerRewards);
 $("security-signout")?.addEventListener("click",signOutCustomer);
+$("security-revoke-others")?.addEventListener("click",()=>revokeCustomerSession("",true));
+
 $("customer-preferences-form")?.addEventListener("submit",saveCustomerPreferences);
 
 
