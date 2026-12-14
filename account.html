@@ -597,7 +597,9 @@ main:has(#account-panel){width:min(1180px,100%);max-width:1180px;margin:0 auto;p
 #customer-wishlist-section{margin-top:22px}.customer-wishlist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:11px;margin-top:17px}.customer-wishlist-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:15px;border:1px solid #e1eae4;border-radius:14px;background:#fff}.customer-wishlist-name{font-weight:850;color:#20372a;overflow-wrap:anywhere}.customer-wishlist-open{color:#168044;font-size:13px;font-weight:800}.customer-wishlist-remove{margin-top:auto;padding:8px 12px;font-size:12px}
 #customer-recent-section{margin-top:22px}.customer-recent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:11px;margin-top:17px}.customer-recent-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:15px;border:1px solid #e1e8f3;border-radius:14px;background:#fff}.customer-recent-name{font-weight:850;color:#20365a;overflow-wrap:anywhere}.customer-recent-open{color:#1769d2;font-size:13px;font-weight:800}.customer-recent-meta{font-size:12px;color:#718096}
 #customer-recommendations-section{margin-top:22px}.customer-pick-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:15px;border:1px solid #e0e8f5;border-radius:14px;background:#fff}.customer-pick-name{font-weight:850;color:#172b4d;overflow-wrap:anywhere}.customer-pick-category{font-size:12px;color:#718096}.customer-pick-price{font-weight:900;color:#1769d2}.customer-pick-link{margin-top:auto;color:#1769d2;font-size:13px;font-weight:850}
-.customer-address-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:15px;border:1px solid #dfe7f2;border-radius:14px;background:#fff}.customer-address-card strong{color:#172b4d}.customer-address-card p{margin:0;color:#596985;font-size:13px;overflow-wrap:anywhere}.customer-address-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.customer-address-actions button{padding:8px 11px;font-size:12px}@media(max-width:600px){#customer-address-form{grid-template-columns:minmax(0,1fr)!important}#customer-address-form label[style*="grid-column"]{grid-column:1!important}}
+.customer-address-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:15px;border:1px solid #dfe7f2;border-radius:14px;background:#fff}.customer-address-card strong{color:#172b4d}.customer-address-card p{margin:0;color:#596985;font-size:13px;overflow-wrap:anywhere}.customer-address-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.customer-address-actions button{padding:8px 11px;font-size:12px}
+#customer-notifications-section{margin-top:22px}.customer-notification-list{display:grid;gap:10px;margin-top:16px}.customer-notification{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #e2e8f0;border-radius:13px;background:#fff}.customer-notification.unread{border-color:#b9d2f7;background:#f7faff}.customer-notification-mark{width:9px;height:9px;flex:0 0 9px;margin-top:6px;border-radius:50%;background:#1769d2}.customer-notification.read .customer-notification-mark{background:#cbd5e1}.customer-notification-content{min-width:0;flex:1}.customer-notification-content strong{display:block;color:#172b4d}.customer-notification-content p{margin:4px 0;color:#596985;font-size:13px}.customer-notification-content time{font-size:11px;color:#8290a4}
+@media(max-width:600px){#customer-address-form{grid-template-columns:minmax(0,1fr)!important}#customer-address-form label[style*="grid-column"]{grid-column:1!important}}
 
 
 
@@ -850,6 +852,10 @@ body:has(#account-panel) main>#recognition-panel{
   <div id="customer-recent" class="customer-recent-grid" aria-live="polite"><div class="empty">Your recently viewed products will appear here.</div></div>
 </section>
 </section>
+<section id="customer-notifications-section" class="panel" aria-labelledby="customer-notifications-title">
+  <div class="toolbar"><div><h2 id="customer-notifications-title">Notifications <span id="customer-notification-count" class="pill" style="font-size:11px">0 new</span></h2><p class="muted" style="margin:0">Important updates about your PhoneYa2 orders.</p></div><button class="btn secondary" id="mark-notifications-read" type="button">Mark all as read</button></div>
+  <div id="customer-notifications" class="customer-notification-list" aria-live="polite"><div class="empty">Sign in to view account notifications.</div></div>
+</section>
 <section id="customer-addresses-section" class="panel" aria-labelledby="customer-addresses-title">
   <div class="toolbar"><div><h2 id="customer-addresses-title">My delivery addresses</h2><p class="muted" style="margin:0">Save delivery details for faster future orders. These details are private to your account.</p></div><button class="btn secondary" id="refresh-addresses" type="button">↻ Refresh</button></div>
   <div id="customer-address-message" class="small" role="status" style="margin:12px 0"></div>
@@ -941,6 +947,47 @@ async function syncAccountRecentlyViewed(){
    renderAccountRecentlyViewed(merged);
   }
  }catch(_){}
+}
+let customerNotifications=[];
+function renderCustomerNotifications(rows,unreadCount=0){
+ const host=$("customer-notifications");if(!host)return;host.replaceChildren();
+ const count=$("customer-notification-count");if(count)count.textContent=Number(unreadCount||0)+" new";
+ if(!signedInCustomer){const empty=document.createElement("div");empty.className="empty";empty.textContent="Sign in to receive important account and order updates.";host.append(empty);return;}
+ if(!rows.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="You’re all caught up. New order status updates will appear here.";host.append(empty);return;}
+ rows.forEach(item=>{
+  const card=document.createElement("article");card.className="customer-notification "+(Number(item.is_read)===1?"read":"unread");
+  const dot=document.createElement("span");dot.className="customer-notification-mark";dot.setAttribute("aria-hidden","true");
+  const content=document.createElement("div");content.className="customer-notification-content";
+  const title=document.createElement("strong");title.textContent=String(item.title||"PhoneYa2 update");
+  const message=document.createElement("p");message.textContent=String(item.message||"");
+  const time=document.createElement("time");time.dateTime=String(item.created_at||"");const date=new Date(item.created_at||"");time.textContent=Number.isNaN(date.getTime())?"":date.toLocaleString();
+  content.append(title,message,time);
+  if(Number(item.is_read)!==1){const mark=document.createElement("button");mark.type="button";mark.className="btn secondary";mark.textContent="Mark read";mark.style.marginTop="8px";mark.style.padding="7px 10px";mark.style.fontSize="12px";mark.addEventListener("click",()=>markCustomerNotificationRead(item.id));content.append(mark);}
+  card.append(dot,content);host.append(card);
+ });
+}
+async function loadCustomerNotifications(){
+ if(!signedInCustomer){renderCustomerNotifications([]);return;}
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"notification-list"})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not load notifications.");
+  customerNotifications=Array.isArray(data.notifications)?data.notifications:[];renderCustomerNotifications(customerNotifications,data.unread_count);
+ }catch(_){renderCustomerNotifications(customerNotifications);}
+}
+async function markCustomerNotificationRead(id){
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"notification-read",id})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not update notification.");
+  customerNotifications=Array.isArray(data.notifications)?data.notifications:customerNotifications;
+  renderCustomerNotifications(customerNotifications,data.unread_count);
+ }catch(error){customerAuthMessage(error.message||"Could not mark notification as read.","#a32d2d");}
+}
+async function markAllCustomerNotificationsRead(){
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"notification-read-all"})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not update notifications.");
+  customerNotifications=Array.isArray(data.notifications)?data.notifications:customerNotifications;renderCustomerNotifications(customerNotifications,data.unread_count);
+ }catch(error){customerAuthMessage(error.message||"Could not update notifications.","#a32d2d");}
 }
 let customerAddresses=[];
 function addressMessage(text,color="#596985"){const el=$("customer-address-message");if(el){el.textContent=text;el.style.color=color;}}
@@ -1038,7 +1085,7 @@ function customerAuthMessage(text,color="#596985"){
 }
 function renderCustomerAuth(customer){
  signedInCustomer=customer||null;
- if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();loadCustomerAddresses();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());renderCustomerAddresses([]);}
+ if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();loadCustomerAddresses();loadCustomerNotifications();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());renderCustomerAddresses([]);renderCustomerNotifications([]);}
  $("customer-login-form")?.classList.toggle("hidden",!!signedInCustomer||!!pendingLoginToken);
  $("customer-login-confirm")?.classList.toggle("hidden",!pendingLoginToken||!!signedInCustomer);
  $("customer-signed-in")?.classList.toggle("hidden",!signedInCustomer);
@@ -1317,6 +1364,8 @@ $("refresh-recommendations")?.addEventListener("click",()=>{recommendationCatalo
 $("customer-address-form")?.addEventListener("submit",saveCustomerAddress);
 $("address-cancel-edit")?.addEventListener("click",resetAddressForm);
 $("refresh-addresses")?.addEventListener("click",loadCustomerAddresses);
+$("mark-notifications-read")?.addEventListener("click",markAllCustomerNotificationsRead);
+
 
 
 renderAccountRecentlyViewed(readAccountRecentlyViewed());
