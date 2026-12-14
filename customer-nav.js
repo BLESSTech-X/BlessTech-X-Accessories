@@ -7,6 +7,7 @@ let customerDrawer = null;
 let previousScrollY = 0;
 let previousBodyOverflow = "";
 let activeTrigger = null;
+let customerIsSignedIn = false;
 
 function installCustomerNavigationStyles(){
  if(document.getElementById("py2-customer-navigation-styles"))return;
@@ -16,8 +17,8 @@ function installCustomerNavigationStyles(){
   /* The customer account belongs in the bottom navigation, not the header tabs. */
   body>nav.py2-quick-tabs>a[href="/account.html"],
   body>nav.py2-quick-tabs>a[href="account.html"]{display:none!important}
-  .bottom-nav a[data-customer-nav],
-  .bottom-nav a.bnav-item.py2-customer-login-highlight{
+  nav.bottom-nav>a[data-customer-nav],
+  nav.bottom-nav>a.bnav-item.py2-customer-login-highlight{
    position:relative!important;isolation:isolate!important;
    display:flex!important;align-items:center!important;justify-content:center!important;
    min-height:48px!important;max-height:52px!important;
@@ -30,19 +31,19 @@ function installCustomerNavigationStyles(){
    transform:none!important;
    transition:filter .18s ease,box-shadow .18s ease!important;
   }
-  .bottom-nav a[data-customer-nav] i,
-  .bottom-nav a[data-customer-nav] span,
-  .bottom-nav a.bnav-item.py2-customer-login-highlight i,
-  .bottom-nav a.bnav-item.py2-customer-login-highlight span{
+  nav.bottom-nav>a[data-customer-nav] i,
+  nav.bottom-nav>a[data-customer-nav] span,
+  nav.bottom-nav>a.bnav-item.py2-customer-login-highlight i,
+  nav.bottom-nav>a.bnav-item.py2-customer-login-highlight span{
    color:#fff!important;font-weight:900!important;
   }
-  .bottom-nav a[data-customer-nav] i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
-  .bottom-nav a[data-customer-nav]:hover,
-  .bottom-nav a.bnav-item.py2-customer-login-highlight:hover{
+  nav.bottom-nav>a[data-customer-nav] i{filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))}
+  nav.bottom-nav>a[data-customer-nav]:hover,
+  nav.bottom-nav>a.bnav-item.py2-customer-login-highlight:hover{
    filter:brightness(1.08)!important;
    box-shadow:0 5px 18px rgba(22,119,232,.5)!important;
   }
-  .bottom-nav a[data-customer-nav]:focus-visible{
+  nav.bottom-nav>a[data-customer-nav]:focus-visible{
    outline:3px solid #60a5fa!important;outline-offset:2px!important;
   }
   .py2-customer-dashboard-drawer{
@@ -64,7 +65,7 @@ function installCustomerNavigationStyles(){
   }
   @media(prefers-reduced-motion:reduce){
    .py2-customer-dashboard-drawer.open{animation:none!important}
-   .bottom-nav .bnav-item.py2-customer-login-highlight{transition:none!important}
+   nav.bottom-nav>a[data-customer-nav]{transition:none!important}
   }
  `;
  document.head.appendChild(style);
@@ -93,8 +94,9 @@ async function refreshCustomerNavigation(){
  try{
   const response=await fetch("/api/customer-auth",{headers:{accept:"application/json"},credentials:"same-origin",cache:"no-store"});
   const data=await response.json().catch(()=>({}));
-  applyCustomerNavigation(!!(response.ok&&data.authenticated&&data.customer));
- }catch(_){applyCustomerNavigation(false);}
+  customerIsSignedIn=!!(response.ok&&data.authenticated&&data.customer);
+  applyCustomerNavigation(customerIsSignedIn);
+ }catch(_){customerIsSignedIn=false;applyCustomerNavigation(false);}
 }
 
 function closeCustomerDashboard(){
@@ -128,7 +130,7 @@ function openCustomerDashboard(trigger){
  const frame=document.createElement("iframe");
  frame.title="PhoneYa2 customer dashboard";
  frame.setAttribute("allow","clipboard-read; clipboard-write");
- frame.src="/account.html?drawer=1";
+ frame.src="/account.html?drawer=1"+(customerIsSignedIn?"":"&login-only=1");
  drawer.appendChild(frame);
  document.body.appendChild(drawer);
  customerDrawer=drawer;
@@ -160,9 +162,18 @@ function setupParentDashboardDrawer(){
  });
 }
 
+function revealCustomerDashboardAfterLogin(){
+ document.documentElement.classList.remove("py2-customer-login-only");
+ const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("login-only");
+ history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+}
+window.addEventListener("phoneya2:customer-authenticated",revealCustomerDashboardAfterLogin);
+
 function setupEmbeddedDashboardDrawer(){
  if(new URLSearchParams(location.search).get(DRAWER_PARAM)!==DRAWER_VALUE)return;
+ const loginOnly=new URLSearchParams(location.search).get("login-only")==="1";
  document.documentElement.classList.add("py2-customer-drawer-mode");
+ if(loginOnly)document.documentElement.classList.add("py2-customer-login-only");
  document.body.classList.add("py2-customer-drawer-mode");
 
  const style=document.createElement("style");
@@ -174,6 +185,17 @@ function setupEmbeddedDashboardDrawer(){
    background:#f4f6fa!important;
   }
   body.py2-customer-drawer-mode{padding-top:0!important}
+  html.py2-customer-login-only body.py2-customer-drawer-mode>main>*{display:none!important}
+  html.py2-customer-login-only body.py2-customer-drawer-mode>main>#recognition-panel{display:block!important;max-width:520px!important;margin:clamp(70px,14vh,150px) auto 30px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+  html.py2-customer-login-only #recognition-panel>*{display:none!important}
+  html.py2-customer-login-only #recognition-panel>#customer-auth-card{display:block!important;margin:0!important;padding:26px!important;border:1px solid #d6e5fa!important;border-radius:20px!important;background:#fff!important;box-shadow:0 18px 55px rgba(21,66,120,.14)!important}
+  html.py2-customer-login-only #customer-auth-card>div:first-child,html.py2-customer-login-only #customer-login-form,html.py2-customer-login-only #customer-login-confirm,html.py2-customer-login-only #customer-login-message{display:grid!important}
+  html.py2-customer-login-only #customer-login-confirm.hidden{display:none!important}
+  html.py2-customer-login-only #customer-login-form.hidden{display:none!important}
+  html.py2-customer-login-only #customer-signed-in{display:none!important}
+  html.py2-customer-login-only #customer-auth-card>p.small{display:none!important}
+  html.py2-customer-login-only body.py2-customer-drawer-mode>main>.hero{display:none!important}
+  @media(max-width:600px){html.py2-customer-login-only body.py2-customer-drawer-mode>main>#recognition-panel{margin:clamp(45px,10vh,90px) 12px 20px!important}}
   body.py2-customer-drawer-mode>.top-header,
   body.py2-customer-drawer-mode>nav.py2-quick-tabs,
   body.py2-customer-drawer-mode>.mob-nav,
