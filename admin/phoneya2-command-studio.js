@@ -144,7 +144,12 @@ function getProductCategoryOptions(){
   if(!label)return;
   const item={key,label,sort:Number(data.sort_order)||100,aliases:new Set([key,categoryKey(key),categoryKey(label),label.toLowerCase()])};
   const old=byLabel.get(label.toLowerCase());
-  if(!old||categoryKey(label)===key)byLabel.set(label.toLowerCase(),item);
+  if(old){
+   item.aliases.forEach(alias=>old.aliases.add(alias));
+   old.aliases.add(key);
+   old.aliases.add(categoryKey(key));
+   if(categoryKey(label)===key){old.key=key;old.label=label;}
+  }else byLabel.set(label.toLowerCase(),item);
  });
  return Array.from(byLabel.values()).sort((a,b)=>a.sort-b.sort||a.label.localeCompare(b.label));
 }
