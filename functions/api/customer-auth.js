@@ -188,7 +188,7 @@ export async function onRequest({ request, env }) {
       const displayName = clean(body.display_name, 100);
       const phone = clean(body.phone, 30);
       if (displayName.length < 2) return fail("Enter your name using at least 2 characters.");
-      if (phone && !/^\\+?[0-9][0-9\\s().-]{6,28}$/.test(phone)) return fail("Enter a valid phone number, or leave the field blank.");
+      if (phone && !/^\+?[0-9][0-9\s().-]{6,28}$/.test(phone)) return fail("Enter a valid phone number, or leave the field blank.");
       const now = new Date().toISOString();
       await env.DB.prepare("UPDATE customer_accounts SET display_name=?,phone=?,updated_at=? WHERE id=? AND status='active'")
         .bind(displayName, phone, now, customer.id).run();
