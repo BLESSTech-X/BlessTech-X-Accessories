@@ -597,6 +597,8 @@ main:has(#account-panel){width:min(1180px,100%);max-width:1180px;margin:0 auto;p
 #customer-wishlist-section{margin-top:22px}.customer-wishlist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:11px;margin-top:17px}.customer-wishlist-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:15px;border:1px solid #e1eae4;border-radius:14px;background:#fff}.customer-wishlist-name{font-weight:850;color:#20372a;overflow-wrap:anywhere}.customer-wishlist-open{color:#168044;font-size:13px;font-weight:800}.customer-wishlist-remove{margin-top:auto;padding:8px 12px;font-size:12px}
 #customer-recent-section{margin-top:22px}.customer-recent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:11px;margin-top:17px}.customer-recent-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:15px;border:1px solid #e1e8f3;border-radius:14px;background:#fff}.customer-recent-name{font-weight:850;color:#20365a;overflow-wrap:anywhere}.customer-recent-open{color:#1769d2;font-size:13px;font-weight:800}.customer-recent-meta{font-size:12px;color:#718096}
 #customer-recommendations-section{margin-top:22px}.customer-pick-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:15px;border:1px solid #e0e8f5;border-radius:14px;background:#fff}.customer-pick-name{font-weight:850;color:#172b4d;overflow-wrap:anywhere}.customer-pick-category{font-size:12px;color:#718096}.customer-pick-price{font-weight:900;color:#1769d2}.customer-pick-link{margin-top:auto;color:#1769d2;font-size:13px;font-weight:850}
+.customer-address-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:15px;border:1px solid #dfe7f2;border-radius:14px;background:#fff}.customer-address-card strong{color:#172b4d}.customer-address-card p{margin:0;color:#596985;font-size:13px;overflow-wrap:anywhere}.customer-address-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.customer-address-actions button{padding:8px 11px;font-size:12px}@media(max-width:600px){#customer-address-form{grid-template-columns:minmax(0,1fr)!important}#customer-address-form label[style*="grid-column"]{grid-column:1!important}}
+
 
 
 </style>
@@ -848,6 +850,23 @@ body:has(#account-panel) main>#recognition-panel{
   <div id="customer-recent" class="customer-recent-grid" aria-live="polite"><div class="empty">Your recently viewed products will appear here.</div></div>
 </section>
 </section>
+<section id="customer-addresses-section" class="panel" aria-labelledby="customer-addresses-title">
+  <div class="toolbar"><div><h2 id="customer-addresses-title">My delivery addresses</h2><p class="muted" style="margin:0">Save delivery details for faster future orders. These details are private to your account.</p></div><button class="btn secondary" id="refresh-addresses" type="button">↻ Refresh</button></div>
+  <div id="customer-address-message" class="small" role="status" style="margin:12px 0"></div>
+  <form id="customer-address-form" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0;padding:16px;border:1px solid #e1e8f3;border-radius:14px;background:#f9fbff">
+    <input type="hidden" id="address-id">
+    <label class="field"><span>Address label</span><input id="address-label" maxlength="40" value="Home" required placeholder="Home, Work…"></label>
+    <label class="field"><span>Recipient name</span><input id="address-recipient" maxlength="100" autocomplete="name" required placeholder="Full name"></label>
+    <label class="field"><span>Phone number</span><input id="address-phone" type="tel" maxlength="30" autocomplete="tel" required placeholder="+260…"></label>
+    <label class="field"><span>City / town</span><input id="address-city" maxlength="100" value="Lusaka" required placeholder="Lusaka"></label>
+    <label class="field" style="grid-column:1/-1"><span>Street, building or delivery address</span><input id="address-line" maxlength="220" required placeholder="House number, street, building or landmark"></label>
+    <label class="field"><span>Area / neighbourhood</span><input id="address-area" maxlength="100" placeholder="e.g. Kabulonga"></label>
+    <label class="field"><span>Delivery instructions (optional)</span><input id="address-instructions" maxlength="300" placeholder="Gate, landmark or directions"></label>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750;grid-column:1/-1"><input id="address-default" type="checkbox" style="width:18px;height:18px"> Make this my default address</label>
+    <div style="display:flex;gap:9px;flex-wrap:wrap;grid-column:1/-1"><button class="btn primary" id="address-save" type="submit">Save address</button><button class="btn secondary" id="address-cancel-edit" type="button">Clear form</button></div>
+  </form>
+  <div id="customer-addresses" class="customer-wishlist-grid" aria-live="polite"><div class="empty">Sign in to save and manage delivery addresses.</div></div>
+</section>
 <section id="customer-recommendations-section" class="panel" aria-labelledby="customer-recommendations-title">
   <div class="toolbar"><div><h2 id="customer-recommendations-title">Picked for you</h2><p class="muted" style="margin:0">Product suggestions shaped by the categories you browse, save and order.</p></div><button class="btn secondary" id="refresh-recommendations" type="button">↻ Refresh picks</button></div>
   <div id="customer-recommendations" class="customer-recent-grid" aria-live="polite"><div class="empty">Preparing product picks for you…</div></div>
@@ -923,6 +942,64 @@ async function syncAccountRecentlyViewed(){
   }
  }catch(_){}
 }
+let customerAddresses=[];
+function addressMessage(text,color="#596985"){const el=$("customer-address-message");if(el){el.textContent=text;el.style.color=color;}}
+function resetAddressForm(){
+ $("address-id").value="";$("address-label").value="Home";$("address-recipient").value=signedInCustomer?.display_name||"";
+ $("address-phone").value=signedInCustomer?.phone||"";$("address-city").value="Lusaka";$("address-line").value="";
+ $("address-area").value="";$("address-instructions").value="";$("address-default").checked=false;
+ $("address-save").textContent="Save address";
+}
+function renderCustomerAddresses(addresses){
+ const host=$("customer-addresses");if(!host)return;host.replaceChildren();
+ if(!signedInCustomer){const empty=document.createElement("div");empty.className="empty";empty.textContent="Sign in to save delivery addresses to your PhoneYa2 account.";host.append(empty);return;}
+ if(!addresses.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No saved delivery addresses yet. Add your first address above.";host.append(empty);return;}
+ addresses.forEach(address=>{
+  const card=document.createElement("article");card.className="customer-address-card";
+  const heading=document.createElement("strong");heading.textContent=String(address.label||"Address")+(Number(address.is_default)===1?" · Default":"");
+  const recipient=document.createElement("p");recipient.textContent=String(address.recipient_name||"")+" · "+String(address.phone||"");
+  const line=document.createElement("p");line.textContent=[address.address_line,address.area,address.city].filter(Boolean).join(", ");
+  card.append(heading,recipient,line);
+  if(address.delivery_instructions){const note=document.createElement("p");note.textContent="Delivery note: "+address.delivery_instructions;card.append(note);}
+  const actions=document.createElement("div");actions.className="customer-address-actions";
+  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="Edit";edit.addEventListener("click",()=>{
+   $("address-id").value=address.id;$("address-label").value=address.label||"Home";$("address-recipient").value=address.recipient_name||"";
+   $("address-phone").value=address.phone||"";$("address-city").value=address.city||"Lusaka";$("address-line").value=address.address_line||"";
+   $("address-area").value=address.area||"";$("address-instructions").value=address.delivery_instructions||"";$("address-default").checked=Number(address.is_default)===1;
+   $("address-save").textContent="Update address";$("address-label").focus();
+  });
+  const remove=document.createElement("button");remove.type="button";remove.className="btn secondary";remove.textContent="Remove";remove.addEventListener("click",()=>deleteCustomerAddress(address.id));
+  actions.append(edit,remove);card.append(actions);host.append(card);
+ });
+}
+async function loadCustomerAddresses(){
+ if(!signedInCustomer){renderCustomerAddresses([]);return;}
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"address-list"})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.error||"Could not load saved addresses.");
+  customerAddresses=Array.isArray(data.addresses)?data.addresses:[];
+  renderCustomerAddresses(customerAddresses);addressMessage(customerAddresses.length+" saved address"+(customerAddresses.length===1?"":"es"));
+ }catch(error){addressMessage(error.message||"Saved addresses are temporarily unavailable.","#a32d2d");}
+}
+async function saveCustomerAddress(event){
+ event.preventDefault();const button=$("address-save");button.disabled=true;button.textContent="Saving…";
+ const payload={action:$("address-id").value?"address-update":"address-create",id:$("address-id").value,label:$("address-label").value,recipient_name:$("address-recipient").value,phone:$("address-phone").value,address_line:$("address-line").value,area:$("address-area").value,city:$("address-city").value,delivery_instructions:$("address-instructions").value,is_default:$("address-default").checked};
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(payload)});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not save this address.");
+  customerAddresses=Array.isArray(data.addresses)?data.addresses:[];renderCustomerAddresses(customerAddresses);resetAddressForm();addressMessage("Your delivery address has been saved.","#17613c");
+ }catch(error){addressMessage(error.message||"Address could not be saved.","#a32d2d");}
+ finally{button.disabled=false;button.textContent=$("address-id").value?"Update address":"Save address";}
+}
+async function deleteCustomerAddress(id){
+ if(!id)return;
+ try{
+  const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"address-delete",id})});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not remove this address.");
+  customerAddresses=Array.isArray(data.addresses)?data.addresses:[];renderCustomerAddresses(customerAddresses);addressMessage("Saved address removed.");
+ }catch(error){addressMessage(error.message||"Address could not be removed.","#a32d2d");}
+}
 let recommendationCatalogPromise=null;
 async function loadRecommendedProducts(){
  const host=$("customer-recommendations");if(!host)return;
@@ -961,7 +1038,7 @@ function customerAuthMessage(text,color="#596985"){
 }
 function renderCustomerAuth(customer){
  signedInCustomer=customer||null;
- if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());}
+ if(signedInCustomer){syncAccountWishlist();syncAccountRecentlyViewed();loadCustomerAddresses();}else{renderAccountWishlist(readAccountWishlist());renderAccountRecentlyViewed(readAccountRecentlyViewed());renderCustomerAddresses([]);}
  $("customer-login-form")?.classList.toggle("hidden",!!signedInCustomer||!!pendingLoginToken);
  $("customer-login-confirm")?.classList.toggle("hidden",!pendingLoginToken||!!signedInCustomer);
  $("customer-signed-in")?.classList.toggle("hidden",!signedInCustomer);
@@ -1237,6 +1314,10 @@ $("customer-profile-form").addEventListener("submit",saveCustomerProfile);
 $("refresh-wishlist").addEventListener("click",()=>{if(signedInCustomer)syncAccountWishlist();else renderAccountWishlist(readAccountWishlist());});
 $("refresh-recent")?.addEventListener("click",()=>syncAccountRecentlyViewed());
 $("refresh-recommendations")?.addEventListener("click",()=>{recommendationCatalogPromise=null;loadRecommendedProducts();});
+$("customer-address-form")?.addEventListener("submit",saveCustomerAddress);
+$("address-cancel-edit")?.addEventListener("click",resetAddressForm);
+$("refresh-addresses")?.addEventListener("click",loadCustomerAddresses);
+
 
 renderAccountRecentlyViewed(readAccountRecentlyViewed());
 $("customer-wishlist").addEventListener("click",async event=>{
