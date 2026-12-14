@@ -988,6 +988,7 @@ async function loadCustomerRewards(){
 let customerSessions=[];
 function renderCustomerSessions(rows){
  const host=$("customer-sessions");if(!host)return;host.replaceChildren();
+ const revokeOthers=$("security-revoke-others");if(revokeOthers)revokeOthers.disabled=!signedInCustomer;
  if(!signedInCustomer){const p=document.createElement("p");p.className="small";p.textContent="Sign in to manage your active sessions.";host.append(p);return;}
  if(!rows.length){const p=document.createElement("p");p.className="small";p.textContent="No active sessions were found.";host.append(p);return;}
  rows.forEach(session=>{
@@ -1017,6 +1018,7 @@ let customerNotifications=[];
 function renderCustomerNotifications(rows,unreadCount=0){
  const host=$("customer-notifications");if(!host)return;host.replaceChildren();
  const count=$("customer-notification-count");if(count)count.textContent=Number(unreadCount||0)+" new";
+ const markAll=$("mark-notifications-read");if(markAll)markAll.disabled=!signedInCustomer||Number(unreadCount||0)===0;
  if(!signedInCustomer){const empty=document.createElement("div");empty.className="empty";empty.textContent="Sign in to receive important account and order updates.";host.append(empty);return;}
  if(!rows.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="You’re all caught up. New order status updates will appear here.";host.append(empty);return;}
  rows.forEach(item=>{
@@ -1064,6 +1066,7 @@ function resetAddressForm(){
 }
 function renderCustomerAddresses(addresses){
  const host=$("customer-addresses");if(!host)return;host.replaceChildren();
+ const addressForm=$("customer-address-form");if(addressForm)addressForm.hidden=!signedInCustomer;
  if(!signedInCustomer){const empty=document.createElement("div");empty.className="empty";empty.textContent="Sign in to save delivery addresses to your PhoneYa2 account.";host.append(empty);return;}
  if(!addresses.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No saved delivery addresses yet. Add your first address above.";host.append(empty);return;}
  addresses.forEach(address=>{
