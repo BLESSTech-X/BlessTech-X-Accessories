@@ -87,6 +87,12 @@ function applyCustomerNavigation(signedIn){
   if(icon)icon.className=signedIn?"fa-solid fa-user-check":"fa-solid fa-right-to-bracket";
   link.setAttribute("aria-label",signedIn?"Open your PhoneYa2 customer dashboard":"Log in to your PhoneYa2 customer dashboard");
   link.classList.add("py2-customer-login-highlight");
+  link.style.setProperty("background","linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)","important");
+  link.style.setProperty("border","2px solid #8cc5ff","important");
+  link.style.setProperty("border-radius","13px","important");
+  link.style.setProperty("box-shadow","0 4px 15px rgba(22,119,232,.42),inset 0 1px 0 rgba(255,255,255,.35)","important");
+  link.style.setProperty("color","#fff","important");
+  link.style.setProperty("padding","7px 10px","important");
  });
 }
 
