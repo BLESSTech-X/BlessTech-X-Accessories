@@ -196,6 +196,30 @@ export async function onRequest({ request, env }) {
         .bind(customer.id).first();
       return json({ ok: true, customer: updated });
     }
+    if (action === "session-list" || action === "session-revoke" || action === "session-revoke-others") {
+      const customer = await currentCustomer(request, env);
+      if (!customer) return fail("Sign in to manage your active sessions.", 401);
+      const raw = readCookie(request);
+      const currentHash = raw ? base64url(await digest(raw)) : "";
+      if (!currentHash) return fail("Your current session could not be verified.", 401);
+      if (action === "session-revoke") {
+        const id = clean(body.id, 80);
+        if (!id) return fail("Choose a session to sign out.");
+        const result = await env.DB.prepare(
+          "UPDATE customer_sessions SET revoked_at=? WHERE id=? AND customer_id=? AND token_hash<>? AND revoked_at IS NULL"
+        ).bind(new Date().toISOString(), id, customer.id, currentHash).run();
+        if (!result.meta?.changes) return fail("That session could not be revoked. The current session cannot be revoked here.", 404);
+      } else if (action === "session-revoke-others") {
+        await env.DB.prepare(
+          "UPDATE customer_sessions SET revoked_at=? WHERE customer_id=? AND token_hash<>? AND revoked_at IS NULL"
+        ).bind(new Date().toISOString(), customer.id, currentHash).run();
+      }
+      const now = new Date().toISOString();
+      const rows = await env.DB.prepare(
+        "SELECT id,created_at,last_seen_at,expires_at,CASE WHEN token_hash=? THEN 1 ELSE 0 END AS is_current FROM customer_sessions WHERE customer_id=? AND revoked_at IS NULL AND expires_at>? ORDER BY last_seen_at DESC LIMIT 20"
+      ).bind(currentHash, customer.id, now).all();
+      return json({ ok: true, sessions: rows.results || [] });
+    }
     if (action === "preferences-get" || action === "preferences-update") {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Sign in to manage your communication preferences.", 401);
