@@ -355,6 +355,10 @@ try {
   if (auth.includes('PHONEYA2_ADMIN_PASSWORD') || auth.includes('py2_admin') || auth.includes('partner_sessions')) {
     fail('Customer authentication must remain independent from administrator and partner authentication.');
   }
+  const privacy = fs.readFileSync(path.join(root, 'privacy-policy.html'), 'utf8');
+  if (!privacy.includes('Customer accounts and secure sign-in') || !privacy.includes('Brevo')) {
+    fail('Privacy policy must disclose verified customer accounts, session cookies and sign-in email processing.');
+  }
   const account = fs.readFileSync(path.join(root, 'account.html'), 'utf8');
   for (const id of ['customer-login-form', 'customer-login-verify', 'customer-signout-button', 'customer-login-message']) {
     if (!account.includes('id="' + id + '"')) fail('Customer account page is missing ' + id + '.');
