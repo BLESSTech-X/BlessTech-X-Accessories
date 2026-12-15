@@ -249,7 +249,7 @@ async function refreshCustomerNavigation(){
 
 function syncCustomerDashboardViewport(){
  if(!customerDrawer)return;
- const candidates=[...document.querySelectorAll("body>.bottom-nav,body>nav.bottom-nav")];
+ const candidates=[...document.querySelectorAll(".bottom-nav")];
  const nav=candidates.find(el=>{
   const style=getComputedStyle(el),rect=el.getBoundingClientRect();
   return style.display!=="none"&&style.visibility!=="hidden"&&rect.height>0&&rect.bottom>=window.innerHeight-3;
