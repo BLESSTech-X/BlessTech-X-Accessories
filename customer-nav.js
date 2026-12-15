@@ -19,7 +19,8 @@ function installCustomerNavigationStyles(){
   .top-header-inner [data-customer-nav-desktop],
   .top-inner [data-customer-nav-desktop]{display:none!important}
   @media(min-width:769px){
-   body{padding-bottom:86px!important}
+   /* The desktop bar is 76px tall: reserve only its actual height. */
+   body{padding-bottom:76px!important}
    body>.bottom-nav,
    body>nav.bottom-nav{
     position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
@@ -76,7 +77,10 @@ function installCustomerNavigationStyles(){
    body nav.bottom-nav>a.bnav-item.py2-customer-login-highlight i,
    body nav.bottom-nav>a.bnav-item.py2-customer-login-highlight span{color:#fff!important}
   }
-  @media(max-width:768px){body{padding-bottom:0!important}}
+  @media(max-width:768px){
+   /* Mobile bar: 66px plus the device safe area, so footer content clears it. */
+   body{padding-bottom:calc(66px + env(safe-area-inset-bottom, 0px))!important}
+  }
   /* Keep any old account link out of the secondary header navigation. */
   body>nav.py2-quick-tabs>a[href="/account.html"],
   body>nav.py2-quick-tabs>a[href="account.html"]{display:none!important}
