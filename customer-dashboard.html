@@ -1514,11 +1514,11 @@ function initDashboardSectionNavigation(){
  const backdrop=document.createElement("button");backdrop.type="button";backdrop.className="py2-customer-menu-backdrop";
  backdrop.setAttribute("aria-label","Close customer menu");backdrop.setAttribute("aria-hidden","true");
  document.body.append(backdrop,panel);
- const menuButton=document.querySelector(".py2-customer-drawer-menu");
+ const getMenuButton=()=>document.querySelector(".py2-customer-drawer-menu");
  const setMenu=open=>{
   panel.classList.toggle("is-open",open);backdrop.classList.toggle("is-visible",open);
   panel.setAttribute("aria-hidden",String(!open));backdrop.setAttribute("aria-hidden",String(!open));
-  if(menuButton)menuButton.setAttribute("aria-expanded",String(open));
+  const menuButton=getMenuButton();if(menuButton)menuButton.setAttribute("aria-expanded",String(open));
  };
  const activate=id=>{
   let found=false;
@@ -1541,8 +1541,8 @@ function initDashboardSectionNavigation(){
   }
  });
  backdrop.addEventListener("click",()=>setMenu(false));
- menuButton?.addEventListener("click",()=>setMenu(!panel.classList.contains("is-open")));
- document.addEventListener("keydown",event=>{if(event.key==="Escape"&&panel.classList.contains("is-open")){setMenu(false);menuButton?.focus();}});
+ document.addEventListener("click",event=>{const trigger=event.target.closest(".py2-customer-drawer-menu");if(trigger){event.preventDefault();setMenu(!panel.classList.contains("is-open"));}});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&panel.classList.contains("is-open")){setMenu(false);getMenuButton()?.focus();}});
  const loginOnly=new URLSearchParams(location.search).get("login-only")==="1";
  const requested=location.hash.slice(1);
  if(loginOnly){
