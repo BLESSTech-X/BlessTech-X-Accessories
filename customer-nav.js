@@ -246,10 +246,11 @@ async function refreshCustomerNavigation(){
 }
 
 function closeCustomerDashboard(){
- if(!customerDrawer)return;
+ if(!customerDrawer||!customerDrawer.classList.contains("open"))return;
  const drawer=customerDrawer;
- customerDrawer=null;
- drawer.remove();
+ drawer.classList.remove("open");
+ drawer.setAttribute("aria-hidden","true");
+ drawer.inert=true;
  document.body.style.overflow=previousBodyOverflow;
  window.scrollTo(0,previousScrollY);
  if(activeTrigger&&activeTrigger.isConnected){
@@ -260,7 +261,18 @@ function closeCustomerDashboard(){
 }
 
 function openCustomerDashboard(trigger){
- if(customerDrawer)return;
+ if(customerDrawer){
+  activeTrigger=trigger||document.activeElement;
+  previousScrollY=window.scrollY||window.pageYOffset||0;
+  previousBodyOverflow=document.body.style.overflow;
+  document.body.style.overflow="hidden";
+  customerDrawer.inert=false;
+  customerDrawer.setAttribute("aria-hidden","false");
+  customerDrawer.classList.add("open");
+  const existingFrame=customerDrawer.querySelector("iframe");
+  if(existingFrame){try{existingFrame.contentWindow.focus();}catch(_){}}
+  return;
+ }
  activeTrigger=trigger||document.activeElement;
  previousScrollY=window.scrollY||window.pageYOffset||0;
  previousBodyOverflow=document.body.style.overflow;
@@ -272,6 +284,7 @@ function openCustomerDashboard(trigger){
  drawer.setAttribute("role","dialog");
  drawer.setAttribute("aria-modal","true");
  drawer.setAttribute("aria-label","PhoneYa2 customer dashboard");
+ drawer.setAttribute("aria-hidden","false");
 
  const frame=document.createElement("iframe");
  frame.title="PhoneYa2 customer dashboard";
@@ -294,7 +307,7 @@ function setupParentDashboardDrawer(){
  },true);
 
  document.addEventListener("keydown",event=>{
-  if(event.key==="Escape"&&customerDrawer){
+  if(event.key==="Escape"&&customerDrawer&&customerDrawer.classList.contains("open")){
    event.preventDefault();
    closeCustomerDashboard();
   }
