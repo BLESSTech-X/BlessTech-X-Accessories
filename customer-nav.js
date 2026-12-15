@@ -331,6 +331,16 @@ function setupEmbeddedDashboardDrawer(){
   }
   body.py2-customer-drawer-mode{padding-top:0!important}
   html.py2-customer-login-only body.py2-customer-drawer-mode>main>*{display:none!important}
+  html.py2-customer-login-only body.py2-customer-drawer-mode>main>#customer-dashboard-screen-host{display:block!important;max-width:560px!important;margin:clamp(62px,12vh,120px) auto 24px!important;padding:0 12px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel{display:block!important;max-width:560px!important;margin:0 auto!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>*{display:none!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card{display:block!important;margin:0!important;padding:26px!important;border:1px solid #d6e5fa!important;border-radius:20px!important;background:#fff!important;box-shadow:0 18px 55px rgba(21,66,120,.14)!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-auth-forms>div:first-child{display:none!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-register-form{display:none!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-login-form{display:grid!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-login-form.hidden{display:grid!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-signed-in,html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card>p.small{display:none!important}
+@media(max-width:600px){html.py2-customer-login-only body.py2-customer-drawer-mode>main>#customer-dashboard-screen-host{margin:clamp(40px,9vh,80px) auto 20px!important}}
   html.py2-customer-login-only body.py2-customer-drawer-mode>main>#recognition-panel{display:block!important;max-width:520px!important;margin:clamp(70px,14vh,150px) auto 30px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
   html.py2-customer-login-only #recognition-panel>*{display:none!important}
   html.py2-customer-login-only #recognition-panel>#customer-auth-card{display:block!important;margin:0!important;padding:26px!important;border:1px solid #d6e5fa!important;border-radius:20px!important;background:#fff!important;box-shadow:0 18px 55px rgba(21,66,120,.14)!important}
@@ -409,7 +419,7 @@ function setupEmbeddedDashboardDrawer(){
  menuButton.type="button";
  menuButton.className="py2-customer-drawer-menu";
  menuButton.setAttribute("aria-expanded","false");
- menuButton.innerHTML='<span aria-hidden="true">☰</span><span>Sections</span>';
+ menuButton.innerHTML='<span aria-hidden="true">☰</span><span>Menu</span>';
  const close=document.createElement("button");
  close.type="button";
  close.className="py2-customer-drawer-close";
