@@ -111,9 +111,9 @@ function installCustomerNavigationStyles(){
    outline:3px solid #60a5fa!important;outline-offset:2px!important;
   }
   .py2-customer-dashboard-drawer{
-   position:fixed!important;inset:0!important;z-index:2147483000!important;
-   display:none!important;width:100%!important;height:100vh!important;height:100dvh!important;
-   max-width:none!important;max-height:100dvh!important;margin:0!important;padding:0!important;
+   position:fixed!important;inset:0 0 var(--py2-customer-nav-height,0px) 0!important;z-index:2147483000!important;
+   display:none!important;width:100%!important;height:calc(100dvh - var(--py2-customer-nav-height,0px))!important;
+   max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
    overflow:hidden!important;background:#f4f6fa!important;
   }
   .py2-customer-dashboard-drawer.open{
@@ -211,10 +211,12 @@ function applyCustomerNavigation(signedIn){
  document.querySelectorAll("[data-customer-nav]").forEach(link=>{
   const label=link.querySelector("[data-customer-nav-label]");
   const icon=link.querySelector("i");
-  if(label)label.textContent=signedIn?"PROFILE":"LOGIN";
-  if(icon)icon.className=signedIn?"fa-solid fa-user-check":"fa-solid fa-right-to-bracket";
+  const dashboardOpen=!!(customerDrawer&&customerDrawer.classList.contains("open"));
+  if(label)label.textContent=dashboardOpen?"CLOSE":(signedIn?"PROFILE":"LOGIN");
+  if(icon)icon.className=dashboardOpen?"fa-solid fa-xmark":(signedIn?"fa-solid fa-user-check":"fa-solid fa-right-to-bracket");
   link.href="/customer-dashboard.html";
-  link.setAttribute("aria-label",signedIn?"Open your PhoneYa2 customer dashboard":"Log in to your PhoneYa2 customer dashboard");
+  link.setAttribute("aria-label",dashboardOpen?"Close your PhoneYa2 customer dashboard":(signedIn?"Open your PhoneYa2 customer dashboard":"Log in to your PhoneYa2 customer dashboard"));
+  link.setAttribute("aria-expanded",String(dashboardOpen));
   link.classList.add("py2-customer-login-highlight");
   if(link.dataset.customerNavDesktop==="1")link.style.removeProperty("display");
   else link.style.setProperty("display","inline-flex","important");
@@ -245,6 +247,20 @@ async function refreshCustomerNavigation(){
  }catch(_){customerIsSignedIn=false;applyCustomerNavigation(false);}
 }
 
+function syncCustomerDashboardViewport(){
+ if(!customerDrawer)return;
+ const candidates=[...document.querySelectorAll("body>.bottom-nav,body>nav.bottom-nav")];
+ const nav=candidates.find(el=>{
+  const style=getComputedStyle(el),rect=el.getBoundingClientRect();
+  return style.display!=="none"&&style.visibility!=="hidden"&&rect.height>0&&rect.bottom>=window.innerHeight-3;
+ });
+ const height=nav?Math.ceil(nav.getBoundingClientRect().height):0;
+ customerDrawer.style.setProperty("--py2-customer-nav-height",height+"px");
+ customerDrawer.style.bottom=height+"px";
+ customerDrawer.style.height="calc(100dvh - "+height+"px)";
+ const frame=customerDrawer.querySelector("iframe");
+ if(frame){frame.style.height="100%";frame.style.width="100%";}
+}
 function closeCustomerDashboard(){
  if(!customerDrawer||!customerDrawer.classList.contains("open"))return;
  const drawer=customerDrawer;
@@ -261,6 +277,10 @@ function closeCustomerDashboard(){
 }
 
 function openCustomerDashboard(trigger){
+ if(customerDrawer&&customerDrawer.classList.contains("open")){
+  closeCustomerDashboard();
+  return;
+ }
  if(customerDrawer){
   activeTrigger=trigger||document.activeElement;
   previousScrollY=window.scrollY||window.pageYOffset||0;
@@ -269,6 +289,8 @@ function openCustomerDashboard(trigger){
   customerDrawer.inert=false;
   customerDrawer.setAttribute("aria-hidden","false");
   customerDrawer.classList.add("open");
+  syncCustomerDashboardViewport();
+  applyCustomerNavigation(customerIsSignedIn);
   const existingFrame=customerDrawer.querySelector("iframe");
   if(existingFrame){try{existingFrame.contentWindow.focus();}catch(_){}}
   return;
@@ -293,8 +315,10 @@ function openCustomerDashboard(trigger){
  drawer.appendChild(frame);
  document.body.appendChild(drawer);
  customerDrawer=drawer;
+ syncCustomerDashboardViewport();
+ applyCustomerNavigation(customerIsSignedIn);
 
- frame.addEventListener("load",()=>{try{frame.contentWindow.focus();}catch(_){}},{once:true});
+ frame.addEventListener("load",()=>{syncCustomerDashboardViewport();try{frame.contentWindow.focus();}catch(_){}},{once:true});
 }
 
 function setupParentDashboardDrawer(){
@@ -303,7 +327,8 @@ function setupParentDashboardDrawer(){
   if(!link)return;
   if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
-  openCustomerDashboard(link);
+  if(customerDrawer&&customerDrawer.classList.contains("open"))closeCustomerDashboard();
+  else openCustomerDashboard(link);
  },true);
 
  document.addEventListener("keydown",event=>{
@@ -445,14 +470,15 @@ html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>
  topbar.appendChild(topbar.querySelector(".py2-customer-drawer-brand"));
  topbar.appendChild(close);
  document.body.insertBefore(topbar,document.body.firstChild);
- const sectionNav=document.querySelector(".customer-dashboard-nav");
- if(sectionNav){
-  menuButton.addEventListener("click",()=>{
-   const open=!sectionNav.classList.contains("menu-open");
-   sectionNav.classList.toggle("menu-open",open);
-   menuButton.setAttribute("aria-expanded",String(open));
-  });
- }
+ menuButton.addEventListener("click",()=>{
+  const sectionNav=document.querySelector(".customer-dashboard-nav.py2-customer-section-menu-host");
+  if(!sectionNav)return;
+  const open=!sectionNav.classList.contains("menu-open");
+  sectionNav.classList.toggle("menu-open",open);
+  menuButton.setAttribute("aria-expanded",String(open));
+  const backdrop=document.querySelector(".py2-customer-menu-backdrop");
+  if(backdrop){backdrop.classList.toggle("visible",open);backdrop.setAttribute("aria-hidden",String(!open));}
+ });
 }
 
 function init(){
@@ -467,5 +493,5 @@ function init(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});
 else init();
 window.addEventListener("pageshow",()=>{enforceDesktopBottomNavigation();removeHeaderAccountLink();refreshCustomerNavigation();});
-window.addEventListener("resize",()=>enforceDesktopBottomNavigation(),{passive:true});
+window.addEventListener("resize",()=>{enforceDesktopBottomNavigation();if(customerDrawer&&customerDrawer.classList.contains("open"))syncCustomerDashboardViewport();},{passive:true});
 })();
