@@ -1535,6 +1535,7 @@ function initDashboardSectionNavigation(){
    const sourceChildren=source.children||[],targetChildren=target.children||[];
    for(let i=0;i<Math.min(sourceChildren.length,targetChildren.length);i++)copyComputedTree(sourceChildren[i],targetChildren[i]);
   };
+  let storefrontNavReady=false;
   const syncStorefrontNavigationStyle=()=>{
    const live=window.parent.document.querySelector("body > nav.bottom-nav, body nav.bottom-nav");
    if(!live)return;
@@ -1563,11 +1564,34 @@ function initDashboardSectionNavigation(){
     accountLink.style.setProperty("box-shadow","0 4px 14px rgba(22,119,232,.32)","important");
     accountLink.querySelectorAll("i,span").forEach(node=>node.style.setProperty("color","#fff","important"));
    }
+   // Never expose a partially styled copy during the first dashboard opening.
+   bottom.style.setProperty("visibility",storefrontNavReady?"visible":"hidden","important");
   };
   syncStorefrontNavigationStyle();
   const liveNavObserver=new MutationObserver(syncStorefrontNavigationStyle);
-  liveNavObserver.observe(sourceNav,{subtree:true,childList:true,attributes:true,characterData:true});
+  liveNavObserver.observe(sourceNav,{subtree:true,childList:true,attributes:true});
   document.body.appendChild(bottom);
+
+  // Wait for the storefront and dashboard fonts/layout to settle, then take
+  // the authoritative computed-style snapshot before revealing the bar.
+  const syncAfterStorefrontIsReady=async()=>{
+   try{
+    const parentDocument=window.parent.document;
+    if(parentDocument.readyState!=="complete"){
+     await new Promise(resolve=>window.parent.addEventListener("load",resolve,{once:true}));
+    }
+    await Promise.all([
+     parentDocument.fonts&&parentDocument.fonts.ready?parentDocument.fonts.ready:Promise.resolve(),
+     document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()
+    ]);
+   }catch(_){}
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   syncStorefrontNavigationStyle();
+   storefrontNavReady=true;
+   bottom.style.setProperty("visibility","visible","important");
+  };
+  syncAfterStorefrontIsReady();
+  window.addEventListener("pageshow",syncStorefrontNavigationStyle);
   window.addEventListener("resize",syncStorefrontNavigationStyle,{passive:true});
   bottom.addEventListener("click",event=>{
    const link=event.target.closest("a.bnav-item");
