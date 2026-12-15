@@ -1521,9 +1521,10 @@ function initDashboardSectionNavigation(){
  const activate=id=>{
   const selected=links.find(link=>link.dataset.screen===id);
   [...host.children].forEach(screen=>{
-   if(screen.tagName!=="SECTION")return;
+   if(!screen.id)return;
    const active=screen.id===id;
    screen.hidden=!active;
+   screen.setAttribute("aria-hidden",String(!active));
    screen.classList.toggle("py2-dashboard-section-active",active);
   });
   links.forEach(link=>{
@@ -1579,7 +1580,12 @@ function initDashboardSectionNavigation(){
  style.id="py2-customer-dashboard-rebuild-styles";
  style.textContent=[
   "body.py2-customer-drawer-mode>main{padding:82px clamp(12px,3vw,42px) 48px!important;}",
-  "#customer-dashboard-screen-host{width:min(1240px,100%);margin:0 auto;}",
+  "body.py2-customer-drawer-mode{height:100dvh!important;overflow:hidden!important;}",
+  "body.py2-customer-drawer-mode>main{height:calc(100dvh - 64px)!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important;padding:78px clamp(12px,3vw,42px) 14px!important;}",
+  "#customer-dashboard-screen-host{width:min(1240px,100%);height:100%;max-height:100%;margin:0 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;}",
+  "#customer-dashboard-screen-host>.py2-dashboard-screen{width:100%;min-height:0;margin:0 auto;padding:clamp(20px,3vw,34px);}",
+  "#customer-dashboard-screen-host>.py2-dashboard-screen[hidden]{display:none!important;}",
+  "@media(max-width:600px){body.py2-customer-drawer-mode>main{height:calc(100dvh - 56px)!important;padding:68px 10px 10px!important;}#customer-dashboard-screen-host{height:100%;}}",
   "#customer-dashboard-screen-host>.py2-dashboard-screen{width:100%;margin:0 auto 24px;padding:clamp(20px,3vw,34px);border:1px solid #e1e9f5;border-radius:22px;background:#fff;box-shadow:0 14px 38px rgba(16,42,78,.07);}",
   "#customer-dashboard-screen-host>.py2-dashboard-screen[hidden]{display:none!important;}",
   "#customer-dashboard-screen-host>.py2-dashboard-screen h2{color:#142f55;font-size:clamp(21px,2.4vw,28px);letter-spacing:-.035em;}",
@@ -1700,5 +1706,5 @@ if(recoveryToken)restoreOrdersFromEmailLink(recoveryToken);
 })();
 </script>
 <script src="/password-visibility.js" defer></script>
-<script src="/customer-nav.js?v=20261215-independent-dashboard1" defer></script>
+<script src="/customer-nav.js?v=20261215-dashboard-instant-workspace1" defer></script>
 </body></html>
