@@ -1509,6 +1509,12 @@ function initDashboardSectionNavigation(){
  links.forEach(([href,icon,label])=>{const a=document.createElement("a");a.href=href;a.className="py2-dashboard-bottom-item";a.innerHTML='<i class="fa-solid '+icon+'" aria-hidden="true"></i><span>'+label+'</span>';bottom.appendChild(a);});
  const account=document.createElement("button");account.type="button";account.className="py2-dashboard-bottom-item is-current";account.innerHTML='<i class="fa-solid fa-user" aria-hidden="true"></i><span>Account</span>';account.addEventListener("click",()=>activate("account-analytics"));bottom.appendChild(account);
  document.body.appendChild(bottom);
+ bottom.addEventListener("click",event=>{
+  const link=event.target.closest("a.py2-dashboard-bottom-item");
+  if(!link)return;
+  event.preventDefault();
+  window.parent.postMessage({type:"phoneya2:customer-dashboard-navigate",href:link.getAttribute("href")},location.origin);
+ });
  oldNav.remove();
  const panel=document.createElement("nav");panel.className="py2-customer-menu-panel";panel.setAttribute("aria-label","Customer Centre sections");panel.setAttribute("aria-hidden","true");
  const panelHead=document.createElement("div");panelHead.className="py2-menu-panel-heading";
