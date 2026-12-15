@@ -1518,9 +1518,15 @@ function initDashboardSectionNavigation(){
   };
   const syncStorefrontNavigationStyle=()=>{
    const live=window.parent.document.querySelector("body > nav.bottom-nav, body nav.bottom-nav");
-   if(live)copyComputedTree(live,bottom);
+   if(!live)return;
+   bottom.className=live.className;
+   bottom.innerHTML=live.innerHTML;
+   bottom.setAttribute("aria-label",live.getAttribute("aria-label")||"PhoneYa2 site navigation");
+   copyComputedTree(live,bottom);
   };
   syncStorefrontNavigationStyle();
+  const liveNavObserver=new MutationObserver(syncStorefrontNavigationStyle);
+  liveNavObserver.observe(sourceNav,{subtree:true,childList:true,attributes:true,characterData:true});
   document.body.appendChild(bottom);
   window.addEventListener("resize",syncStorefrontNavigationStyle,{passive:true});
   bottom.addEventListener("click",event=>{
