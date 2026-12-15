@@ -1519,91 +1519,7 @@ function initDashboardSectionNavigation(){
   }
  });
 
- // Reuse the actual storefront bottom navigation so the Customer Centre never
- // invents a second navigation design or a different set of destinations.
- const sourceNav=window.parent.document.querySelector("body > nav.bottom-nav, body nav.bottom-nav");
- const bottom=sourceNav ? sourceNav.cloneNode(true) : null;
- if(bottom){
-  bottom.removeAttribute("id");
-  bottom.setAttribute("aria-label","PhoneYa2 site navigation");
-  const copyComputedTree=(source,target)=>{
-   const computed=window.parent.getComputedStyle(source);
-   for(let i=0;i<computed.length;i++){
-    const property=computed[i];
-    target.style.setProperty(property,computed.getPropertyValue(property),computed.getPropertyPriority(property));
-   }
-   const sourceChildren=source.children||[],targetChildren=target.children||[];
-   for(let i=0;i<Math.min(sourceChildren.length,targetChildren.length);i++)copyComputedTree(sourceChildren[i],targetChildren[i]);
-  };
-  let storefrontNavReady=false;
-  const syncStorefrontNavigationStyle=()=>{
-   const live=window.parent.document.querySelector("body > nav.bottom-nav, body nav.bottom-nav");
-   if(!live)return;
-   bottom.className=(live.className+" py2-dashboard-storefront-nav").trim();
-   bottom.innerHTML=live.innerHTML;
-   bottom.setAttribute("aria-label",live.getAttribute("aria-label")||"PhoneYa2 site navigation");
-   // Copy the storefront's rendered geometry first, then apply the Customer Centre
-   // active state so Home's computed active styles cannot overwrite the account button.
-   copyComputedTree(live,bottom);
-   bottom.querySelectorAll(".bnav-item").forEach(item=>{
-    item.classList.remove("active");
-    item.removeAttribute("aria-current");
-    item.style.removeProperty("color");
-    item.style.removeProperty("background");
-    item.style.removeProperty("border-color");
-    item.style.removeProperty("box-shadow");
-   });
-   const accountLink=bottom.querySelector(".bnav-item[data-customer-nav]");
-   if(accountLink){
-    accountLink.classList.add("active");
-    accountLink.setAttribute("aria-current","page");
-    accountLink.style.setProperty("color","#fff","important");
-    accountLink.style.setProperty("background","linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)","important");
-    accountLink.style.setProperty("border","2px solid #8cc5ff","important");
-    accountLink.style.setProperty("border-radius","12px","important");
-    accountLink.style.setProperty("box-shadow","0 4px 14px rgba(22,119,232,.32)","important");
-    accountLink.querySelectorAll("i,span").forEach(node=>node.style.setProperty("color","#fff","important"));
-   }
-   // Never expose a partially styled copy during the first dashboard opening.
-   bottom.style.setProperty("visibility",storefrontNavReady?"visible":"hidden","important");
-  };
-  syncStorefrontNavigationStyle();
-  const liveNavObserver=new MutationObserver(syncStorefrontNavigationStyle);
-  liveNavObserver.observe(sourceNav,{subtree:true,childList:true,attributes:true});
-  document.body.appendChild(bottom);
-
-  // Wait for the storefront and dashboard fonts/layout to settle, then take
-  // the authoritative computed-style snapshot before revealing the bar.
-  const syncAfterStorefrontIsReady=async()=>{
-   try{
-    const parentDocument=window.parent.document;
-    if(parentDocument.readyState!=="complete"){
-     await new Promise(resolve=>window.parent.addEventListener("load",resolve,{once:true}));
-    }
-    await Promise.all([
-     parentDocument.fonts&&parentDocument.fonts.ready?parentDocument.fonts.ready:Promise.resolve(),
-     document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()
-    ]);
-   }catch(_){}
-   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-   syncStorefrontNavigationStyle();
-   storefrontNavReady=true;
-   bottom.style.setProperty("visibility","visible","important");
-  };
-  syncAfterStorefrontIsReady();
-  window.addEventListener("pageshow",syncStorefrontNavigationStyle);
-  window.addEventListener("resize",syncStorefrontNavigationStyle,{passive:true});
-  bottom.addEventListener("click",event=>{
-   const link=event.target.closest("a.bnav-item");
-   if(!link)return;
-   event.preventDefault();
-   if(link.hasAttribute("data-customer-nav")){
-    window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin);
-    return;
-   }
-   window.parent.postMessage({type:"phoneya2:customer-dashboard-navigate",href:link.getAttribute("href")},location.origin);
-  });
- }
+ // The real storefront bottom navigation remains in the parent page below this drawer.
  oldNav.remove();
  const panel=document.createElement("nav");panel.className="py2-customer-menu-panel";panel.setAttribute("aria-label","Customer Centre sections");panel.setAttribute("aria-hidden","true");
  const panelHead=document.createElement("div");panelHead.className="py2-menu-panel-heading";
@@ -1747,5 +1663,5 @@ if(recoveryToken)restoreOrdersFromEmailLink(recoveryToken);
 })();
 </script>
 <script src="/password-visibility.js" defer></script>
-<script src="/customer-nav.js?v=20261215-customer-centre-rebuild1" defer></script>
+<script src="/customer-nav.js?v=20261215-live-storefront-nav1" defer></script>
 </body></html>
