@@ -4,6 +4,7 @@
  if(window.__py2StoreNotificationsV2)return;
  window.__py2StoreNotificationsV2=true;
  const READ_KEY="py2_store_notification_read_v2";
+ const CACHE_KEY="py2_store_notifications_cache_v1";
  const POPUP_SEEN_KEY="py2_store_notification_popup_seen_v2";
  const POPUP_COOLDOWN_KEY="py2_store_notification_popup_last_v2";
  const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
@@ -171,9 +172,18 @@
    if(!r.ok)throw Error("Notification request failed");
    const d=await r.json();if(!d.ok||!Array.isArray(d.notifications))throw Error("Invalid notification response");
    state.items=d.notifications;render();
+   try{localStorage.setItem(CACHE_KEY,JSON.stringify(state.items.slice(0,100)));}catch{}
    if(allowPopup!==false)queueNewNotifications(state.items);
   }catch{
-   const h=$(".py2-notify-list");if(h&&!state.items.length)h.textContent="Updates are temporarily unavailable. Shopping is not affected.";
+   if(!state.items.length){
+    let cached=[];try{cached=JSON.parse(localStorage.getItem(CACHE_KEY)||"[]");}catch{}
+    state.items=Array.isArray(cached)?cached.filter(n=>n&&(!n.expires_at||Date.parse(n.expires_at)>Date.now())).slice(0,100):[];
+   }
+   const h=$(".py2-notify-list");
+   if(state.items.length){
+    render();
+    if(h){const note=document.createElement("div");note.className="py2-notify-empty";note.textContent="Showing saved updates. We'll refresh them when connection returns.";h.prepend(note);}
+   }else if(h)h.textContent="We couldn't refresh updates just now. Please try again shortly. Shopping is not affected.";
   }
  }
  function init(){
