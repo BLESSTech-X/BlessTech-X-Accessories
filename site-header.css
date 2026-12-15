@@ -94,9 +94,9 @@ body>.top-header .py2-global-blog-button:focus-visible{outline:3px solid #168bff
 @media(prefers-reduced-motion:reduce){body>.top-header .py2-global-blog-button{transition:none!important}}
 
 
-/* Match the homepage header: product search and category strip are reserved for Shop. */
-body>.top-header .header-search{display:none!important}
-body.shop-page>.top-header .header-search{display:flex!important}
+/* Shop header is the storefront standard: keep its search row on every public page. */
+body>.top-header .header-search{display:flex!important}
+@media(max-width:760px){body>.top-header .header-search{display:none!important}}
 body>.cat-nav{display:none!important}
 body.shop-page>.cat-nav{display:block!important}
 
@@ -516,3 +516,8 @@ body{padding-top:var(--py2-header-height,72px)!important}
 body>.cat-nav{top:var(--py2-header-height,72px)!important}
 body::before{animation:none!important;will-change:auto!important;transform:none!important;opacity:.12!important}
 @media(max-width:760px){body{padding-top:var(--py2-header-height,62px)!important}}
+
+
+/* Keep the Shop header's exact visibility and spacing rules consistent across storefront pages. */
+body>.top-header .header-search{display:flex!important;flex:1 1 220px!important;min-width:100px!important;max-width:520px!important;margin:0!important}
+@media(max-width:760px){body>.top-header .header-search{display:none!important}}
