@@ -14,7 +14,24 @@ function installCustomerNavigationStyles(){
  const style=document.createElement("style");
  style.id="py2-customer-navigation-styles";
  style.textContent=`
-  /* The customer account belongs in the bottom navigation, not the header tabs. */
+  /* Desktop gets a header login control; mobile keeps the highlighted bottom-nav control. */
+  [data-customer-nav-desktop]{display:none!important}
+  @media(min-width:901px){
+   .top-header-inner [data-customer-nav-desktop]{
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    flex:0 0 auto!important;min-width:94px!important;min-height:42px!important;
+    margin:0 2px 0 4px!important;padding:8px 14px!important;
+    border:2px solid #8cc5ff!important;border-radius:11px!important;
+    background:linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)!important;
+    color:#fff!important;font:800 13px/1 system-ui,sans-serif!important;
+    box-shadow:0 4px 13px rgba(22,119,232,.32),inset 0 1px 0 rgba(255,255,255,.3)!important;
+    white-space:nowrap!important;text-decoration:none!important;
+   }
+   .top-header-inner [data-customer-nav-desktop] i,
+   .top-header-inner [data-customer-nav-desktop] span{color:#fff!important;font-weight:900!important}
+  }
+  @media(max-width:900px){.top-header-inner [data-customer-nav-desktop]{display:none!important}}
+  /* Keep any old account link out of the secondary header navigation. */
   body>nav.py2-quick-tabs>a[href="/account.html"],
   body>nav.py2-quick-tabs>a[href="account.html"]{display:none!important}
   [data-customer-nav],
@@ -80,6 +97,21 @@ function removeHeaderAccountLink(){
  });
 }
 
+function ensureDesktopHeaderLogin(){
+ const header=document.querySelector(".top-header-inner");
+ if(!header||header.querySelector("[data-customer-nav-desktop]"))return;
+ const login=document.createElement("a");
+ login.href="/account.html";
+ login.className="py2-desktop-customer-login";
+ login.dataset.customerNav="1";
+ login.dataset.customerNavDesktop="1";
+ login.setAttribute("aria-label","Log in to your PhoneYa2 customer dashboard");
+ login.innerHTML='<i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span data-customer-nav-label>LOGIN</span>';
+ const anchor=header.querySelector(".header-cart-cta, .hamburger");
+ if(anchor)header.insertBefore(login,anchor);
+ else header.appendChild(login);
+}
+
 function applyCustomerNavigation(signedIn){
  document.querySelectorAll("[data-customer-nav]").forEach(link=>{
   const label=link.querySelector("[data-customer-nav-label]");
@@ -88,7 +120,8 @@ function applyCustomerNavigation(signedIn){
   if(icon)icon.className=signedIn?"fa-solid fa-user-check":"fa-solid fa-right-to-bracket";
   link.setAttribute("aria-label",signedIn?"Open your PhoneYa2 customer dashboard":"Log in to your PhoneYa2 customer dashboard");
   link.classList.add("py2-customer-login-highlight");
-  link.style.setProperty("display","inline-flex","important");
+  if(link.dataset.customerNavDesktop==="1")link.style.removeProperty("display");
+  else link.style.setProperty("display","inline-flex","important");
   link.style.setProperty("position","relative","important");
   link.style.setProperty("align-items","center","important");
   link.style.setProperty("justify-content","center","important");
@@ -278,6 +311,7 @@ function setupEmbeddedDashboardDrawer(){
 function init(){
  installCustomerNavigationStyles();
  removeHeaderAccountLink();
+ ensureDesktopHeaderLogin();
  setupEmbeddedDashboardDrawer();
  if(new URLSearchParams(location.search).get(DRAWER_PARAM)!==DRAWER_VALUE)setupParentDashboardDrawer();
  refreshCustomerNavigation();
