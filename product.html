@@ -1871,7 +1871,7 @@ function renderProduct(p) {
     <div class="gallery-wrap">
       <div class="main-img-box" id="main-img-box" onclick="handleImgClick(event)">
         ${galleryImages[0].src
-          ? '<img id="main-img" src="'+galleryImages[0].src+'" alt="'+escHtml(p.title)+'" onerror="this.parentElement.innerHTML=\'<div class=img-placeholder>📱</div>\'">'
+          ? '<img id="main-img" src="'+galleryImages[0].src+'" alt="'+escHtml(p.title)+'" loading="eager" fetchpriority="high" decoding="async" onerror="this.parentElement.innerHTML=\'<div class=img-placeholder>📱</div>\'">'
           : '<div class="img-placeholder">📱</div>'}
         <div class="cat-pill-img" style="background:${bg}">${escHtml(cat)}</div>
         ${navArrows}
