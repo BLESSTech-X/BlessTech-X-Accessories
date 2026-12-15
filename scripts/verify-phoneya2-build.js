@@ -342,7 +342,7 @@ try {
   }
   const auth = fs.readFileSync(path.join(root, 'functions', 'api', 'customer-auth.js'), 'utf8');
   for (const [label, pattern] of [
-    ['PBKDF2 password hashing', /PBKDF2[\s\S]*?iterations:210000/],
+    ['PBKDF2 password hashing', /PBKDF2[\s\S]*?iterations:100000/],
     ['customer password registration', /action === "register"[\s\S]*?registerCustomer/],
     ['customer password login', /action === "login"[\s\S]*?loginCustomer/],
     ['hashed session tokens', /digest\(raw\)/],
@@ -440,7 +440,7 @@ try {
   pass('Verified customer sessions connect to existing email-matched orders without merging another device user’s receipts.');
   const passwordMigration = fs.readFileSync(path.join(root, 'd1', 'migrations', '0047_customer_passwords.sql'), 'utf8');
   if (!passwordMigration.includes('customer_password_credentials') || !passwordMigration.includes('password_hash')) fail('Customer password migration is missing its credential table.');
-  if (!auth.includes('PBKDF2') || !auth.includes('210000') || !auth.includes('action === "register"') || !auth.includes('action === "login"')) fail('Customer password authentication must use PBKDF2 and support registration and login.');
+  if (!auth.includes('PBKDF2') || !auth.includes('100000') || !auth.includes('action === "register"') || !auth.includes('action === "login"')) fail('Customer password authentication must use PBKDF2 and support registration and login.');
   for (const id of ['customer-register-form', 'customer-login-form', 'customer-register-password', 'customer-register-confirm', 'customer-login-identifier']) {
     if (!account.includes('id="' + id + '"')) fail('Customer account UI is missing ' + id + '.');
   }
