@@ -187,7 +187,7 @@ function enforceDesktopBottomNavigation(){
 function removeHeaderAccountLink(){
  document.querySelectorAll("nav.py2-quick-tabs a[href]").forEach(link=>{
   try{
-   if(new URL(link.getAttribute("href"),location.href).pathname.replace(/\\/+$/,"")==="/account.html")link.remove();
+   if(new URL(link.getAttribute("href"),location.href).pathname.replace(/\/+$/,"")==="/account.html")link.remove();
   }catch(_){}
  });
 }
