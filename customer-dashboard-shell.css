@@ -73,3 +73,18 @@ html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>
  #customer-dashboard-screen-host>#account-panel>.panel:first-child{padding:17px!important}
 }
 @media(prefers-reduced-motion:reduce){.customer-dashboard-nav.py2-customer-section-menu-host{transition:none!important}}
+
+/* Final interaction layer: menu must sit above its dimmer and remain fully clickable. */
+.customer-dashboard-nav.py2-customer-section-menu-host{
+ z-index:100320!important;pointer-events:auto!important;isolation:isolate!important;
+ background:#fff!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.py2-customer-menu-backdrop{
+ z-index:100300!important;pointer-events:auto!important;
+ background:rgba(5,20,40,.32)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+.py2-customer-section-menu,.py2-customer-section-menu a,.py2-dashboard-signout{
+ position:relative!important;z-index:1!important;pointer-events:auto!important;filter:none!important;
+}
+.py2-customer-drawer-menu{position:relative!important;z-index:100330!important;pointer-events:auto!important;touch-action:manipulation!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.py2-customer-drawer-topbar{z-index:100200!important;isolation:isolate!important}
