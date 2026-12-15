@@ -131,6 +131,28 @@ function installCustomerNavigationStyles(){
    .py2-customer-dashboard-drawer.open{animation:none!important}
    nav.bottom-nav>a[data-customer-nav]{transition:none!important}
   }
+  body.py2-customer-drawer-mode{background:#f3f6fc!important;color:#172b4d!important}
+  body.py2-customer-drawer-mode>main{width:100%!important;max-width:none!important;margin:0!important;padding:88px clamp(14px,3vw,42px) 46px!important;background:transparent!important}
+  body.py2-customer-drawer-mode .py2-customer-drawer-topbar{background:linear-gradient(110deg,#0c1d3a 0%,#123c70 58%,#1769d2 100%)!important;border:0!important;box-shadow:0 8px 26px rgba(10,35,75,.2)!important;color:#fff!important}
+  body.py2-customer-drawer-mode .py2-customer-drawer-brand strong{color:#fff!important;font-size:15px!important;letter-spacing:.07em!important}
+  body.py2-customer-drawer-mode .py2-customer-drawer-brand span{color:#b9d9ff!important;font-size:11px!important;letter-spacing:.06em!important}
+  body.py2-customer-drawer-mode .py2-customer-drawer-menu{background:#fff!important;border:1px solid #d5e5fa!important;color:#1459b8!important;box-shadow:0 3px 12px #001b4430!important}
+  body.py2-customer-drawer-mode .py2-customer-drawer-close{background:#ffffff16!important;border:1px solid #ffffff55!important;color:#fff!important;box-shadow:none!important}
+  body.py2-customer-drawer-mode main>section.py2-dashboard-section-active{display:block!important;width:min(1120px,100%)!important;max-width:1120px!important;margin:0 auto 22px!important;padding:clamp(18px,2.8vw,30px)!important;border:1px solid #e0e8f4!important;border-radius:20px!important;background:#fff!important;color:#172b4d!important;box-shadow:0 12px 34px rgba(20,48,88,.07)!important}
+  body.py2-customer-drawer-mode main>section.py2-dashboard-section-active h1,body.py2-customer-drawer-mode main>section.py2-dashboard-section-active h2,body.py2-customer-drawer-mode main>section.py2-dashboard-section-active h3{color:#142f55!important;letter-spacing:-.025em!important}
+  body.py2-customer-drawer-mode main>section.py2-dashboard-section-active p{color:#62738b}
+  body.py2-customer-drawer-mode main>section#account-panel.py2-dashboard-section-active{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+  body.py2-customer-drawer-mode #account-panel.py2-dashboard-section-active>.panel:first-child{padding:clamp(18px,2.8vw,30px)!important;border:1px solid #e0e8f4!important;border-radius:20px!important;background:#fff!important;box-shadow:0 12px 34px rgba(20,48,88,.07)!important}
+  body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host{background:#fff!important;border-right:1px solid #dce6f4!important;box-shadow:20px 0 54px rgba(10,35,75,.2)!important}
+  body.py2-customer-drawer-mode .py2-customer-section-menu-heading strong{color:#17365f!important}
+  body.py2-customer-drawer-mode .py2-customer-section-menu a{background:#f5f8fd!important;color:#405775!important;border:1px solid #e8eef7!important}
+  body.py2-customer-drawer-mode .py2-customer-section-menu a[aria-current="page"]{background:#eaf3ff!important;border-color:#b9d6fa!important;color:#1459b8!important}
+  body.py2-customer-drawer-mode .btn.primary{background:linear-gradient(120deg,#1769d2,#0e55b3)!important;color:#fff!important}
+  body.py2-customer-drawer-mode .filter-chip.active{background:#1459b8!important;border-color:#1459b8!important}
+  body.py2-customer-drawer-mode .stat-card{border-color:#e3ebf6!important;border-radius:15px!important;box-shadow:0 5px 18px rgba(20,48,88,.05)!important}
+  body.py2-customer-drawer-mode .stat-green{background:#eaf3ff!important;color:#1769d2!important}
+  body.py2-customer-drawer-mode .chart-bar{background:linear-gradient(90deg,#1769d2,#78b4ff)!important}
+  @media(max-width:600px){body.py2-customer-drawer-mode>main{padding:72px 10px 30px!important}body.py2-customer-drawer-mode main>section.py2-dashboard-section-active{padding:16px!important;border-radius:16px!important}}
  `;
  document.head.appendChild(style);
 }
@@ -395,6 +417,14 @@ function setupEmbeddedDashboardDrawer(){
  topbar.appendChild(menuButton);
  topbar.appendChild(close);
  document.body.insertBefore(topbar,document.body.firstChild);
+ const sectionNav=document.querySelector(".customer-dashboard-nav");
+ if(sectionNav){
+  menuButton.addEventListener("click",()=>{
+   const open=!sectionNav.classList.contains("menu-open");
+   sectionNav.classList.toggle("menu-open",open);
+   menuButton.setAttribute("aria-expanded",String(open));
+  });
+ }
 }
 
 function init(){
