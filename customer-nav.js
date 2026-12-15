@@ -118,14 +118,14 @@ function installCustomerNavigationStyles(){
    position:fixed!important;inset:0 0 var(--py2-customer-nav-height,0px) 0!important;z-index:2147483000!important;
    display:none!important;width:100%!important;height:calc(100dvh - var(--py2-customer-nav-height,0px))!important;
    max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
-   overflow:hidden!important;background:#f4f6fa!important;
+   overflow:hidden!important;background:transparent!important;
   }
   .py2-customer-dashboard-drawer.open{
    display:block!important;animation:py2CustomerDashboardEnter .24s cubic-bezier(.2,.75,.25,1) both;
   }
   .py2-customer-dashboard-drawer iframe{
    display:block!important;width:100%!important;height:100%!important;
-   border:0!important;margin:0!important;padding:0!important;background:#f4f6fa!important;
+   border:0!important;margin:0!important;padding:0!important;background:transparent!important;
   }
   @keyframes py2CustomerDashboardEnter{
    from{opacity:.82;transform:translateX(28px)}
