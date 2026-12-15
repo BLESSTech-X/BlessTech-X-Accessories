@@ -89,11 +89,11 @@ function start(list){
  host.innerHTML='';
  // Render the first products immediately. Editorial/community content is secondary
  // and must never hold the shopping catalogue hostage on a slow API response.
- appendBatch(Math.min(8,products.length));
+ var desktop=window.matchMedia&&window.matchMedia('(min-width: 769px)').matches;\n appendBatch(Math.min(desktop?6:8,products.length));
  loadEditorial().catch(function(){});
  if(observer)observer.disconnect();
- if('IntersectionObserver'in window){observer=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting})){appendBatch(8)}},{rootMargin:'500px 0px'});observer.observe(sentinel)}
- else{window.addEventListener('scroll',function(){if(sentinel.getBoundingClientRect().top<window.innerHeight+900)appendBatch(8)},{passive:true})}
+ if('IntersectionObserver'in window){observer=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting})){appendBatch(window.matchMedia&&window.matchMedia('(min-width: 769px)').matches?4:8)}},{rootMargin:window.matchMedia&&window.matchMedia('(min-width: 769px)').matches?'300px 0px':'500px 0px'});observer.observe(sentinel)}
+ else{window.addEventListener('scroll',function(){if(sentinel.getBoundingClientRect().top<window.innerHeight+900)appendBatch(window.matchMedia&&window.matchMedia('(min-width: 769px)').matches?4:8)},{passive:true})}
 }
 window.addEventListener('phoneya2:catalog-ready',function(e){start(e.detail)});
 if(Array.isArray(window.phoneya2Products)&&window.phoneya2Products.length)start(window.phoneya2Products);
