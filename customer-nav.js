@@ -341,7 +341,13 @@ function setupParentDashboardDrawer(){
   if(event.origin!==location.origin||!customerDrawer)return;
   const frame=customerDrawer.querySelector("iframe");
   if(!frame||event.source!==frame.contentWindow)return;
-  if(event.data&&event.data.type==="phoneya2:customer-dashboard-close")closeCustomerDashboard();
+  if(event.data&&event.data.type==="phoneya2:customer-dashboard-close"){closeCustomerDashboard();return;}
+  if(event.data&&event.data.type==="phoneya2:customer-dashboard-navigate"){
+   const target=new URL(String(event.data.href||"/"),location.origin);
+   if(target.origin!==location.origin)return;
+   closeCustomerDashboard();
+   window.location.assign(target.pathname+target.search+target.hash);
+  }
  });
 }
 
