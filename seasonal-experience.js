@@ -46,20 +46,6 @@ function decorateHeadings(){
  const nodes=[...document.querySelectorAll(selectors)].filter(n=>!n.closest('#py2-xmas-popup')&&!n.querySelector(':scope > .py2-seasonal-ornament'));
  const ornaments=themeMarks();
  nodes.forEach((node,i)=>{const mark=document.createElement('span');mark.className='py2-seasonal-ornament';mark.setAttribute('aria-hidden','true');mark.textContent=ornaments[i%ornaments.length];node.append(mark)});
- const tabMarks=themeMarks();
- const tabs=[...document.querySelectorAll('body>nav.py2-quick-tabs a, .cat-nav .cat-nav-item, .bottom-nav .bnav-item')];
- tabs.forEach((tab,i)=>{if(tab.querySelector(':scope > .py2-seasonal-tab-mark'))return;const mark=document.createElement('span');mark.className='py2-seasonal-tab-mark';mark.setAttribute('aria-hidden','true');mark.textContent=tabMarks[i%tabMarks.length];tab.prepend(mark)});
-}
-function decorateBrand(){
- if(!settings.decorations)return;
- document.querySelectorAll('.logo-brand-name,.logo-text-block .brand-name,.logo-wrap .logo-text').forEach(name=>{
-  if(name.querySelector(':scope > .py2-seasonal-brand-marks'))return;
-  const marks=document.createElement('span');marks.className='py2-seasonal-brand-marks';marks.setAttribute('aria-hidden','true');
-  const icons=themeMarks();
-  const first=document.createElement('span');first.textContent=icons[0];
-  const second=document.createElement('span');second.textContent=icons[1]||icons[0];
-  marks.append(first,second);name.insertAdjacentElement('afterend',marks);
- });
 }
 function createCampaignBanner(){
  if(!settings.banner||document.getElementById('py2-xmas-ribbon'))return;
@@ -76,9 +62,9 @@ function createCampaignBanner(){
  close.addEventListener('click',()=>{ribbon.remove();sessionSet('py2-season-banner-dismissed-v2','1')});
  inner.append(mark,copy,link,close);ribbon.append(inner);
  if(sessionGet('py2-season-banner-dismissed-v2'))return;
- const header=document.querySelector('.top-header,.site-header,header');
- if(header&&header.parentNode)header.insertAdjacentElement('afterend',ribbon);
- else {const main=document.querySelector('main');(main||document.body).insertAdjacentElement('afterbegin',ribbon)}
+ const anchor=document.querySelector('body>.cat-nav, body>main, main');
+ if(anchor&&anchor.parentNode)anchor.insertAdjacentElement(anchor.matches('main')?'beforebegin':'afterend',ribbon);
+ else document.body.appendChild(ribbon);
 }
 function applyHeroTreatment(){
  const heroes=document.querySelectorAll('.hero-zone,.hero-banner,.shop-hero,.hero-section,.hero,.hero-content,.intro');
@@ -126,9 +112,7 @@ function apply(){
  showPopup();
  if(window.matchMedia&&window.matchMedia('(min-width: 769px)').matches)return;
  decorateHeadings();
- decorateBrand();
  applyHeroTreatment();
- makeSnow();
 }
 async function loadPublishedSettings(){
  const response=await fetch(CONFIG+'?v='+encodeURIComponent(document.documentElement.dataset.seasonalVersion||'live'),{cache:'default',credentials:'same-origin'});
