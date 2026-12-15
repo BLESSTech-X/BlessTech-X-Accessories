@@ -93,10 +93,27 @@ async function syncCommunity(db){
  }catch(e){/* Community migration may not yet be applied. */}
 }
 async function listNotifications(db,limit){const r=await db.prepare("SELECT id,event_key,category,kind,title,message,destination,priority,metadata_json,created_at,expires_at FROM store_notifications WHERE expires_at IS NULL OR expires_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY created_at DESC LIMIT ?").bind(limit).all();return(r.results||[]).map(n=>({...n,metadata:(()=>{try{return JSON.parse(n.metadata_json||"{}")}catch{return {}}})()}));}
+const STORE_SYNC_INTERVAL_MS=15*60*1000;
+async function syncStorefrontIfDue(db,origin,now){
+ const cutoff=new Date(Date.parse(now)-STORE_SYNC_INTERVAL_MS).toISOString();
+ const claim=await db.prepare("INSERT INTO store_notification_state(source_type,baseline_at) VALUES('__storefront_sync__',?) ON CONFLICT(source_type) DO UPDATE SET baseline_at=excluded.baseline_at WHERE store_notification_state.baseline_at<=?")
+  .bind(now,cutoff).run();
+ if(Number(claim.meta?.changes||0)!==1)return false;
+ await syncProducts(db,origin);
+ await syncOffers(db,now);
+ await syncEditorial(db,origin);
+ await syncCommunity(db);
+ return true;
+}
 export async function onRequestGet({request,env}){
  if(!env.DB)return json({ok:false,error:"Store notifications are temporarily unavailable."},503);
- try{const origin=new URL(request.url).origin,now=new Date().toISOString();await syncProducts(env.DB,origin);await syncOffers(env.DB,now);await syncEditorial(env.DB,origin);await syncCommunity(env.DB);const limit=Math.min(100,Math.max(1,Number(new URL(request.url).searchParams.get("limit"))||80));return json({ok:true,notifications:await listNotifications(env.DB,limit),generated_at:now});}
- catch(e){console.error("Store notification sync failed",e?.stack||e);return json({ok:false,error:"Could not load store notifications."},503);}
+ const now=new Date().toISOString(),url=new URL(request.url);
+ const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit"))||80));
+ let syncStatus="current";
+ try{const synced=await syncStorefrontIfDue(env.DB,url.origin,now);if(synced)syncStatus="refreshed";}
+ catch(e){syncStatus="delayed";console.error("Store notification refresh deferred; serving saved updates:",e?.stack||e);}
+ try{return json({ok:true,notifications:await listNotifications(env.DB,limit),generated_at:now,sync_status:syncStatus});}
+ catch(e){console.error("Store notification read failed",e?.stack||e);return json({ok:false,error:"Could not load store notifications right now."},503);}
 }
 export async function onRequestPost({request,env}){
  if(!env.DB)return json({ok:false,error:"Store event tracking is temporarily unavailable."},503);if(!sameOrigin(request))return json({ok:false,error:"Request origin not allowed."},403);
