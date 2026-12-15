@@ -120,6 +120,30 @@ function installCustomerNavigationStyles(){
  document.head.appendChild(style);
 }
 
+function enforceDesktopBottomNavigation(){
+ const desktop=window.matchMedia&&window.matchMedia("(min-width:769px)").matches;
+ const navs=document.querySelectorAll(".bottom-nav");
+ navs.forEach(nav=>{
+  if(desktop){
+   const set=(el,styles)=>Object.entries(styles).forEach(([k,v])=>el.style.setProperty(k,v,"important"));
+   set(nav,{display:"flex",position:"fixed",left:"0",right:"0",bottom:"0",top:"auto",width:"100%",height:"76px","min-height":"76px",margin:"0",padding:"8px 24px","box-sizing":"border-box","align-items":"center","justify-content":"center",gap:"clamp(12px,3vw,42px)","z-index":"10000",background:"rgba(255,255,255,.98)",border:"0","border-top":"1px solid #dbe6f4","border-radius":"0","box-shadow":"0 -8px 28px rgba(15,35,70,.10)","backdrop-filter":"blur(12px)","-webkit-backdrop-filter":"blur(12px)",transform:"none",visibility:"visible",opacity:"1"});
+   nav.setAttribute("aria-label","PhoneYa2 main navigation");
+   nav.querySelectorAll(".bnav-item").forEach(item=>{
+    set(item,{display:"flex",flex:"0 1 170px","min-width":"100px","max-width":"190px",width:"auto",height:"48px","min-height":"48px",padding:"0 18px",margin:"0","flex-direction":"row","align-items":"center","justify-content":"center",gap:"10px",overflow:"visible","white-space":"nowrap","font-size":"13px","font-weight":"800",color:"#34445d",background:"transparent",border:"1px solid transparent","border-radius":"13px",visibility:"visible",opacity:"1",transform:"none"});
+    const icon=item.querySelector("i");if(icon)set(icon,{display:"inline-block","font-size":"17px","line-height":"1"});
+    const label=item.querySelector("span");if(label)set(label,{display:"inline","max-width":"none",overflow:"visible","font-size":"13px","font-weight":"800",color:"inherit"});
+    if(item.classList.contains("active"))set(item,{color:"#1267d8",background:"#eaf3ff",border:"1px solid #c9e0ff"});
+   });
+   const login=nav.querySelector("[data-customer-nav]");
+   if(login){set(login,{flex:"0 0 132px",width:"132px",padding:"0 18px",background:"linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)",color:"#fff",border:"2px solid #8cc5ff","box-shadow":"0 4px 14px rgba(22,119,232,.28)"});login.querySelectorAll("i,span").forEach(el=>set(el,{color:"#fff"}));}
+   document.body.style.setProperty("padding-bottom","86px","important");
+  }else{
+   ["display","position","left","right","bottom","top","width","height","min-height","margin","padding","box-sizing","align-items","justify-content","gap","z-index","background","border","border-top","border-radius","box-shadow","backdrop-filter","-webkit-backdrop-filter","transform","visibility","opacity"].forEach(k=>nav.style.removeProperty(k));
+   nav.querySelectorAll(".bnav-item,i,span").forEach(el=>{["display","flex","min-width","max-width","width","height","min-height","padding","margin","flex-direction","align-items","justify-content","gap","overflow","white-space","font-size","font-weight","color","background","border","border-radius","visibility","opacity","transform","box-shadow"].forEach(k=>el.style.removeProperty(k));});
+   document.body.style.removeProperty("padding-bottom");
+  }
+ });
+}
 function removeHeaderAccountLink(){
  document.querySelectorAll("nav.py2-quick-tabs a[href]").forEach(link=>{
   try{
@@ -341,6 +365,7 @@ function setupEmbeddedDashboardDrawer(){
 
 function init(){
  installCustomerNavigationStyles();
+ enforceDesktopBottomNavigation();
  removeHeaderAccountLink();
  /* Desktop navigation now uses the shared bottom bar. */
  setupEmbeddedDashboardDrawer();
@@ -349,5 +374,6 @@ function init(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});
 else init();
-window.addEventListener("pageshow",()=>{removeHeaderAccountLink();refreshCustomerNavigation();});
+window.addEventListener("pageshow",()=>{enforceDesktopBottomNavigation();removeHeaderAccountLink();refreshCustomerNavigation();});
+window.addEventListener("resize",()=>enforceDesktopBottomNavigation(),{passive:true});
 })();
