@@ -437,8 +437,8 @@ html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>
  const close=document.createElement("button");
  close.type="button";
  close.className="py2-customer-drawer-close";
- close.setAttribute("aria-label","Close customer dashboard and return to the store");
- close.innerHTML='<span aria-hidden="true">✕</span><span>Close</span>';
+ close.setAttribute("aria-label","Back to the store and close the customer dashboard");
+ close.innerHTML='<span aria-hidden="true">←</span><span>Back to store</span>';
  close.addEventListener("click",()=>window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin));
  document.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin);}});
  topbar.appendChild(menuButton);
