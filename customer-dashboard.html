@@ -1522,6 +1522,14 @@ function initDashboardSectionNavigation(){
    bottom.className=live.className;
    bottom.innerHTML=live.innerHTML;
    bottom.setAttribute("aria-label",live.getAttribute("aria-label")||"PhoneYa2 site navigation");
+   // In the Customer Centre, the blue account control is the current destination,
+   // not Home. Preserve the site's exact markup/styles while moving its active state.
+   bottom.querySelectorAll(".bnav-item").forEach(item=>{
+    item.classList.remove("active");
+    item.removeAttribute("aria-current");
+   });
+   const accountLink=bottom.querySelector(".bnav-item[data-customer-nav]");
+   if(accountLink){accountLink.classList.add("active");accountLink.setAttribute("aria-current","page");}
    copyComputedTree(live,bottom);
   };
   syncStorefrontNavigationStyle();
@@ -1588,6 +1596,8 @@ function initDashboardSectionNavigation(){
  const loginOnly=new URLSearchParams(location.search).get("login-only")==="1";
  const requested=location.hash.slice(1);
  if(loginOnly){
+  // First-time visitors should see only the sign-in form, not dashboard navigation.
+  const menuTrigger=getMenuButton();if(menuTrigger)menuTrigger.hidden=true;
   showCustomerAuthMode("login");
   const title=document.querySelector("#customer-auth-card h3"),copy=document.querySelector("#customer-auth-card>div:first-child p");
   if(title)title.textContent="Sign in to PhoneYa2";if(copy)copy.textContent="Access your orders and customer dashboard.";
