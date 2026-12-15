@@ -142,6 +142,9 @@ function installCustomerNavigationStyles(){
   body.py2-customer-drawer-mode main>section.py2-dashboard-section-active h1,body.py2-customer-drawer-mode main>section.py2-dashboard-section-active h2,body.py2-customer-drawer-mode main>section.py2-dashboard-section-active h3{color:#142f55!important;letter-spacing:-.025em!important}
   body.py2-customer-drawer-mode main>section.py2-dashboard-section-active p{color:#62738b}
   body.py2-customer-drawer-mode main>section#account-panel.py2-dashboard-section-active{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+  body.py2-customer-drawer-mode main>section#account-panel.py2-dashboard-parent-section{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+  body.py2-customer-drawer-mode #account-panel.py2-dashboard-parent-section>.panel:first-child{display:none!important}
+  body.py2-customer-drawer-mode #account-panel.py2-dashboard-parent-section>section.py2-dashboard-section-active{display:block!important;width:100%!important;margin:0 auto 22px!important;padding:clamp(18px,2.8vw,30px)!important;border:1px solid #e0e8f4!important;border-radius:20px!important;background:#fff!important;box-shadow:0 12px 34px rgba(20,48,88,.07)!important}
   body.py2-customer-drawer-mode #account-panel.py2-dashboard-section-active>.panel:first-child{padding:clamp(18px,2.8vw,30px)!important;border:1px solid #e0e8f4!important;border-radius:20px!important;background:#fff!important;box-shadow:0 12px 34px rgba(20,48,88,.07)!important}
   body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host{background:#fff!important;border-right:1px solid #dce6f4!important;box-shadow:20px 0 54px rgba(10,35,75,.2)!important}
   body.py2-customer-drawer-mode .py2-customer-section-menu-heading strong{color:#17365f!important}
