@@ -196,7 +196,7 @@ function ensureDesktopHeaderLogin(){
  const header=document.querySelector(".top-header-inner, .top-inner");
  if(!header||header.querySelector("[data-customer-nav-desktop]"))return;
  const login=document.createElement("a");
- login.href="/account.html";
+ login.href="/customer-dashboard.html";
  login.className="py2-desktop-customer-login";
  login.dataset.customerNav="1";
  login.dataset.customerNavDesktop="1";
@@ -213,6 +213,7 @@ function applyCustomerNavigation(signedIn){
   const icon=link.querySelector("i");
   if(label)label.textContent=signedIn?"PROFILE":"LOGIN";
   if(icon)icon.className=signedIn?"fa-solid fa-user-check":"fa-solid fa-right-to-bracket";
+  link.href="/customer-dashboard.html";
   link.setAttribute("aria-label",signedIn?"Open your PhoneYa2 customer dashboard":"Log in to your PhoneYa2 customer dashboard");
   link.classList.add("py2-customer-login-highlight");
   if(link.dataset.customerNavDesktop==="1")link.style.removeProperty("display");
@@ -275,7 +276,7 @@ function openCustomerDashboard(trigger){
  const frame=document.createElement("iframe");
  frame.title="PhoneYa2 customer dashboard";
  frame.setAttribute("allow","clipboard-read; clipboard-write");
- frame.src="/account.html?drawer=1"+(customerIsSignedIn?"":"&login-only=1");
+ frame.src="/customer-dashboard.html?drawer=1"+(customerIsSignedIn?"":"&login-only=1");
  drawer.appendChild(frame);
  document.body.appendChild(drawer);
  customerDrawer=drawer;

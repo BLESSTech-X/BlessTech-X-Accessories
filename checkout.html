@@ -509,7 +509,7 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
         currency:"ZMW",
         items:analyticsItems()
       });
-      $("order-form").innerHTML='<div class="receipt"><i class="fa-solid fa-circle-check" style="color:#128c7e;font-size:30px"></i><h2>Order received</h2><p>Order number: <strong>'+String(result.order_number).replace(/[&<>"']/g,"")+'</strong></p><p>Total: <strong>'+money(result.total_amount)+'</strong></p><p>Your order is pending confirmation. PhoneYa2 will contact you using the details provided.</p><p class="small">Delivery is usually within 24 hours. In some circumstances, please allow up to 3 days.</p>'+'<p class="small">PhoneYa2 will remember this order on this device, so your My PhoneYa2 space can recognise you automatically. <a href="/account.html" style="color:#ff6000;text-decoration:underline">Open My PhoneYa2</a>.</p>'+(result.notification_sent?"<p class=\"small\">The store has been notified.</p>":"<p class=\"small\">Your order was saved. Store email notification may be delayed; keep your order number.</p>")+'<a class="btn primary" href="/shop.html">Continue shopping</a></div>';
+      $("order-form").innerHTML='<div class="receipt"><i class="fa-solid fa-circle-check" style="color:#128c7e;font-size:30px"></i><h2>Order received</h2><p>Order number: <strong>'+String(result.order_number).replace(/[&<>"']/g,"")+'</strong></p><p>Total: <strong>'+money(result.total_amount)+'</strong></p><p>Your order is pending confirmation. PhoneYa2 will contact you using the details provided.</p><p class="small">Delivery is usually within 24 hours. In some circumstances, please allow up to 3 days.</p>'+'<p class="small">PhoneYa2 will remember this order on this device, so your My PhoneYa2 space can recognise you automatically. <a href="/customer-dashboard.html" style="color:#ff6000;text-decoration:underline">Open My PhoneYa2</a>.</p>'+(result.notification_sent?"<p class=\"small\">The store has been notified.</p>":"<p class=\"small\">Your order was saved. Store email notification may be delayed; keep your order number.</p>")+'<a class="btn primary" href="/shop.html">Continue shopping</a></div>';
       cart.clear();renderCart();
     }catch(error){orderReviewed=false;orderSubmitting=false;notice(error.message||"Something went wrong. Please try again.","error");button.disabled=false;button.innerHTML='<i class="fa-solid fa-lock"></i> Place order';}
   });
@@ -530,6 +530,6 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
   <script src="/phoneya2-performance.js?v=20261215-scroll-products-smooth1" defer></script>
 <script src="/navigation-boost.js?v=20261026-instant-nav1" defer></script>
   <script src="/seasonal-experience.js?v=20261215-desktop-performance2" defer></script>
-<script src="/customer-nav.js?v=20261215-mobile-login-blue2" defer></script>
+<script src="/customer-nav.js?v=20261215-independent-dashboard1" defer></script>
 </body>
 </html>
