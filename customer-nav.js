@@ -253,15 +253,10 @@ async function refreshCustomerNavigation(){
 
 function syncCustomerDashboardViewport(){
  if(!customerDrawer)return;
- const candidates=[...document.querySelectorAll(".bottom-nav")];
- const nav=candidates.find(el=>{
-  const style=getComputedStyle(el),rect=el.getBoundingClientRect();
-  return style.display!=="none"&&style.visibility!=="hidden"&&rect.height>0&&rect.bottom>=window.innerHeight-3;
- });
- const height=nav?Math.ceil(nav.getBoundingClientRect().height):0;
- customerDrawer.style.setProperty("--py2-customer-nav-height",height+"px");
- customerDrawer.style.bottom=height+"px";
- customerDrawer.style.height="calc(100dvh - "+height+"px)";
+ /* The dashboard owns the full viewport, including its own bottom navigation. */
+ customerDrawer.style.setProperty("--py2-customer-nav-height","0px");
+ customerDrawer.style.bottom="0";
+ customerDrawer.style.height="100dvh";
  const frame=customerDrawer.querySelector("iframe");
  if(frame){frame.style.height="100%";frame.style.width="100%";}
 }
@@ -372,8 +367,8 @@ function setupEmbeddedDashboardDrawer(){
  const brand=document.createElement("div");brand.className="py2-customer-drawer-brand";
  brand.innerHTML='<strong>PHONEYA2</strong><span class="py2-customer-current-section">Overview</span>';
  const close=document.createElement("button");close.type="button";close.className="py2-customer-drawer-close";
- close.setAttribute("aria-label","Back to the store and close the customer dashboard");
- close.innerHTML='<span aria-hidden="true">←</span><span>Back to store</span>';
+ close.setAttribute("aria-label","Close customer dashboard");
+ close.innerHTML='<span aria-hidden="true">×</span>';
  close.addEventListener("click",()=>window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin));
  topbar.append(menuButton,brand,close);
  document.body.insertBefore(topbar,document.body.firstChild);
