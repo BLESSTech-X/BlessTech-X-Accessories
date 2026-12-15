@@ -694,7 +694,7 @@ body>.py2-quick-tabs,body>nav.py2-quick-tabs{
   max-width:calc(100% - 16px)!important;margin:0 auto!important;
   z-index:1490!important;transform:none!important;
 }
-body{padding-top:calc(var(--py2-header-height,72px) + var(--py2-tabs-height,44px) + 10px)!important;}
+body{padding-top:var(--py2-header-height,72px)!important;}
 </style>
 <style id="phoneya2-tab-width-and-blue-accessories-v6">
 /* The attached navigation strip must span exactly the viewport width like the header. */
@@ -740,7 +740,7 @@ body>nav.py2-quick-tabs a i{font-size:13px!important;color:#159447!important;}bo
 body>header .header-inner>nav{display:none!important;}body>header .header-inner>.hamburger{display:none!important;}
 body>.top-header .header-search{flex:1 1 220px!important;min-width:100px!important;max-width:520px!important;margin:0!important;}body>.top-header .header-cart-cta{flex:0 0 auto!important;white-space:nowrap!important;}
 body>header.top>.top-actions,body>header.top>a:not(.brand),body>header>nav:not(.py2-quick-tabs){margin-left:auto!important;}body>header.top .top-actions a,body>header.top>a:not(.brand){display:inline-flex!important;align-items:center!important;gap:7px!important;white-space:nowrap!important;}
-body{padding-top:calc(var(--py2-header-height,72px) + var(--py2-tabs-height,44px) + 10px)!important;}
+body{padding-top:var(--py2-header-height,72px)!important;}
 @media(max-width:760px){:root{--py2-header-height:62px;}body>.top-header,body>header,body>header.top{min-height:62px!important;}body>.top-header .top-header-inner,body>header .header-inner{min-height:62px!important;padding:7px 10px!important;gap:8px!important;}body .logo-img,body .py2-site-logo,body .py2-checkout-logo{width:38px!important;height:38px!important;flex-basis:38px!important;max-width:38px!important;}body .logo-brand-name,body .logo-text .brand,body .brand-wordmark,body .py2-checkout-wordmark{font-size:21px!important;letter-spacing:-.6px!important;}body .logo-brand-sub,body .logo-text .sub,body .brand-subtitle,body .py2-checkout-subtitle{font-size:12px!important;letter-spacing:.9px!important;margin-top:3px!important;}body>.top-header .header-search{flex:1 1 90px!important;min-width:60px!important;}body>.top-header .header-cart-cta{padding:7px 8px!important;font-size:11px!important;}body>.top-header .desk-nav{display:none!important;}body>nav.py2-quick-tabs{top:var(--py2-header-height,62px)!important;gap:1px!important;padding:5px 3px!important;}body>nav.py2-quick-tabs a{flex:1 1 0!important;flex-direction:column!important;gap:3px!important;padding:5px 1px!important;font-size:10px!important;border-radius:7px!important;}body>nav.py2-quick-tabs a i{font-size:12px!important;}}
 @media(max-width:380px){body .logo-img,body .py2-site-logo,body .py2-checkout-logo{width:34px!important;height:34px!important;flex-basis:34px!important;}body .logo-brand-name,body .logo-text .brand,body .brand-wordmark,body .py2-checkout-wordmark{font-size:19px!important;}body>.top-header .header-search{min-width:42px!important;}body>.top-header .header-cart-cta .cart-word{display:none!important;}}
 @media(prefers-reduced-motion:reduce){body>nav.py2-quick-tabs a{transition:none!important;}}
@@ -1012,7 +1012,7 @@ body:before{display:none!important;content:none!important}
 <link rel="stylesheet" href="/phoneya2-smooth-scroll.css?v=20261018-smooth1">
 <link rel="stylesheet" href="/phoneya2-premium-layer.css?v=20261020-sales2">
   <link rel="stylesheet" href="/phoneya2-performance.css?v=20261030-white-canvas1">
-  <link rel="stylesheet" href="/seasonal-experience.css?v=20261030-image-polish2">
+  <link rel="stylesheet" href="/seasonal-experience.css?v=20261215-header-independent1">
 <link rel="stylesheet" href="/storefront-canvas.css?v=20261030-white-canvas2">
 
 <style id="phoneya2-about-company-redesign">
@@ -1267,7 +1267,6 @@ body{background:#f6f8fa!important;color:var(--about-ink)!important}
         <div class="logo-brand-sub">Accessories</div>
       </div>
     </a>
-    <a href="/blog.html" class="py2-global-blog-button" aria-label="Visit the PhoneYa2 Blog"><span aria-hidden="true">🌐</span><span>Go To Blog</span></a>
     <div class="header-search">
       <div class="search-box">
         <input type="text" id="main-search" placeholder="Search cases, chargers, cables, earphones…" autocomplete="off" aria-label="Search products" onkeydown="if(event.key==='Enter'){const q=this.value.trim();if(q)location.href='/shop.html?q='+encodeURIComponent(q)}">
@@ -1278,14 +1277,6 @@ body{background:#f6f8fa!important;color:var(--about-ink)!important}
     <button type="button" class="hamburger" id="hamburger" aria-label="Open menu" aria-controls="mob-nav" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
   </div>
 </div>
-<nav class="py2-quick-tabs" aria-label="Quick site navigation">
-  <a href="/"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a>
-  <a href="/shop.html"><i class="fa-solid fa-store" aria-hidden="true"></i><span>Shop</span></a>
-  
-  <a href="/about.html" class="is-active" aria-current="page"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>About</span></a>
-  <a href="/contact.html"><i class="fa-solid fa-headset" aria-hidden="true"></i><span>Contact</span></a>
-  <a href="/cart.html"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i><span>Cart</span></a>
-</nav>
 <div class="cat-nav" aria-label="Shop categories">
   <div class="cat-nav-inner">
     <a href="/shop.html?cat=all" class="cat-nav-item"><i class="fa-solid fa-store" aria-hidden="true"></i> All Products</a>
@@ -1698,14 +1689,14 @@ s0.parentNode.insertBefore(s1,s0);
 <script src="/blog-header-button.js" defer></script>
 
 <script src="/cart.js?v=20261213-unicode-slugs2" defer></script>
-<script src="/site-header.js?v=20261117-dynamic-categories" defer></script>
+<script src="/site-header.js?v=20261215-no-duplicate-nav1" defer></script>
 <script src="/smart-guide.js?v=20261017-context-help7" defer></script><script src="/interest-popups.js?v=20261029-product-picks-more-pages1" defer></script>
 <script src="/about-cms.js?v=20261031-compact-gallery2" defer></script>
 
 <script src="/water-experience.js?v=20261030-retired1"></script>
   <script src="/scroll-to-top.js?v=20261017-compact1"></script>
 <script src="/navigation-boost.js?v=20261026-instant-nav1" defer></script>
-  <script src="/seasonal-experience.js?v=20261215-desktop-performance2" defer></script>
-<script src="/customer-nav.js?v=20261215-drawer-nav5" defer></script>
+  <script src="/seasonal-experience.js?v=20261215-header-independent1" defer></script>
+<script src="/customer-nav.js?v=20261215-nav-edge1" defer></script>
 </body>
 </html>
