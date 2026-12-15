@@ -1673,8 +1673,11 @@ function initDashboardSectionNavigation(){
   "@media(prefers-reduced-motion:reduce){.customer-dashboard-nav.py2-customer-section-menu-host{transition:none!important;}}"
  ].join("\n");
  document.head.appendChild(style);
+ const loginOnly=new URLSearchParams(location.search).get("login-only")==="1";
  const requested=location.hash.slice(1);
- activate(labels.some(item=>item[0]===requested)?requested:"account-analytics");
+ if(loginOnly){showCustomerAuthMode("login");const title=document.querySelector("#customer-auth-card h3");const copy=document.querySelector("#customer-auth-card>div:first-child p");if(title)title.textContent="Sign in to PhoneYa2";if(copy)copy.textContent="Access your orders and customer dashboard.";activate("recognition-panel");}
+ else activate(labels.some(item=>item[0]===requested)?requested:"account-analytics");
+ window.addEventListener("phoneya2:customer-authenticated",()=>activate("account-analytics"),{once:true});
 }
 initDashboardSectionNavigation();
 
