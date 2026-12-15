@@ -840,7 +840,7 @@ body:has(#customer-auth-card):not(.py2-customer-authenticated) #customer-auth-ca
 
 <main>
 <nav class="customer-dashboard-nav" aria-label="Your account sections">
-  <a href="#recognition-panel">Profile</a><a href="#account-panel">Orders</a><a href="#customer-wishlist-section">Wishlist</a><a href="#customer-recent-section">Recently viewed</a><a href="#customer-recommendations-section">For you</a><a href="#customer-addresses-section">Addresses</a><a href="#customer-notifications-section">Notifications</a><a href="#customer-rewards-section">Rewards</a><a href="#customer-help-security-section">Privacy & help</a>
+  <a href="#account-analytics">Overview</a><a href="#account-panel">My orders</a><a href="#purchased-products-section">Purchased products</a><a href="#customer-wishlist-section">Wishlist</a><a href="#customer-recent-section">Recently viewed</a><a href="#customer-recommendations-section">Recommendations</a><a href="#customer-addresses-section">Addresses</a><a href="#customer-notifications-section">Notifications</a><a href="#customer-rewards-section">Rewards</a><a href="#recognition-panel">Profile</a><a href="#customer-help-security-section">Security & help</a>
 </nav>
 <div id="notice" class="notice" role="status" aria-live="polite"></div>
 <section id="recognition-panel" class="panel" aria-live="polite">
@@ -1525,7 +1525,7 @@ function initDashboardSectionNavigation(){
  menu.appendChild(heading);
  const activate=id=>{
   const selected=links.find(link=>link.getAttribute("href")==="#"+id);
-  const group=id==="account-panel"?["account-panel","purchased-products-section","account-analytics"]:[id];
+  const group=[id];
   roots.forEach(root=>{root.hidden=!group.includes(root.id);root.classList.toggle("py2-dashboard-section-active",!root.hidden);});
   links.forEach(link=>{if(link===selected)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");});
   const current=document.querySelector(".py2-customer-current-section");
@@ -1652,5 +1652,5 @@ if(recoveryToken)restoreOrdersFromEmailLink(recoveryToken);
   <script src="/password-visibility.js" defer></script>
   <script src="/phoneya2-performance.js?v=20261215-scroll-products-smooth1" defer></script>
   <script src="/seasonal-experience.js?v=20261215-desktop-performance2" defer></script>
-<script src="/customer-nav.js?v=20261215-dashboard-sections1" defer></script>
+<script src="/customer-nav.js?v=20261215-dashboard-workspace2" defer></script>
 </body></html>
