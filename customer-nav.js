@@ -411,14 +411,14 @@ html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>
    box-shadow:0 5px 16px rgba(15,23,42,.08)!important;
   }
   .py2-customer-drawer-topbar{
-   position:fixed!important;inset:0 0 auto 0!important;z-index:100000!important;
+   position:fixed!important;inset:0 0 auto 0!important;z-index:100400!important;
    min-height:64px!important;display:flex!important;align-items:center!important;
    justify-content:flex-start!important;gap:14px!important;
    padding:10px clamp(14px,2.4vw,34px)!important;
    background:rgba(255,255,255,.98)!important;
    border-bottom:1px solid #dce6f2!important;
    box-shadow:0 4px 18px rgba(15,23,42,.08)!important;
-   -webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important;
+   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
   .py2-customer-drawer-brand{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important;flex:1 1 auto!important}
   .py2-customer-drawer-brand strong{font:900 16px/1.1 system-ui,sans-serif!important;letter-spacing:.04em!important;color:#172b4d!important}
@@ -432,7 +432,7 @@ html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>
    box-shadow:0 2px 8px rgba(22,119,232,.1)!important;
   }
   .py2-customer-drawer-close:hover{background:#dcecff!important} 
-  body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host{position:fixed!important;inset:64px auto 0 0!important;z-index:99999!important;width:min(340px,88vw)!important;height:calc(100dvh - 64px)!important;margin:0!important;padding:14px!important;overflow:auto!important;background:rgba(255,255,255,.99)!important;border-right:1px solid #dce6f2!important;box-shadow:18px 0 48px rgba(15,35,60,.18)!important;transform:translateX(-110%)!important;transition:transform .22s ease!important}
+  body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host{position:fixed!important;inset:64px auto 0 0!important;z-index:100320!important;pointer-events:auto!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;width:min(340px,88vw)!important;height:calc(100dvh - 64px)!important;margin:0!important;padding:14px!important;overflow:auto!important;background:rgba(255,255,255,.99)!important;border-right:1px solid #dce6f2!important;box-shadow:18px 0 48px rgba(15,35,60,.18)!important;transform:translateX(-110%)!important;transition:transform .22s ease!important}
   body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host.menu-open{transform:translateX(0)!important}
   .py2-customer-section-menu{display:grid!important;gap:7px!important}
   .py2-customer-section-menu-heading{display:flex!important;flex-direction:column!important;gap:4px!important;padding:10px 10px 16px!important;border-bottom:1px solid #e7edf5!important;margin-bottom:5px!important}
