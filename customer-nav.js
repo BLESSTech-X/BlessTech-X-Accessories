@@ -272,6 +272,8 @@ function closeCustomerDashboard(){
   try{activeTrigger.focus({preventScroll:true});}catch(_){activeTrigger.focus();}
  }
  activeTrigger=null;
+ // Restore the visible PROFILE/LOGIN state immediately; refresh auth in the background.
+ applyCustomerNavigation(customerIsSignedIn);
  refreshCustomerNavigation();
 }
 
