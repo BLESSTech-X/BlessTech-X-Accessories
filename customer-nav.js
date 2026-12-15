@@ -115,8 +115,8 @@ function installCustomerNavigationStyles(){
    outline:3px solid #60a5fa!important;outline-offset:2px!important;
   }
   .py2-customer-dashboard-drawer{
-   position:fixed!important;inset:0 0 var(--py2-customer-nav-height,0px) 0!important;z-index:2147483000!important;
-   display:none!important;width:100%!important;height:calc(100dvh - var(--py2-customer-nav-height,0px))!important;
+   position:fixed!important;inset:0 0 auto 0!important;z-index:2147483000!important;
+   display:none!important;width:100%!important;height:100dvh!important;
    max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
    overflow:hidden!important;background:transparent!important;
   }
@@ -253,18 +253,22 @@ async function refreshCustomerNavigation(){
 
 function syncCustomerDashboardViewport(){
  if(!customerDrawer)return;
- /* Keep the live storefront navigation outside the drawer and reserve its exact rendered height. */
+ /* End the dashboard exactly at the top edge of the real storefront bar.
+    Using a measured height avoids the old top+bottom+height over-constraint,
+    which could leave an opaque grey iframe strip above the navigation. */
  const nav=document.querySelector("body > nav.bottom-nav, body nav.bottom-nav");
- let bottomInset=0;
+ let drawerHeight=window.innerHeight;
  if(nav){
   const rect=nav.getBoundingClientRect();
-  if(rect.height>0&&rect.top<window.innerHeight)bottomInset=Math.max(0,Math.ceil(window.innerHeight-rect.top));
+  if(rect.height>0&&rect.top<window.innerHeight){
+   drawerHeight=Math.max(0,Math.floor(rect.top));
+  }
   nav.style.setProperty("z-index","2147483001","important");
  }
- /* No visible site navigation means no reserved strip: let the drawer use the full viewport. */
- customerDrawer.style.setProperty("--py2-customer-nav-height",bottomInset+"px");
- customerDrawer.style.bottom=bottomInset+"px";
- customerDrawer.style.height="calc(100dvh - "+bottomInset+"px)";
+ customerDrawer.style.top="0px";
+ customerDrawer.style.bottom="auto";
+ customerDrawer.style.height=drawerHeight+"px";
+ customerDrawer.style.maxHeight=drawerHeight+"px";
  const frame=customerDrawer.querySelector("iframe");
  if(frame){frame.style.height="100%";frame.style.width="100%";}
 }
