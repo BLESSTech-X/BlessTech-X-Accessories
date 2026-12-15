@@ -358,7 +358,9 @@ try {
   if (!privacy.includes('Customer accounts and secure sign-in') || !privacy.includes('password') || !privacy.includes('session cookie')) {
     fail('Privacy policy must disclose password-based customer accounts and session cookies.');
   }
-  const account = fs.readFileSync(path.join(root, 'account.html'), 'utf8');
+  const account = fs.readFileSync(path.join(root, 'customer-dashboard.html'), 'utf8');
+  const legacyAccount = fs.readFileSync(path.join(root, 'account.html'), 'utf8');
+  if (!legacyAccount.includes('/customer-dashboard.html')) fail('Legacy Account route must redirect to the independent customer dashboard.');
   for (const id of ['customer-register-form', 'customer-login-form', 'customer-register-password', 'customer-register-confirm', 'customer-login-identifier', 'customer-signout-button', 'customer-login-message']) {
     if (!account.includes('id="' + id + '"')) fail('Customer account page is missing ' + id + '.');
   }
@@ -419,7 +421,7 @@ try {
     ['full-screen customer dashboard drawer', /py2-customer-dashboard-drawer/],
     ['same-page dashboard close message', /phoneya2:customer-dashboard-close/],
     ['highlighted blue login control', /py2-customer-login-highlight/],
-    ['standalone dashboard iframe route', /account\.html\?drawer=1/],
+    ['standalone dashboard iframe route', /customer-dashboard\.html\?drawer=1/],
     ['header account-link removal', /removeHeaderAccountLink/]
   ]) if (!pattern.test(customerNav)) fail('Customer navigation is missing ' + label + '.');
   for (const [label, pattern] of [
