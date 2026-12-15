@@ -253,10 +253,18 @@ async function refreshCustomerNavigation(){
 
 function syncCustomerDashboardViewport(){
  if(!customerDrawer)return;
- /* The dashboard owns the full viewport, including its own bottom navigation. */
- customerDrawer.style.setProperty("--py2-customer-nav-height","0px");
- customerDrawer.style.bottom="0";
- customerDrawer.style.height="100dvh";
+ /* Keep the live storefront navigation outside the drawer and reserve its exact rendered height. */
+ const nav=document.querySelector("body > nav.bottom-nav, body nav.bottom-nav");
+ let bottomInset=0;
+ if(nav){
+  const rect=nav.getBoundingClientRect();
+  if(rect.height>0&&rect.top<window.innerHeight)bottomInset=Math.max(0,Math.ceil(window.innerHeight-rect.top));
+  nav.style.setProperty("z-index","2147483001","important");
+ }
+ if(!bottomInset)bottomInset=window.matchMedia&&window.matchMedia("(min-width:769px)").matches?76:66;
+ customerDrawer.style.setProperty("--py2-customer-nav-height",bottomInset+"px");
+ customerDrawer.style.bottom=bottomInset+"px";
+ customerDrawer.style.height="calc(100dvh - "+bottomInset+"px)";
  const frame=customerDrawer.querySelector("iframe");
  if(frame){frame.style.height="100%";frame.style.width="100%";}
 }
