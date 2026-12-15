@@ -415,6 +415,25 @@ export async function onRequest({ request, env }) {
   } catch (error) {
     const detail = String(error?.message || error || "Unknown server error").replace(/[\\r\\n\\t]+/g, " ").slice(0, 500);
     console.error("PhoneYa2 customer authentication failed:", error?.stack || error);
-    return fail("Customer authentication error: " + detail, 503);
+
+    /* A failed automatic session check should never expose Cloudflare/D1 internals.
+       Treat it as signed out so the customer can use the normal password form. */
+    if (request.method === "GET") {
+      return json({
+        ok: true,
+        authenticated: false,
+        customer: null,
+        manual_login_required: true,
+        message: "We couldn't restore your account automatically. Please sign in manually using your email address or phone number and password."
+      });
+    }
+
+    const quotaIssue = /D1_ERROR|daily.*read|read.*limit|exceeded.*limit|free.*plan/i.test(detail);
+    return fail(
+      quotaIssue
+        ? "PhoneYa2 couldn't complete that request automatically. Please sign in manually using your email address or phone number and password. If the problem continues, please try again later."
+        : "We couldn't complete that request right now. Please try again shortly.",
+      503
+    );
   }
 }
