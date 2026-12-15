@@ -109,17 +109,24 @@ async function currentCustomer(request, env) {
     .bind(now, tokenHash).run();
   return row;
 }
+const PASSWORD_HASH_ITERATIONS = 100000;
 async function passwordHash(password) {
  const salt=crypto.getRandomValues(new Uint8Array(16));
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
- const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:210000},key,256);
- return "pbkdf2$210000$"+base64url(salt)+"$"+base64url(new Uint8Array(bits));
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:PASSWORD_HASH_ITERATIONS},key,256);
+ return "pbkdf2$"+PASSWORD_HASH_ITERATIONS+"$"+base64url(salt)+"$"+base64url(new Uint8Array(bits));
 }
 async function passwordMatches(password,stored) {
- const parts=String(stored||"").split("$");if(parts.length!==4||parts[0]!=="pbkdf2"||Number(parts[1])!==210000)return false;
- try{const text=parts[2].replace(/-/g,"+").replace(/_/g,"/");const salt=Uint8Array.from(atob(text+"=".repeat((4-text.length%4)%4)),c=>c.charCodeAt(0));
- const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
- const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:210000},key,256);return base64url(new Uint8Array(bits))===parts[3];}catch{return false;}
+ const parts=String(stored||"").split("$");
+ const iterations=Number(parts[1]);
+ if(parts.length!==4||parts[0]!=="pbkdf2"||iterations!==PASSWORD_HASH_ITERATIONS)return false;
+ try {
+  const text=parts[2].replace(/-/g,"+").replace(/_/g,"/");
+  const salt=Uint8Array.from(atob(text+"=".repeat((4-text.length%4)%4)),c=>c.charCodeAt(0));
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations},key,256);
+  return base64url(new Uint8Array(bits))===parts[3];
+ } catch { return false; }
 }
 function normalisePhone(value){return clean(value,30).replace(/[\s().-]/g,"");}
 function validPhone(value){return /^\+?[0-9]{7,15}$/.test(value);}
