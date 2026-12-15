@@ -52,21 +52,6 @@ function clearCookie() {
 function randomToken() {
   return base64url(crypto.getRandomValues(new Uint8Array(32)));
 }
-async function rateLimit(db, request, email) {
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const ipHash = hex(await digest("customer-login-ip:" + ip));
-  const emailHash = hex(await digest("customer-login-email:" + email));
-  const now = Math.floor(Date.now() / 1000);
-  await db.prepare("DELETE FROM customer_auth_attempts WHERE attempted_at < ?").bind(now - 86400).run();
-  const [ipRow, emailRow] = await Promise.all([
-    db.prepare("SELECT COUNT(*) AS n FROM customer_auth_attempts WHERE ip_hash=? AND attempted_at>?").bind(ipHash, now - 900).first(),
-    db.prepare("SELECT COUNT(*) AS n FROM customer_auth_attempts WHERE email_hash=? AND attempted_at>?").bind(emailHash, now - 900).first()
-  ]);
-  if (Number(ipRow?.n || 0) >= 12 || Number(emailRow?.n || 0) >= 5) return false;
-  await db.prepare("INSERT INTO customer_auth_attempts(ip_hash,email_hash,attempted_at) VALUES(?,?,?)")
-    .bind(ipHash, emailHash, now).run();
-  return true;
-}
 async function sendLoginEmail(env, email, token, requestUrl) {
   if (!env.BREVO_API_KEY || !env.BREVO_FROM_EMAIL) throw new Error("Brevo is not configured.");
   const link = new URL("/account.html?login=" + encodeURIComponent(token), requestUrl).toString();
@@ -140,7 +125,7 @@ async function registerCustomer(request,env,body){
  const name=clean(body.name,100),phone=normalisePhone(body.phone),email=clean(body.email).toLowerCase(),password=String(body.password||""),confirm=String(body.confirm_password||"");
  if(name.length<2)return fail("Enter your full name.");if(!validPhone(phone))return fail("Enter a valid phone number, including the country code if needed.");
  if(!validEmail(email))return fail("Enter a valid email address.");if(password.length<8||password.length>128)return fail("Your password must be at least 8 characters.");
- if(password!==confirm)return fail("Your passwords do not match.");if(!await rateLimit(env.DB,request,email))return fail("Too many attempts. Please wait 15 minutes before trying again.",429);
+ if(password!==confirm)return fail("Your passwords do not match.");
  const [byEmail,byPhone]=await Promise.all([
   env.DB.prepare("SELECT id,status,display_name,phone FROM customer_accounts WHERE email=? COLLATE NOCASE LIMIT 1").bind(email).first(),
   env.DB.prepare("SELECT id,status FROM customer_accounts WHERE phone=? LIMIT 1").bind(phone).first()
@@ -166,7 +151,7 @@ async function loginCustomer(request,env,body){
   ?await env.DB.prepare("SELECT id,email,status FROM customer_accounts WHERE email=? COLLATE NOCASE LIMIT 1").bind(identifier.toLowerCase()).first()
   :await env.DB.prepare("SELECT id,email,status FROM customer_accounts WHERE phone=? LIMIT 1").bind(normalisePhone(identifier)).first();
  if(!customer||customer.status!=="active")return fail("The email/phone number or password is incorrect.",401);
- if(!await rateLimit(env.DB,request,customer.email))return fail("Too many attempts. Please wait 15 minutes before trying again.",429);
+
  const credential=await env.DB.prepare("SELECT password_hash FROM customer_password_credentials WHERE customer_id=? LIMIT 1").bind(customer.id).first();
  if(!credential||!await passwordMatches(password,credential.password_hash))return fail("The email/phone number or password is incorrect.",401);
  return createCustomerSession(customer.id,env);
