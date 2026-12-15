@@ -147,3 +147,14 @@ html.py2-customer-login-only body.py2-customer-drawer-mode>.py2-dashboard-storef
  }
  body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item[data-customer-nav]{min-width:0!important}
 }
+
+
+/* The storefront's real bottom navigation lives outside the iframe. The drawer ends above it. */
+body.py2-customer-drawer-mode>main{padding-bottom:0!important}
+.py2-customer-menu-panel{bottom:0!important;max-height:calc(100dvh - 68px)!important;padding-bottom:18px!important}
+.py2-customer-menu-backdrop{bottom:0!important}
+@media(max-width:600px){
+ body.py2-customer-drawer-mode>main{padding-bottom:0!important}
+ .py2-customer-menu-panel{bottom:0!important;max-height:calc(100dvh - 58px)!important;padding-bottom:16px!important}
+ .py2-customer-menu-backdrop{bottom:0!important}
+}
