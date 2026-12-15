@@ -1525,8 +1525,9 @@ function initDashboardSectionNavigation(){
  menu.appendChild(heading);
  const activate=id=>{
   const selected=links.find(link=>link.getAttribute("href")==="#"+id);
-  const group=[id];
-  roots.forEach(root=>{root.hidden=!group.includes(root.id);root.classList.toggle("py2-dashboard-section-active",!root.hidden);});
+  const nestedSections=["purchased-products-section","account-analytics","customer-wishlist-section","customer-recent-section"];
+  const nestedView=nestedSections.includes(id);
+  roots.forEach(root=>{const parentView=root.id==="account-panel"&&nestedView;const active=root.id===id;root.hidden=!(active||parentView);root.classList.toggle("py2-dashboard-section-active",active);root.classList.toggle("py2-dashboard-parent-section",parentView);});
   links.forEach(link=>{if(link===selected)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");});
   const current=document.querySelector(".py2-customer-current-section");
   if(current)current.textContent=selected?selected.textContent.trim():"Dashboard";
