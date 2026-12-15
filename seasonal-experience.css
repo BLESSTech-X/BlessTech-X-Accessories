@@ -307,3 +307,10 @@ html.py2-season-active #py2-xmas-popup .py2-xmas-close{
   html.py2-season-active #py2-xmas-popup .py2-xmas-modal-art{min-height:235px;margin-inline:-20px;padding:32px 23px 21px}
   html.py2-season-active #py2-xmas-popup .py2-xmas-modal-art p{font-size:13px}
 }
+
+/* Desktop performance: avoid a viewport-sized fixed gradient layer and nonessential campaign motion. */
+@media (min-width: 769px) {
+  html.py2-xmas body::before { display: none !important; }
+  html.py2-xmas :is(button,.btn,[role=button],input[type=submit],a.btn-primary,a.btn,.py2-hero-primary,.py2-hero-secondary,.py2-add-cart,.btn-order,.btn-order-main,.btn-primary,.btn-secondary,.primary,.secondary) { transition: none !important; }
+  html.py2-xmas :is(button,.btn,[role=button],input[type=submit],a.btn-primary,a.btn,.py2-hero-primary,.py2-hero-secondary,.py2-add-cart,.btn-order,.btn-order-main,.btn-primary,.btn-secondary,.primary,.secondary):hover { transform: none !important; }
+}
