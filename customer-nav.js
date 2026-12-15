@@ -61,6 +61,21 @@ function installCustomerNavigationStyles(){
    body>nav.bottom-nav .bnav-item[data-customer-nav] i,
    body>nav.bottom-nav .bnav-item[data-customer-nav] span{color:#fff!important}
   }
+  @media(max-width:768px){
+   body nav.bottom-nav>a.bnav-item[data-customer-nav],
+   body nav.bottom-nav>a.bnav-item.py2-customer-login-highlight{
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    min-height:42px!important;padding:6px 7px!important;margin:0 2px!important;
+    border:2px solid #8cc5ff!important;border-radius:12px!important;
+    background:linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)!important;
+    color:#fff!important;box-shadow:0 4px 14px rgba(22,119,232,.32)!important;
+    opacity:1!important;visibility:visible!important;
+   }
+   body nav.bottom-nav>a.bnav-item[data-customer-nav] i,
+   body nav.bottom-nav>a.bnav-item[data-customer-nav] span,
+   body nav.bottom-nav>a.bnav-item.py2-customer-login-highlight i,
+   body nav.bottom-nav>a.bnav-item.py2-customer-login-highlight span{color:#fff!important}
+  }
   @media(max-width:768px){body{padding-bottom:0!important}}
   /* Keep any old account link out of the secondary header navigation. */
   body>nav.py2-quick-tabs>a[href="/account.html"],
