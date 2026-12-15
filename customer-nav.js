@@ -14,26 +14,54 @@ function installCustomerNavigationStyles(){
  const style=document.createElement("style");
  style.id="py2-customer-navigation-styles";
  style.textContent=`
-  /* Desktop gets a header login control; mobile keeps the highlighted bottom-nav control. */
+  /* The same bottom navigation is available on phones and desktop. */
   [data-customer-nav-desktop]{display:none!important}
-  @media(min-width:901px){
-   .top-header-inner [data-customer-nav-desktop],
-   .top-inner [data-customer-nav-desktop]{
-    display:inline-flex!important;align-items:center!important;justify-content:center!important;
-    flex:0 0 auto!important;min-width:94px!important;min-height:42px!important;
-    margin:0 2px 0 4px!important;padding:8px 14px!important;
-    border:2px solid #8cc5ff!important;border-radius:11px!important;
-    background:linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)!important;
-    color:#fff!important;font:800 13px/1 system-ui,sans-serif!important;
-    box-shadow:0 4px 13px rgba(22,119,232,.32),inset 0 1px 0 rgba(255,255,255,.3)!important;
-    white-space:nowrap!important;text-decoration:none!important;
+  .top-header-inner [data-customer-nav-desktop],
+  .top-inner [data-customer-nav-desktop]{display:none!important}
+  @media(min-width:769px){
+   body{padding-bottom:86px!important}
+   body>.bottom-nav,
+   body>nav.bottom-nav{
+    position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
+    z-index:10000!important;display:flex!important;align-items:center!important;justify-content:center!important;
+    gap:clamp(12px,3vw,42px)!important;width:100%!important;height:76px!important;min-height:76px!important;
+    box-sizing:border-box!important;padding:8px 24px!important;margin:0!important;
+    border-top:1px solid #dbe6f4!important;background:rgba(255,255,255,.97)!important;
+    box-shadow:0 -8px 28px rgba(15,35,70,.10)!important;
+    -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;
    }
-   .top-header-inner [data-customer-nav-desktop] i,
-   .top-header-inner [data-customer-nav-desktop] span,
-   .top-inner [data-customer-nav-desktop] i,
-   .top-inner [data-customer-nav-desktop] span{color:#fff!important;font-weight:900!important}
+   body>.bottom-nav .bnav-item,
+   body>nav.bottom-nav .bnav-item{
+    display:flex!important;flex:0 1 150px!important;align-items:center!important;justify-content:center!important;
+    flex-direction:row!important;gap:10px!important;min-width:100px!important;max-width:180px!important;
+    min-height:48px!important;height:48px!important;padding:0 18px!important;margin:0!important;
+    border:1px solid transparent!important;border-radius:13px!important;background:transparent!important;
+    color:#34445d!important;text-decoration:none!important;font:750 13px/1.2 system-ui,sans-serif!important;
+    white-space:nowrap!important;transition:background .18s ease,color .18s ease,transform .18s ease!important;
+   }
+   body>.bottom-nav .bnav-item i,
+   body>nav.bottom-nav .bnav-item i{display:inline-block!important;font-size:17px!important;line-height:1!important}
+   body>.bottom-nav .bnav-item span,
+   body>nav.bottom-nav .bnav-item span{display:inline!important;max-width:none!important;overflow:visible!important}
+   body>.bottom-nav .bnav-item.active,
+   body>nav.bottom-nav .bnav-item.active{
+    color:#1267d8!important;background:#eaf3ff!important;border-color:#c9e0ff!important;
+    font-weight:900!important;
+   }
+   body>.bottom-nav .bnav-item:hover,
+   body>nav.bottom-nav .bnav-item:hover{color:#1267d8!important;background:#f0f6ff!important;transform:translateY(-1px)!important}
+   body>.bottom-nav .bnav-item[data-customer-nav],
+   body>nav.bottom-nav .bnav-item[data-customer-nav]{
+    min-width:112px!important;padding:0 18px!important;border:1px solid #8cc5ff!important;
+    border-radius:13px!important;background:linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)!important;
+    color:#fff!important;box-shadow:0 4px 14px rgba(22,119,232,.28)!important;
+   }
+   body>.bottom-nav .bnav-item[data-customer-nav] i,
+   body>.bottom-nav .bnav-item[data-customer-nav] span,
+   body>nav.bottom-nav .bnav-item[data-customer-nav] i,
+   body>nav.bottom-nav .bnav-item[data-customer-nav] span{color:#fff!important}
   }
-  @media(max-width:900px){.top-header-inner [data-customer-nav-desktop],.top-inner [data-customer-nav-desktop]{display:none!important}}
+  @media(max-width:768px){body{padding-bottom:0!important}}
   /* Keep any old account link out of the secondary header navigation. */
   body>nav.py2-quick-tabs>a[href="/account.html"],
   body>nav.py2-quick-tabs>a[href="account.html"]{display:none!important}
@@ -314,7 +342,7 @@ function setupEmbeddedDashboardDrawer(){
 function init(){
  installCustomerNavigationStyles();
  removeHeaderAccountLink();
- ensureDesktopHeaderLogin();
+ /* Desktop navigation now uses the shared bottom bar. */
  setupEmbeddedDashboardDrawer();
  if(new URLSearchParams(location.search).get(DRAWER_PARAM)!==DRAWER_VALUE)setupParentDashboardDrawer();
  refreshCustomerNavigation();
