@@ -439,7 +439,14 @@ try {
   }
   pass('Customer wishlist, browsing history, recommendations, saved addresses, notifications, rewards, preferences and navigation are wired.');
   pass('Verified customer sessions connect to existing email-matched orders without merging another device user’s receipts.');
-  pass('Customer identity migration, isolated passwordless authentication, and account sign-in UI are present.');
+  const passwordMigration = fs.readFileSync(path.join(root, 'd1', 'migrations', '0047_customer_passwords.sql'), 'utf8');
+  if (!passwordMigration.includes('customer_password_credentials') || !passwordMigration.includes('password_hash')) fail('Customer password migration is missing its credential table.');
+  if (!auth.includes('PBKDF2') || !auth.includes('210000') || !auth.includes('action === "register"') || !auth.includes('action === "login"')) fail('Customer password authentication must use PBKDF2 and support registration and login.');
+  for (const id of ['customer-register-form', 'customer-login-form', 'customer-register-password', 'customer-register-confirm', 'customer-login-identifier']) {
+    if (!account.includes('id="' + id + '"')) fail('Customer account UI is missing ' + id + '.');
+  }
+  if (!account.includes('data-password-toggle') || account.includes('customer-login-verify') || account.includes('pendingLoginToken')) fail('Customer account UI must provide password visibility and no email verification step.');
+  pass('Customer identity migration, password registration/login API, and account sign-in UI are present.');
 } catch (error) {
   fail('Customer identity validation failed: ' + error.message);
 }
