@@ -94,8 +94,11 @@ body>.top-header .py2-global-blog-button:focus-visible{outline:3px solid #168bff
 @media(prefers-reduced-motion:reduce){body>.top-header .py2-global-blog-button{transition:none!important}}
 
 
-/* Shared homepage header: keep the product search visible on every storefront page. */
-body>.top-header .header-search{display:flex!important;}
+/* Match the homepage header: product search and category strip are reserved for Shop. */
+body>.top-header .header-search{display:none!important}
+body.shop-page>.top-header .header-search{display:flex!important}
+body>.cat-nav{display:none!important}
+body.shop-page>.cat-nav{display:block!important}
 
 
 /* Professional menu normalization: works with the legacy Home/Shop, About/Contact,
