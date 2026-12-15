@@ -78,6 +78,29 @@ function installCustomerNavigationStyles(){
    body nav.bottom-nav>a.bnav-item.py2-customer-login-highlight span{color:#fff!important}
   }
   @media(max-width:768px){
+   body>nav.bottom-nav{
+    position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
+    display:flex!important;align-items:stretch!important;justify-content:space-around!important;
+    width:100%!important;height:calc(66px + env(safe-area-inset-bottom,0px))!important;min-height:66px!important;
+    box-sizing:border-box!important;margin:0!important;padding:6px 6px env(safe-area-inset-bottom,0px)!important;
+    border:0!important;border-top:1px solid #dbe6f4!important;border-radius:0!important;
+    background:rgba(255,255,255,.98)!important;box-shadow:0 -5px 18px rgba(15,35,70,.09)!important;
+    transform:none!important;z-index:10000!important;
+   }
+   body>nav.bottom-nav .bnav-item{
+    display:flex!important;flex:1 1 0!important;min-width:0!important;max-width:none!important;
+    height:auto!important;min-height:0!important;margin:0!important;padding:4px 2px!important;
+    flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;
+    border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;
+    color:#52647b!important;text-decoration:none!important;font:750 10px/1.1 system-ui,sans-serif!important;
+    white-space:nowrap!important;box-shadow:none!important;transform:none!important;
+   }
+   body>nav.bottom-nav .bnav-item i{display:block!important;font-size:18px!important;line-height:1!important}
+   body>nav.bottom-nav .bnav-item span{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:10px!important;line-height:1.1!important}
+   body>nav.bottom-nav .bnav-item.active{color:#1267d8!important;background:#eaf3ff!important;border-color:#d4e7ff!important}
+   body>nav.bottom-nav .bnav-item[data-customer-nav]{min-height:0!important;max-height:none!important;margin:0 2px!important;padding:4px 2px!important}
+  }
+  @media(max-width:768px){
    /* Mobile bar: 66px plus the device safe area, so footer content clears it. */
    body{padding-bottom:calc(66px + env(safe-area-inset-bottom, 0px))!important}
   }
