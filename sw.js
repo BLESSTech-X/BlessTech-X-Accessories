@@ -1,6 +1,6 @@
 // ─── PhoneYa2 Service Worker ─────────────────────────────────────────────────
 // Version: bump this number any time you want to force a cache refresh
-const VERSION   = 'phoneya2-v25';
+const VERSION   = 'phoneya2-v26';
 const CACHE     = VERSION;
 // Navigation documents are reused for five minutes, then refreshed from the network.
 const PAGE_TTL_MS = 5 * 60 * 1000;
@@ -80,6 +80,9 @@ self.addEventListener('fetch', event => {
   // Skip cross-origin requests (external APIs, CDNs) — let them go to network
   if (url.origin !== self.location.origin) return;
 
+  // Customer navigation controls must always use the current versioned asset.
+  if (url.pathname === '/customer-nav.js') return;
+
   // Skip admin panel — always fetch fresh so CMS always works
   if (url.pathname.startsWith('/admin')) return;
 
@@ -93,7 +96,7 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     const path = url.pathname.toLowerCase();
     const sensitive = path === '/checkout.html' || path === '/cart.html' ||
-      path === '/account.html' || path.startsWith('/admin') || path.startsWith('/api/') ||
+      path === '/account.html' || path === '/customer-dashboard.html' || path.startsWith('/admin') || path.startsWith('/api/') ||
       path.startsWith('/partners-dashboard') || path.startsWith('/partners/') || path.startsWith('/b/');
     if (sensitive) {
       event.respondWith(fetch(request).catch(async () => {
