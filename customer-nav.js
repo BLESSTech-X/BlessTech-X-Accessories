@@ -360,14 +360,14 @@ function setupEmbeddedDashboardDrawer(){
   .py2-customer-drawer-topbar{
    position:fixed!important;inset:0 0 auto 0!important;z-index:100000!important;
    min-height:64px!important;display:flex!important;align-items:center!important;
-   justify-content:space-between!important;gap:14px!important;
+   justify-content:flex-start!important;gap:14px!important;
    padding:10px clamp(14px,2.4vw,34px)!important;
    background:rgba(255,255,255,.98)!important;
    border-bottom:1px solid #dce6f2!important;
    box-shadow:0 4px 18px rgba(15,23,42,.08)!important;
    -webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important;
   }
-  .py2-customer-drawer-brand{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+  .py2-customer-drawer-brand{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important;flex:1 1 auto!important}
   .py2-customer-drawer-brand strong{font:900 16px/1.1 system-ui,sans-serif!important;letter-spacing:.04em!important;color:#172b4d!important}
   .py2-customer-drawer-brand span{font:700 10px/1.2 system-ui,sans-serif!important;letter-spacing:.1em!important;color:#1677e8!important}
   .py2-customer-drawer-close{
@@ -404,7 +404,7 @@ function setupEmbeddedDashboardDrawer(){
 
  const topbar=document.createElement("div");
  topbar.className="py2-customer-drawer-topbar";
- topbar.innerHTML='<div class="py2-customer-drawer-brand"><strong>PHONEYA2 CUSTOMER DASHBOARD</strong><span class="py2-customer-current-section">Orders</span></div>';
+ topbar.innerHTML='<div class="py2-customer-drawer-brand"><strong>PHONEYA2</strong><span class="py2-customer-current-section">Overview</span></div>';
  const menuButton=document.createElement("button");
  menuButton.type="button";
  menuButton.className="py2-customer-drawer-menu";
@@ -418,6 +418,7 @@ function setupEmbeddedDashboardDrawer(){
  close.addEventListener("click",()=>window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin));
  document.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin);}});
  topbar.appendChild(menuButton);
+ topbar.appendChild(topbar.querySelector(".py2-customer-drawer-brand"));
  topbar.appendChild(close);
  document.body.insertBefore(topbar,document.body.firstChild);
  const sectionNav=document.querySelector(".customer-dashboard-nav");
