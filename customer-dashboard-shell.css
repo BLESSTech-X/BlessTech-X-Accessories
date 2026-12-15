@@ -91,64 +91,6 @@ body.py2-customer-drawer-mode #customer-dashboard-screen-host{display:block!impo
 }
 
 
-/* One navigation in the dashboard: isolate the real storefront markup from legacy account-page rules. */
-body.py2-customer-drawer-mode:has(#customer-auth-card)>.py2-dashboard-storefront-nav,
-body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav{
- position:fixed!important;z-index:10050!important;display:flex!important;
- left:0!important;right:0!important;top:auto!important;bottom:0!important;
- width:100%!important;height:76px!important;min-height:76px!important;
- margin:0!important;padding:8px 18px!important;box-sizing:border-box!important;
- align-items:center!important;justify-content:center!important;gap:clamp(4px,2vw,24px)!important;
- overflow:visible!important;background:rgba(255,255,255,.98)!important;
- border:0!important;border-top:1px solid #dbe6f4!important;border-radius:0!important;
- box-shadow:0 -8px 24px rgba(15,35,70,.12)!important;
- visibility:visible!important;opacity:1!important;transform:none!important;
-}
-body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item{
- display:flex!important;position:relative!important;flex:0 1 170px!important;
- align-items:center!important;justify-content:center!important;flex-direction:row!important;
- gap:10px!important;min-width:0!important;max-width:190px!important;width:auto!important;
- height:48px!important;min-height:48px!important;margin:0!important;padding:0 14px!important;
- overflow:visible!important;visibility:visible!important;opacity:1!important;white-space:nowrap!important;
- color:#34445d!important;text-decoration:none!important;border:1px solid transparent!important;
- border-radius:13px!important;background:transparent!important;font:800 13px/1.2 system-ui,sans-serif!important;
-}
-body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item i.fa-solid{
- display:inline-block!important;visibility:visible!important;opacity:1!important;flex:0 0 auto!important;
- font-family:"Font Awesome 6 Free"!important;font-size:17px!important;font-weight:900!important;line-height:1!important;
-}
-body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item span{
- display:inline!important;visibility:visible!important;opacity:1!important;max-width:none!important;
- overflow:visible!important;color:inherit!important;
-}
-body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item[data-customer-nav]{
- flex:0 0 auto!important;min-width:112px!important;color:#fff!important;
- background:linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%)!important;
- border:2px solid #8cc5ff!important;border-radius:12px!important;box-shadow:0 4px 14px rgba(22,119,232,.32)!important;
-}
-body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item[data-customer-nav] i,
-body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item[data-customer-nav] span{color:#fff!important}
-body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item.active:not([data-customer-nav]){
- color:#1267d8!important;background:#eaf3ff!important;border-color:#c9e0ff!important;
-}
-html.py2-customer-login-only body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav{display:none!important}
-@media(max-width:768px){
- body.py2-customer-drawer-mode>main{padding-bottom:76px!important}
- body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav{
-  height:66px!important;min-height:66px!important;padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px))!important;gap:0!important;
- }
- body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item{
-  flex:1 1 20%!important;flex-direction:column!important;gap:4px!important;min-width:0!important;
-  max-width:none!important;height:52px!important;padding:3px 2px!important;font-size:9px!important;
- }
- body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item i.fa-solid{font-size:16px!important}
- body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item span{
-  max-width:100%!important;font-size:9px!important;line-height:1.05!important;
- }
- body.py2-customer-drawer-mode>.py2-dashboard-storefront-nav>.bnav-item[data-customer-nav]{min-width:0!important}
-}
-
-
 /* The storefront's real bottom navigation lives outside the iframe. The drawer ends above it. */
 body.py2-customer-drawer-mode>main{padding-bottom:0!important}
 .py2-customer-menu-panel{bottom:0!important;max-height:calc(100dvh - 68px)!important;padding-bottom:18px!important}
