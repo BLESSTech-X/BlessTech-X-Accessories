@@ -14,7 +14,8 @@
   style.textContent = [
     'html{scroll-behavior:auto!important;-webkit-overflow-scrolling:touch}',
     '@media (max-width:768px){body::before,body::after{animation:none!important;filter:none!important;will-change:auto!important}}',
-    'html.py2-scrolling .adv-glow,html.py2-scrolling .orb,html.py2-scrolling .py2-page-logo-ambient,html.py2-scrolling .phoneya2-home-intro::before{opacity:0!important;animation:none!important;filter:none!important;box-shadow:none!important;transition:none!important}',\n    '@media (min-width:769px){html.py2-scrolling #py2-endless-grid .pcard,html.py2-scrolling #py2-endless-grid .pcard *{animation:none!important;transition:none!important;filter:none!important;box-shadow:none!important}html.py2-scrolling #py2-endless-grid .pcard:hover{transform:none!important}html.py2-scrolling #py2-endless-grid img{transform:none!important;transition:none!important}}',
+    'html.py2-scrolling .adv-glow,html.py2-scrolling .orb,html.py2-scrolling .py2-page-logo-ambient,html.py2-scrolling .phoneya2-home-intro::before{opacity:0!important;animation:none!important;filter:none!important;box-shadow:none!important;transition:none!important}',
+    '@media (min-width:769px){html.py2-scrolling #py2-endless-grid .pcard,html.py2-scrolling #py2-endless-grid .pcard *{animation:none!important;transition:none!important;filter:none!important;box-shadow:none!important}html.py2-scrolling #py2-endless-grid .pcard:hover{transform:none!important}html.py2-scrolling #py2-endless-grid img{transform:none!important;transition:none!important}}',
     '@media (prefers-reduced-motion:reduce){html,html *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}'
   ].join('');
   (document.head || root).appendChild(style);
