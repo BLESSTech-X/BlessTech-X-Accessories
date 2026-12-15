@@ -361,130 +361,33 @@ function setupEmbeddedDashboardDrawer(){
  if(new URLSearchParams(location.search).get(DRAWER_PARAM)!==DRAWER_VALUE)return;
  const loginOnly=new URLSearchParams(location.search).get("login-only")==="1";
  document.documentElement.classList.add("py2-customer-drawer-mode");
- if(loginOnly)document.documentElement.classList.add("py2-customer-login-only");
  document.body.classList.add("py2-customer-drawer-mode");
-
- const style=document.createElement("style");
- style.id="py2-customer-drawer-mode-styles";
- style.textContent=`
-  html.py2-customer-drawer-mode,html.py2-customer-drawer-mode body{
-   width:100%!important;min-width:0!important;min-height:100%!important;height:auto!important;
-   margin:0!important;padding:0!important;overflow-x:hidden!important;
-   background:#f4f6fa!important;
-  }
-  body.py2-customer-drawer-mode{padding-top:0!important}
-  html.py2-customer-login-only body.py2-customer-drawer-mode>main>*{display:none!important}
-  html.py2-customer-login-only body.py2-customer-drawer-mode>main>#customer-dashboard-screen-host{display:block!important;max-width:560px!important;margin:clamp(62px,12vh,120px) auto 24px!important;padding:0 12px!important;background:transparent!important;border:0!important;box-shadow:none!important}
-html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel{display:block!important;max-width:560px!important;margin:0 auto!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
-html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>*{display:none!important}
-html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card{display:block!important;margin:0!important;padding:26px!important;border:1px solid #d6e5fa!important;border-radius:20px!important;background:#fff!important;box-shadow:0 18px 55px rgba(21,66,120,.14)!important}
-html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-auth-forms>div:first-child{display:none!important}
-html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-register-form{display:none!important}
-html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-login-form{display:grid!important}
-html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-login-form.hidden{display:grid!important}
-html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-signed-in,html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card>p.small{display:none!important}
-@media(max-width:600px){html.py2-customer-login-only body.py2-customer-drawer-mode>main>#customer-dashboard-screen-host{margin:clamp(40px,9vh,80px) auto 20px!important}}
-  html.py2-customer-login-only body.py2-customer-drawer-mode>main>#recognition-panel{display:block!important;max-width:520px!important;margin:clamp(70px,14vh,150px) auto 30px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
-  html.py2-customer-login-only #recognition-panel>*{display:none!important}
-  html.py2-customer-login-only #recognition-panel>#customer-auth-card{display:block!important;margin:0!important;padding:26px!important;border:1px solid #d6e5fa!important;border-radius:20px!important;background:#fff!important;box-shadow:0 18px 55px rgba(21,66,120,.14)!important}
-  html.py2-customer-login-only #customer-auth-card>div:first-child,html.py2-customer-login-only #customer-login-form,html.py2-customer-login-only #customer-login-confirm,html.py2-customer-login-only #customer-login-message{display:grid!important}
-  html.py2-customer-login-only #customer-login-confirm.hidden{display:none!important}
-  html.py2-customer-login-only #customer-login-form.hidden{display:none!important}
-  html.py2-customer-login-only #customer-signed-in{display:none!important}
-  html.py2-customer-login-only #customer-auth-card>p.small{display:none!important}
-  html.py2-customer-login-only body.py2-customer-drawer-mode>main>.hero{display:none!important}
-  @media(max-width:600px){html.py2-customer-login-only body.py2-customer-drawer-mode>main>#recognition-panel{margin:clamp(45px,10vh,90px) 12px 20px!important}}
-  body.py2-customer-drawer-mode>.top-header,
-  body.py2-customer-drawer-mode>nav.py2-quick-tabs,
-  body.py2-customer-drawer-mode>.mob-nav,
-  body.py2-customer-drawer-mode>.cat-nav,
-  body.py2-customer-drawer-mode>.bottom-nav,
-  body.py2-customer-drawer-mode>footer{display:none!important}
-  body.py2-customer-drawer-mode>main{
-   width:100%!important;max-width:none!important;min-width:0!important;
-   margin:0 auto!important;padding:82px clamp(12px,2.4vw,34px) 48px!important;
-  }
-  body.py2-customer-drawer-mode .customer-dashboard-nav{
-   position:sticky!important;top:66px!important;z-index:20!important;
-   max-width:100%!important;overflow-x:auto!important;
-   background:rgba(255,255,255,.97)!important;
-   box-shadow:0 5px 16px rgba(15,23,42,.08)!important;
-  }
-  .py2-customer-drawer-topbar{
-   position:fixed!important;inset:0 0 auto 0!important;z-index:100400!important;
-   min-height:64px!important;display:flex!important;align-items:center!important;
-   justify-content:flex-start!important;gap:14px!important;
-   padding:10px clamp(14px,2.4vw,34px)!important;
-   background:rgba(255,255,255,.98)!important;
-   border-bottom:1px solid #dce6f2!important;
-   box-shadow:0 4px 18px rgba(15,23,42,.08)!important;
-   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-  }
-  .py2-customer-drawer-brand{display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important;flex:1 1 auto!important}
-  .py2-customer-drawer-brand strong{font:900 16px/1.1 system-ui,sans-serif!important;letter-spacing:.04em!important;color:#172b4d!important}
-  .py2-customer-drawer-brand span{font:700 10px/1.2 system-ui,sans-serif!important;letter-spacing:.1em!important;color:#1677e8!important}
-  .py2-customer-drawer-close{
-   display:inline-flex!important;align-items:center!important;justify-content:center!important;
-   gap:8px!important;min-height:42px!important;padding:9px 14px!important;
-   border:1px solid #c9d9ee!important;border-radius:11px!important;
-   background:#edf5ff!important;color:#1459b8!important;
-   font:850 13px/1 system-ui,sans-serif!important;cursor:pointer!important;
-   box-shadow:0 2px 8px rgba(22,119,232,.1)!important;
-  }
-  .py2-customer-drawer-close:hover{background:#dcecff!important} 
-  body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host{position:fixed!important;inset:64px auto 0 0!important;z-index:100320!important;pointer-events:auto!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;width:min(340px,88vw)!important;height:calc(100dvh - 64px)!important;margin:0!important;padding:14px!important;overflow:auto!important;background:rgba(255,255,255,.99)!important;border-right:1px solid #dce6f2!important;box-shadow:18px 0 48px rgba(15,35,60,.18)!important;transform:translateX(-110%)!important;transition:transform .22s ease!important}
-  body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host.menu-open{transform:translateX(0)!important}
-  .py2-customer-section-menu{display:grid!important;gap:7px!important}
-  .py2-customer-section-menu-heading{display:flex!important;flex-direction:column!important;gap:4px!important;padding:10px 10px 16px!important;border-bottom:1px solid #e7edf5!important;margin-bottom:5px!important}
-  .py2-customer-section-menu-heading strong{font-size:13px!important;letter-spacing:.08em!important;color:#172b4d!important}
-  .py2-customer-section-menu-heading span{font-size:12px!important;color:#718096!important}
-  .py2-customer-section-menu a{display:flex!important;align-items:center!important;min-height:46px!important;padding:11px 13px!important;border:1px solid transparent!important;border-radius:11px!important;background:#f6f9fd!important;color:#344b68!important;font-size:14px!important;font-weight:800!important}
-  .py2-customer-section-menu a[aria-current="page"]{background:#eaf3ff!important;border-color:#c9e0ff!important;color:#1459b8!important}
-  body.py2-customer-drawer-mode main>section[hidden],body.py2-customer-drawer-mode main>div[hidden]{display:none!important}
-  .py2-customer-drawer-menu{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:42px!important;padding:9px 14px!important;border:1px solid #c9d9ee!important;border-radius:11px!important;background:#edf5ff!important;color:#1459b8!important;font:850 13px/1 system-ui,sans-serif!important;cursor:pointer!important}
-  .py2-customer-current-section{font:800 13px/1.2 system-ui,sans-serif!important;color:#52647e!important;margin-left:auto!important}
-  @media(max-width:600px){body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host{inset:56px auto 0 0!important;height:calc(100dvh - 56px)!important}}
-
-  @media(max-width:600px){
-   body.py2-customer-drawer-mode>main{padding:74px 10px 34px!important}
-   body.py2-customer-drawer-mode .customer-dashboard-nav{top:60px!important}
-   .py2-customer-drawer-topbar{min-height:56px!important;padding:8px 11px!important}
-   .py2-customer-drawer-brand strong{font-size:14px!important}
-   .py2-customer-drawer-close{min-height:38px!important;padding:8px 11px!important}
-  }
- `;
- document.head.appendChild(style);
-
- const topbar=document.createElement("div");
+ if(loginOnly)document.documentElement.classList.add("py2-customer-login-only");
+ const topbar=document.createElement("header");
  topbar.className="py2-customer-drawer-topbar";
- topbar.innerHTML='<div class="py2-customer-drawer-brand"><strong>PHONEYA2</strong><span class="py2-customer-current-section">Overview</span></div>';
  const menuButton=document.createElement("button");
- menuButton.type="button";
- menuButton.className="py2-customer-drawer-menu";
+ menuButton.type="button";menuButton.className="py2-customer-drawer-menu";
  menuButton.setAttribute("aria-expanded","false");
  menuButton.innerHTML='<span aria-hidden="true">☰</span><span>Menu</span>';
- const close=document.createElement("button");
- close.type="button";
- close.className="py2-customer-drawer-close";
+ const brand=document.createElement("div");brand.className="py2-customer-drawer-brand";
+ brand.innerHTML='<strong>PHONEYA2</strong><span class="py2-customer-current-section">Overview</span>';
+ const close=document.createElement("button");close.type="button";close.className="py2-customer-drawer-close";
  close.setAttribute("aria-label","Back to the store and close the customer dashboard");
  close.innerHTML='<span aria-hidden="true">←</span><span>Back to store</span>';
  close.addEventListener("click",()=>window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin));
- document.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin);}});
- topbar.appendChild(menuButton);
- topbar.appendChild(topbar.querySelector(".py2-customer-drawer-brand"));
- topbar.appendChild(close);
+ topbar.append(menuButton,brand,close);
  document.body.insertBefore(topbar,document.body.firstChild);
- menuButton.addEventListener("click",()=>{
-  const sectionNav=document.querySelector(".customer-dashboard-nav.py2-customer-section-menu-host");
-  if(!sectionNav)return;
-  const open=!sectionNav.classList.contains("menu-open");
-  sectionNav.classList.toggle("menu-open",open);
-  menuButton.setAttribute("aria-expanded",String(open));
-  const backdrop=document.querySelector(".py2-customer-menu-backdrop");
-  if(backdrop){backdrop.classList.toggle("visible",open);backdrop.setAttribute("aria-hidden",String(!open));}
+ document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"){
+   const panel=document.querySelector(".py2-customer-menu-panel");
+   if(panel&&panel.classList.contains("is-open")){
+    panel.classList.remove("is-open");
+    document.querySelector(".py2-customer-menu-backdrop")?.classList.remove("is-visible");
+    panel.setAttribute("aria-hidden","true");menuButton.setAttribute("aria-expanded","false");
+   }else window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin);
+  }
  });
 }
-
 function init(){
  installCustomerNavigationStyles();
  enforceDesktopBottomNavigation();
