@@ -62,8 +62,10 @@ function createCampaignBanner(){
  close.addEventListener('click',()=>{ribbon.remove();sessionSet('py2-season-banner-dismissed-v2','1')});
  inner.append(mark,copy,link,close);ribbon.append(inner);
  if(sessionGet('py2-season-banner-dismissed-v2'))return;
- const anchor=document.querySelector('body>.cat-nav, body>main, main');
- if(anchor&&anchor.parentNode)anchor.insertAdjacentElement(anchor.matches('main')?'beforebegin':'afterend',ribbon);
+ const main=document.querySelector('main');
+ const categories=document.querySelector('body>.cat-nav');
+ if(main)main.insertAdjacentElement('afterbegin',ribbon);
+ else if(categories&&categories.parentNode)categories.insertAdjacentElement('afterend',ribbon);
  else document.body.appendChild(ribbon);
 }
 function applyHeroTreatment(){
