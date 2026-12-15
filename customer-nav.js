@@ -395,6 +395,15 @@ function setupEmbeddedDashboardDrawer(){
  topbar.appendChild(menuButton);
  topbar.appendChild(close);
  document.body.insertBefore(topbar,document.body.firstChild);
+ const sectionNav=document.querySelector(".customer-dashboard-nav");
+ if(sectionNav){
+  menuButton.addEventListener("click",()=>{
+   const open=!sectionNav.classList.contains("menu-open");
+   sectionNav.classList.toggle("menu-open",open);
+   menuButton.setAttribute("aria-expanded",String(open));
+  });
+ }
+
 }
 
 function init(){
