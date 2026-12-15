@@ -135,6 +135,10 @@ function installCustomerNavigationStyles(){
    .py2-customer-dashboard-drawer.open{animation:none!important}
    nav.bottom-nav>a[data-customer-nav]{transition:none!important}
   }
+   /* Remove the upward nav shadow while the dashboard meets the bar. */
+   body.py2-customer-dashboard-open>nav.bottom-nav,
+   body.py2-customer-dashboard-open>.bottom-nav{box-shadow:none!important;filter:none!important}
+
   body.py2-customer-drawer-mode{background:#f3f6fc!important;color:#172b4d!important}
   body.py2-customer-drawer-mode>main{width:100%!important;max-width:none!important;margin:0!important;padding:88px clamp(14px,3vw,42px) 46px!important;background:transparent!important}
   body.py2-customer-drawer-mode .py2-customer-drawer-topbar{background:linear-gradient(110deg,#0c1d3a 0%,#123c70 58%,#1769d2 100%)!important;border:0!important;box-shadow:0 8px 26px rgba(10,35,75,.2)!important;color:#fff!important}
@@ -276,6 +280,7 @@ function closeCustomerDashboard(){
  if(!customerDrawer||!customerDrawer.classList.contains("open"))return;
  const drawer=customerDrawer;
  drawer.classList.remove("open");
+ document.body.classList.remove("py2-customer-dashboard-open");
  drawer.setAttribute("aria-hidden","true");
  drawer.inert=true;
  document.body.style.overflow=previousBodyOverflow;
@@ -302,6 +307,7 @@ function openCustomerDashboard(trigger){
   customerDrawer.inert=false;
   customerDrawer.setAttribute("aria-hidden","false");
   customerDrawer.classList.add("open");
+   document.body.classList.add("py2-customer-dashboard-open");
   syncCustomerDashboardViewport();
   applyCustomerNavigation(customerIsSignedIn);
   const existingFrame=customerDrawer.querySelector("iframe");
@@ -328,6 +334,7 @@ function openCustomerDashboard(trigger){
  drawer.appendChild(frame);
  document.body.appendChild(drawer);
  customerDrawer=drawer;
+ document.body.classList.add("py2-customer-dashboard-open");
  syncCustomerDashboardViewport();
  applyCustomerNavigation(customerIsSignedIn);
 
