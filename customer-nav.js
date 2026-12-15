@@ -257,24 +257,36 @@ async function refreshCustomerNavigation(){
 
 function syncCustomerDashboardViewport(){
  if(!customerDrawer)return;
- /* End the dashboard exactly at the top edge of the real storefront bar.
-    Using a measured height avoids the old top+bottom+height over-constraint,
-    which could leave an opaque grey iframe strip above the navigation. */
+ /* Keep the actual storefront navigation mounted above the dashboard iframe
+    on every viewport. Do not depend on its stylesheet becoming visible later. */
  const nav=document.querySelector("body > nav.bottom-nav, body nav.bottom-nav");
  let drawerHeight=window.innerHeight;
  if(nav){
+  const set=(name,value)=>nav.style.setProperty(name,value,"important");
+  set("display","flex");
+  set("position","fixed");
+  set("left","0");
+  set("right","0");
+  set("bottom","0");
+  set("top","auto");
+  set("z-index","2147483001");
+  set("visibility","visible");
+  set("opacity","1");
+  set("transform","none");
   const rect=nav.getBoundingClientRect();
-  if(rect.height>0&&rect.top<window.innerHeight){
-   drawerHeight=Math.max(0,Math.floor(rect.top));
+  const measured=rect.height||nav.offsetHeight;
+  if(measured>0){
+   /* The drawer ends at the bar's top edge; the bar itself remains untouched. */
+   drawerHeight=Math.max(0,Math.min(window.innerHeight,Math.floor(window.innerHeight- measured)));
   }
-  nav.style.setProperty("z-index","2147483001","important");
  }
- customerDrawer.style.top="0px";
- customerDrawer.style.bottom="auto";
- customerDrawer.style.height=drawerHeight+"px";
- customerDrawer.style.maxHeight=drawerHeight+"px";
+ customerDrawer.style.setProperty("position","fixed","important");
+ customerDrawer.style.setProperty("top","0px","important");
+ customerDrawer.style.setProperty("bottom","auto","important");
+ customerDrawer.style.setProperty("height",drawerHeight+"px","important");
+ customerDrawer.style.setProperty("max-height",drawerHeight+"px","important");
  const frame=customerDrawer.querySelector("iframe");
- if(frame){frame.style.height="100%";frame.style.width="100%";}
+ if(frame){frame.style.setProperty("height","100%","important");frame.style.setProperty("width","100%","important");}
 }
 function closeCustomerDashboard(){
  if(!customerDrawer||!customerDrawer.classList.contains("open"))return;
