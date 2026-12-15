@@ -93,6 +93,8 @@ function makeSnow(){
  document.body.append(snowLayer);
 }
 function showPopup(){
+ // Desktop keeps the seasonal banner, but skips the full-screen popup to avoid interrupting shopping.
+ if(window.matchMedia&&window.matchMedia('(min-width: 769px)').matches)return;
  if(!settings.popup||!active()||popupCreated||sessionGet('py2-xmas-dismissed'))return;
  popupCreated=true;const wrap=document.createElement('div');wrap.id='py2-xmas-popup';wrap.hidden=true;
  const section=document.createElement('section');section.className='py2-xmas-modal';const palette=getThemePalette();section.style.borderColor=palette[1];section.setAttribute('role','dialog');section.setAttribute('aria-modal','true');section.setAttribute('aria-labelledby','py2-xmas-title');
