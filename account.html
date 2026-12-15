@@ -1546,6 +1546,7 @@ function initDashboardSectionNavigation(){
   return section;
  };
  if(legacyHelp&&grid){
+  const helpHeading=legacyHelp.querySelector("h2");if(helpHeading)helpHeading.textContent="Help & support";
   const helpCard=articles[0],securityCard=articles[1],privacyCard=articles[2],preferencesCard=articles[3];
   grid.replaceChildren();
   if(helpCard)grid.appendChild(helpCard);
@@ -1616,7 +1617,7 @@ function initDashboardSectionNavigation(){
  signout.innerHTML='<span class="py2-menu-icon" aria-hidden="true">↪</span><span>Sign out</span>';
  signout.addEventListener("click",()=>{
   const button=document.getElementById("customer-signout-button");
-  if(button&&!button.disabled)button.click();
+  if(button&&!button.disabled){button.click();activate("recognition-panel");}
   else activate("recognition-panel");
  });
  menu.appendChild(signout);
