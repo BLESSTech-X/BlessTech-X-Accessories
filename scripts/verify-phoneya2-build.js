@@ -342,29 +342,28 @@ try {
   }
   const auth = fs.readFileSync(path.join(root, 'functions', 'api', 'customer-auth.js'), 'utf8');
   for (const [label, pattern] of [
-    ['short-lived single-use sign-in links', /LOGIN_SECONDS\s*=\s*15\s*\*\s*60/],
-    ['hashed magic-link tokens', /digest\(token\)/],
-    ['hashed session tokens', /digest\(rawSession\)/],
+    ['PBKDF2 password hashing', /PBKDF2[\s\S]*?iterations:210000/],
+    ['customer password registration', /action === "register"[\s\S]*?registerCustomer/],
+    ['customer password login', /action === "login"[\s\S]*?loginCustomer/],
+    ['hashed session tokens', /digest\(raw\)/],
     ['host-only HttpOnly secure customer cookie', /__Host-py2_customer[\s\S]*?HttpOnly; Secure; SameSite=Lax/],
     ['origin protection for state changes', /if\s*\(!sameOrigin\(request\)\)/],
     ['IP and email sign-in throttling', /customer_auth_attempts[\s\S]*?email_hash/],
-    ['Brevo sign-in email', /api\.brevo\.com\/v3\/smtp\/email/],
-    ['one-time token consumption', /consumed_at IS NULL AND expires_at>\?/],
     ['customer session revocation', /SET revoked_at=\?/]
   ]) if (!pattern.test(auth)) fail('Customer authentication API is missing ' + label + '.');
   if (auth.includes('PHONEYA2_ADMIN_PASSWORD') || auth.includes('py2_admin') || auth.includes('partner_sessions')) {
     fail('Customer authentication must remain independent from administrator and partner authentication.');
   }
   const privacy = fs.readFileSync(path.join(root, 'privacy-policy.html'), 'utf8');
-  if (!privacy.includes('Customer accounts and secure sign-in') || !privacy.includes('Brevo')) {
-    fail('Privacy policy must disclose verified customer accounts, session cookies and sign-in email processing.');
+  if (!privacy.includes('Customer accounts and secure sign-in') || !privacy.includes('password') || !privacy.includes('session cookie')) {
+    fail('Privacy policy must disclose password-based customer accounts and session cookies.');
   }
   const account = fs.readFileSync(path.join(root, 'account.html'), 'utf8');
-  for (const id of ['customer-login-form', 'customer-login-verify', 'customer-signout-button', 'customer-login-message']) {
+  for (const id of ['customer-register-form', 'customer-login-form', 'customer-register-password', 'customer-register-confirm', 'customer-login-identifier', 'customer-signout-button', 'customer-login-message']) {
     if (!account.includes('id="' + id + '"')) fail('Customer account page is missing ' + id + '.');
   }
-  if (!account.includes('/api/customer-auth') || !account.includes('new URLSearchParams(location.search).get("login")')) {
-    fail('Customer account page is not connected to passwordless customer authentication.');
+  if (!account.includes('/api/customer-auth') || !account.includes('data-password-toggle') || account.includes('customer-login-verify') || account.includes('pendingLoginToken')) {
+    fail('Customer account page must use password registration/login with password visibility and no verification flow.');
   }
   const customerOrders = fs.readFileSync(path.join(root, 'functions', 'api', 'customer.js'), 'utf8');
   if (!customerOrders.includes('__Host-py2_customer') ||
