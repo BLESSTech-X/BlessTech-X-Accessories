@@ -35,7 +35,7 @@ document.addEventListener('click',e=>{const button=e.target.closest('.header-sea
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const input=e.target;if(input.matches('.header-search input, #main-search, #mob-search, #py2-menu-search-input')){e.preventDefault();e.stopImmediatePropagation();runSearch(input.value);}});
 /* Dynamic product categories: keep category navigation in sync across every public page. */
 (async function(){
- const nav=document.querySelector('body>.cat-nav .cat-nav-inner');
+ const nav=document.querySelector('body.shop-page>.cat-nav .cat-nav-inner');
  if(!nav)return;
  try{
   const response=await fetch('/content/product-categories/index.json');
