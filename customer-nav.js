@@ -410,6 +410,6 @@ function init(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});
 else init();
-window.addEventListener("pageshow",()=>{enforceDesktopBottomNavigation();removeHeaderAccountLink();refreshCustomerNavigation();});
+window.addEventListener("pageshow",event=>{enforceDesktopBottomNavigation();removeHeaderAccountLink();if(event.persisted)refreshCustomerNavigation();});
 window.addEventListener("resize",()=>{enforceDesktopBottomNavigation();if(customerDrawer&&customerDrawer.classList.contains("open"))syncCustomerDashboardViewport();},{passive:true});
 })();
