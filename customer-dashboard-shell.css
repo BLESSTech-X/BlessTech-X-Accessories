@@ -1,0 +1,75 @@
+/* PhoneYa2 Customer Centre — clean workspace shell.
+   The existing account engine and API-backed feature nodes are deliberately retained. */
+:root{--cc-ink:#102544;--cc-navy:#091b35;--cc-blue:#1769d2;--cc-blue-2:#0d55b7;--cc-muted:#65758d;--cc-line:#e3eaf3;--cc-bg:#f3f6fb;--cc-card:#fff;--cc-radius:22px}
+html.py2-customer-drawer-mode,html.py2-customer-drawer-mode body{height:100%!important;min-height:100%!important;overflow:hidden!important;background:var(--cc-bg)!important;color:var(--cc-ink)!important}
+body.py2-customer-drawer-mode{display:flex!important;flex-direction:column!important;padding:0!important}
+body.py2-customer-drawer-mode>main{display:block!important;position:relative!important;flex:1 1 auto!important;width:100%!important;height:calc(100dvh - 68px)!important;min-height:0!important;max-width:none!important;margin:0!important;padding:18px clamp(14px,3vw,42px) 18px!important;overflow:hidden!important;background:transparent!important}
+.py2-customer-drawer-topbar{height:68px!important;min-height:68px!important;flex:0 0 68px!important;position:relative!important;inset:auto!important;z-index:100100!important;display:flex!important;align-items:center!important;gap:14px!important;padding:9px clamp(14px,3vw,42px)!important;background:linear-gradient(112deg,#071a33 0%,#0e315c 60%,#145db9 100%)!important;border:0!important;border-bottom:1px solid #2a5d96!important;box-shadow:0 7px 24px rgba(7,26,51,.18)!important}
+.py2-customer-drawer-menu{order:0!important;flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;min-width:94px!important;height:42px!important;padding:0 14px!important;border:1px solid #7fb8f5!important;border-radius:12px!important;background:#fff!important;color:#1257a8!important;font:850 13px/1 system-ui,sans-serif!important;box-shadow:0 3px 10px #061b3630!important;cursor:pointer!important}
+.py2-customer-drawer-menu>span:first-child{font-size:18px!important;line-height:1!important}
+.py2-customer-drawer-brand{order:1!important;display:flex!important;flex:1 1 auto!important;min-width:0!important;flex-direction:column!important;gap:3px!important}
+.py2-customer-drawer-brand strong{color:#fff!important;font:950 16px/1 system-ui,sans-serif!important;letter-spacing:.11em!important}
+.py2-customer-drawer-brand span{color:#b9d8ff!important;font:750 10px/1.2 system-ui,sans-serif!important;letter-spacing:.13em!important;text-transform:uppercase!important}
+.py2-customer-drawer-close{order:2!important;flex:0 0 auto!important;min-height:42px!important;padding:0 15px!important;border:1px solid #ffffff65!important;border-radius:12px!important;background:#ffffff12!important;color:#fff!important;font:800 12px/1 system-ui,sans-serif!important;box-shadow:none!important;white-space:nowrap!important}
+#customer-dashboard-screen-host{display:block!important;width:min(1320px,100%)!important;height:100%!important;max-height:100%!important;margin:0 auto!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-gutter:stable!important;padding:0 2px 20px!important}
+#customer-dashboard-screen-host>.py2-dashboard-screen{width:100%!important;min-height:0!important;max-width:1200px!important;margin:0 auto!important;padding:clamp(22px,3vw,38px)!important;border:1px solid var(--cc-line)!important;border-radius:var(--cc-radius)!important;background:var(--cc-card)!important;color:var(--cc-ink)!important;box-shadow:0 12px 38px rgba(14,42,79,.065)!important}
+#customer-dashboard-screen-host>.py2-dashboard-screen[hidden]{display:none!important}
+#customer-dashboard-screen-host>.py2-dashboard-screen h1,#customer-dashboard-screen-host>.py2-dashboard-screen h2,#customer-dashboard-screen-host>.py2-dashboard-screen h3{color:var(--cc-ink)!important;letter-spacing:-.035em!important}
+#customer-dashboard-screen-host>.py2-dashboard-screen h2{font-size:clamp(22px,2.2vw,29px)!important;font-weight:900!important;margin:0 0 8px!important}
+#customer-dashboard-screen-host>.py2-dashboard-screen p{color:var(--cc-muted)!important}
+#customer-dashboard-screen-host>.py2-dashboard-screen>.py2-screen-heading{display:block!important;margin:0 0 24px!important;padding:0 0 19px!important;border-bottom:1px solid var(--cc-line)!important}
+#customer-dashboard-screen-host .py2-screen-kicker{display:inline-block!important;color:var(--cc-blue)!important;font-size:10px!important;font-weight:900!important;letter-spacing:.16em!important}
+#customer-dashboard-screen-host .py2-screen-heading h2{margin:5px 0 6px!important}
+#customer-dashboard-screen-host .py2-screen-heading p{margin:0!important;font-size:13px!important}
+#customer-dashboard-screen-host>#account-analytics{padding:clamp(22px,3vw,38px)!important}
+#customer-dashboard-screen-host>#account-panel{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#customer-dashboard-screen-host>#account-panel>.panel:first-child{margin:0!important;padding:clamp(20px,2.6vw,32px)!important;border:1px solid var(--cc-line)!important;border-radius:var(--cc-radius)!important;background:#fff!important;box-shadow:0 12px 38px rgba(14,42,79,.065)!important}
+#customer-dashboard-screen-host>#account-panel>#orders{margin-top:16px!important}
+#customer-dashboard-screen-host .stat-card{border:1px solid var(--cc-line)!important;border-radius:17px!important;box-shadow:0 5px 17px rgba(14,42,79,.045)!important}
+#customer-dashboard-screen-host .filter-chip{border-radius:999px!important}
+#customer-dashboard-screen-host .filter-chip.active{background:var(--cc-blue)!important;border-color:var(--cc-blue)!important;color:#fff!important}
+#customer-dashboard-screen-host .btn.primary,#customer-dashboard-screen-host button.primary{background:linear-gradient(120deg,#2386f2,#1059bf)!important;color:#fff!important;border:1px solid #1670d7!important;border-radius:11px!important}
+#customer-dashboard-screen-host .btn.secondary{background:#f0f6ff!important;color:#1756a1!important;border:1px solid #d6e5f8!important;border-radius:11px!important}
+#customer-dashboard-screen-host input,#customer-dashboard-screen-host select,#customer-dashboard-screen-host textarea{border:1px solid #d5dfec!important;border-radius:10px!important;background:#fff!important;color:var(--cc-ink)!important;min-height:43px}
+#customer-dashboard-screen-host input:focus,#customer-dashboard-screen-host select:focus,#customer-dashboard-screen-host textarea:focus{outline:3px solid #cfe4ff!important;border-color:#4b9af0!important}
+#customer-dashboard-screen-host .customer-help-grid article{border:1px solid var(--cc-line)!important;border-radius:16px!important;background:#f9fbfe!important;padding:18px!important}
+.customer-dashboard-nav.py2-customer-section-menu-host{position:fixed!important;inset:68px auto 0 0!important;z-index:100200!important;width:min(350px,88vw)!important;height:calc(100dvh - 68px)!important;margin:0!important;padding:18px!important;overflow-x:hidden!important;overflow-y:auto!important;background:#fff!important;border:0!important;border-right:1px solid #dce6f2!important;box-shadow:22px 0 60px rgba(5,24,50,.22)!important;transform:translateX(-105%)!important;transition:transform .22s cubic-bezier(.2,.75,.25,1)!important}
+.customer-dashboard-nav.py2-customer-section-menu-host.menu-open{transform:translateX(0)!important}
+.py2-customer-section-menu{display:grid!important;gap:7px!important}
+.py2-customer-section-menu-heading{display:grid!important;gap:5px!important;padding:7px 10px 18px!important;margin-bottom:8px!important;border-bottom:1px solid #e8eef6!important}
+.py2-customer-section-menu-heading strong{font-size:11px!important;letter-spacing:.14em!important;color:#102e54!important}
+.py2-customer-section-menu-heading span{font-size:12px!important;color:#74839a!important}
+.py2-customer-section-menu a,.py2-dashboard-signout{display:flex!important;align-items:center!important;gap:12px!important;min-height:48px!important;padding:10px 12px!important;border:1px solid transparent!important;border-radius:12px!important;background:#f5f8fc!important;color:#425873!important;font:800 13px/1.2 system-ui,sans-serif!important;text-decoration:none!important;text-align:left!important;cursor:pointer!important}
+.py2-customer-section-menu a[aria-current=page]{background:#eaf3ff!important;border-color:#bdd9fa!important;color:#125ab8!important}
+.py2-menu-icon{display:grid!important;place-items:center!important;width:29px!important;height:29px!important;flex:0 0 29px!important;border-radius:9px!important;background:#e5f0ff!important;color:#1769d2!important;font-size:16px!important}
+.py2-dashboard-signout{margin-top:10px!important;border-color:#f2d9dc!important;background:#fff7f7!important;color:#a33a45!important}
+body:not(.py2-customer-authenticated) .py2-dashboard-signout{display:none!important}
+.py2-customer-menu-backdrop{position:fixed!important;inset:68px 0 0!important;z-index:100150!important;display:none!important;border:0!important;background:rgba(5,20,40,.42)!important;backdrop-filter:blur(3px)!important}
+.py2-customer-menu-backdrop.visible{display:block!important}
+#customer-dashboard-screen-host>#recognition-panel{max-width:860px!important;margin:0 auto!important}
+#customer-dashboard-screen-host>#recognition-panel>#customer-auth-card{max-width:700px!important;margin:22px auto!important;padding:clamp(20px,3vw,30px)!important;border:1px solid #dce7f5!important;border-radius:20px!important;background:#fff!important;box-shadow:0 14px 40px rgba(17,52,94,.08)!important}
+#customer-dashboard-screen-host>#recognition-panel>#customer-auth-card h3{color:var(--cc-ink)!important;font-size:20px!important}
+#customer-dashboard-screen-host>#recognition-panel .account-recognition-status{border-radius:12px!important;background:#eff6ff!important;color:#20558e!important}
+html.py2-customer-login-only body.py2-customer-drawer-mode>main{height:calc(100dvh - 68px)!important;padding:20px 14px!important}
+html.py2-customer-login-only #customer-dashboard-screen-host{display:flex!important;align-items:center!important;justify-content:center!important;max-width:100%!important;padding:0!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel{width:min(560px,100%)!important;max-width:560px!important;margin:0 auto!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>*{display:none!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card{display:block!important;width:100%!important;max-width:560px!important;margin:0!important;padding:clamp(22px,4vw,34px)!important;border:1px solid #dce7f5!important;border-radius:22px!important;background:#fff!important;box-shadow:0 20px 60px rgba(9,34,68,.16)!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-auth-forms>div:first-child{display:none!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-register-form{display:none!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-login-form{display:grid!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-login-form.hidden{display:grid!important}
+html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card #customer-signed-in,html.py2-customer-login-only #customer-dashboard-screen-host>#recognition-panel>#customer-auth-card>p.small{display:none!important}
+@media(max-width:600px){
+ .py2-customer-drawer-topbar{height:58px!important;min-height:58px!important;flex-basis:58px!important;padding:7px 10px!important;gap:8px!important}
+ .py2-customer-drawer-menu{min-width:76px!important;height:38px!important;padding:0 10px!important;font-size:12px!important}
+ .py2-customer-drawer-brand strong{font-size:14px!important}
+ .py2-customer-drawer-brand span{font-size:9px!important;letter-spacing:.08em!important}
+ .py2-customer-drawer-close{min-height:38px!important;padding:0 10px!important;font-size:11px!important}
+ body.py2-customer-drawer-mode>main{height:calc(100dvh - 58px)!important;padding:10px 9px 10px!important}
+ .customer-dashboard-nav.py2-customer-section-menu-host{inset:58px auto 0 0!important;height:calc(100dvh - 58px)!important;width:min(330px,88vw)!important}
+ .py2-customer-menu-backdrop{inset:58px 0 0!important}
+ #customer-dashboard-screen-host>.py2-dashboard-screen{padding:18px 15px!important;border-radius:16px!important}
+ #customer-dashboard-screen-host>#account-panel>.panel:first-child{padding:17px!important}
+}
+@media(prefers-reduced-motion:reduce){.customer-dashboard-nav.py2-customer-section-menu-host{transition:none!important}}
