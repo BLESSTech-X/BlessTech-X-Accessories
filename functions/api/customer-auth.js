@@ -4,7 +4,7 @@ const HEADERS = {
   "x-content-type-options": "nosniff"
 };
 const COOKIE = "__Host-py2_customer";
-const SESSION_SECONDS = 30 * 24 * 60 * 60;
+const SESSION_SECONDS = 90 * 24 * 60 * 60;
 
 function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), { status, headers: { ...HEADERS, ...extra } });
@@ -85,13 +85,20 @@ async function currentCustomer(request, env) {
   const tokenHash = base64url(await digest(raw));
   const now = new Date().toISOString();
   const row = await env.DB.prepare(
-    "SELECT a.id,a.email,a.display_name,a.phone,a.email_verified_at FROM customer_sessions s " +
+    "SELECT a.id,a.email,a.display_name,a.phone,a.email_verified_at,s.last_seen_at FROM customer_sessions s " +
     "JOIN customer_accounts a ON a.id=s.customer_id " +
     "WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND a.status='active' LIMIT 1"
   ).bind(tokenHash, now).first();
   if (!row) return null;
-  await env.DB.prepare("UPDATE customer_sessions SET last_seen_at=? WHERE token_hash=?")
-    .bind(now, tokenHash).run();
+
+  /* Keep device recognition active without writing last_seen_at on every page/API request. */
+  const lastSeen = Date.parse(row.last_seen_at || "");
+  if (!Number.isFinite(lastSeen) || Date.now() - lastSeen >= 15 * 60 * 1000) {
+    await env.DB.prepare(
+      "UPDATE customer_sessions SET last_seen_at=? WHERE token_hash=? AND revoked_at IS NULL"
+    ).bind(now, tokenHash).run();
+  }
+  delete row.last_seen_at;
   return row;
 }
 const PASSWORD_HASH_ITERATIONS = 100000;
