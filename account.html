@@ -1514,25 +1514,48 @@ function initDashboardSectionNavigation(){
  const nav=document.querySelector(".customer-dashboard-nav");
  if(!nav)return;
  const links=[...nav.querySelectorAll('a[href^="#"]')];
- const sections=links.map(link=>document.querySelector(link.getAttribute("href"))).filter(Boolean);
+ const roots=["recognition-panel","account-panel","purchased-products-section","account-analytics","customer-wishlist-section","customer-recent-section","customer-recommendations-section","customer-addresses-section","customer-notifications-section","customer-rewards-section","customer-help-security-section"].map(id=>document.getElementById(id)).filter(Boolean);
+ const menu=document.createElement("div");
+ menu.className="py2-customer-section-menu";
+ menu.setAttribute("aria-label","Customer dashboard sections");
+ const heading=document.createElement("div");
+ heading.className="py2-customer-section-menu-heading";
+ heading.innerHTML="<strong>YOUR DASHBOARD</strong><span>Choose a section</span>";
+ menu.appendChild(heading);
  const activate=id=>{
-  links.forEach(link=>{
-   const active=link.getAttribute("href")==="#"+id;
-   if(active)link.setAttribute("aria-current","location");
-   else link.removeAttribute("aria-current");
-  });
+  const selected=links.find(link=>link.getAttribute("href")==="#"+id);
+  const group=id==="account-panel"?["account-panel","purchased-products-section","account-analytics"]:[id];
+  roots.forEach(root=>{root.hidden=!group.includes(root.id);root.classList.toggle("py2-dashboard-section-active",!root.hidden);});
+  links.forEach(link=>{if(link===selected)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");});
+  const current=document.querySelector(".py2-customer-current-section");
+  if(current)current.textContent=selected?selected.textContent.trim():"Dashboard";
+  nav.classList.remove("menu-open");
+  const trigger=document.querySelector(".py2-customer-drawer-menu");
+  if(trigger)trigger.setAttribute("aria-expanded","false");
  };
- links.forEach(link=>link.addEventListener("click",()=>activate(link.getAttribute("href").slice(1))));
- if("IntersectionObserver" in window){
-  const observer=new IntersectionObserver(entries=>{
-   const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio);
-   if(visible[0])activate(visible[0].target.id);
-  },{root:null,rootMargin:"-18% 0px -68% 0px",threshold:[0,.15,.35,.6]});
-  sections.forEach(section=>observer.observe(section));
+ links.forEach(link=>{
+  const item=link.cloneNode(true);
+  item.addEventListener("click",event=>{
+   event.preventDefault();
+   const id=link.getAttribute("href").slice(1);
+   activate(id);
+   history.replaceState({},document.title,location.pathname+location.search+"#"+id);
+  });
+  menu.appendChild(item);
+ });
+ nav.replaceChildren(menu);
+ nav.classList.add("py2-customer-section-menu-host");
+ const trigger=document.querySelector(".py2-customer-drawer-menu");
+ if(trigger&&!trigger.dataset.bound){
+  trigger.dataset.bound="1";
+  trigger.addEventListener("click",()=>{
+   const open=!nav.classList.contains("menu-open");
+   nav.classList.toggle("menu-open",open);
+   trigger.setAttribute("aria-expanded",String(open));
+  });
  }
- const initial=location.hash.slice(1);
- if(initial&&sections.some(section=>section.id===initial))activate(initial);
- else if(sections[0])activate(sections[0].id);
+ const requested=location.hash.slice(1);
+ activate(links.some(link=>link.getAttribute("href")==="#"+requested)?requested:"account-panel");
 }
 initDashboardSectionNavigation();
 
