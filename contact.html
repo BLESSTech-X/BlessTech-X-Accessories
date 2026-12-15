@@ -948,6 +948,40 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
   .bottom-nav .bnav-item i { font-size:17px !important; }
 }
 </style>
+
+<style id="py2-desktop-bottom-navigation">
+@media (min-width: 769px) {
+  body { padding-bottom: 86px !important; }
+  body > nav.bottom-nav {
+    display: flex !important; position: fixed !important; inset: auto 0 0 0 !important;
+    z-index: 1100 !important; width: 100% !important; height: 76px !important; min-height: 76px !important;
+    box-sizing: border-box !important; margin: 0 !important; padding: 8px 24px !important;
+    align-items: center !important; justify-content: center !important; gap: clamp(12px, 3vw, 42px) !important;
+    background: rgba(255,255,255,.98) !important; border: 0 !important; border-top: 1px solid #dbe6f4 !important;
+    border-radius: 0 !important; box-shadow: 0 -8px 28px rgba(15,35,70,.10) !important;
+    -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important;
+    transform: none !important; visibility: visible !important; opacity: 1 !important;
+  }
+  body > nav.bottom-nav .bnav-item {
+    display: flex !important; flex: 0 1 170px !important; min-width: 100px !important; max-width: 190px !important;
+    height: 48px !important; min-height: 48px !important; margin: 0 !important; padding: 0 18px !important;
+    flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 10px !important;
+    border: 1px solid transparent !important; border-radius: 13px !important; background: transparent !important;
+    color: #34445d !important; font: 800 13px/1.2 system-ui,sans-serif !important; white-space: nowrap !important;
+    text-decoration: none !important; visibility: visible !important; opacity: 1 !important;
+  }
+  body > nav.bottom-nav .bnav-item i { display: inline-block !important; font-size: 17px !important; line-height: 1 !important; }
+  body > nav.bottom-nav .bnav-item span { display: inline !important; max-width: none !important; overflow: visible !important; }
+  body > nav.bottom-nav .bnav-item.active { color: #1267d8 !important; background: #eaf3ff !important; border-color: #c9e0ff !important; }
+  body > nav.bottom-nav .bnav-item[data-customer-nav] {
+    min-width: 112px !important; padding: 0 18px !important; border: 2px solid #8cc5ff !important;
+    background: linear-gradient(135deg,#258cff 0%,#1267d8 55%,#084bb5 100%) !important;
+    color: #fff !important; box-shadow: 0 4px 14px rgba(22,119,232,.28) !important;
+  }
+  body > nav.bottom-nav .bnav-item[data-customer-nav] i,
+  body > nav.bottom-nav .bnav-item[data-customer-nav] span { color: #fff !important; }
+}
+</style>
 </head>
 <body>
 
