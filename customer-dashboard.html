@@ -1233,7 +1233,7 @@ function renderCustomerAuth(customer){
 async function loadCustomerAuth(){
  try{const response=await fetch("/api/customer-auth",{headers:{accept:"application/json"},cache:"no-store",credentials:"same-origin"});const data=await response.json().catch(()=>({}));
  if(response.ok&&data.authenticated&&data.customer)renderCustomerAuth(data.customer);else if(response.status===401||data.authenticated===false)renderCustomerAuth(null);else customerAuthMessage(data.error||"Customer accounts are temporarily unavailable. Please try again shortly.","#9a4b0d");
- }catch(error){customerAuthMessage("Could not check your customer session. Your order history remains available.","#9a4b0d");}
+ }catch(error){renderCustomerAuth(null);showCustomerAuthMode("login");customerAuthMessage("We couldn't sign you in automatically. Please sign in manually using your email address or phone number and password.","#9a4b0d");}
 }
 async function submitCustomerRegistration(event){
  event.preventDefault();const button=$("customer-register-button");if(button){button.disabled=true;button.textContent="Creating account…";}customerAuthMessage("Creating your PhoneYa2 account…");
