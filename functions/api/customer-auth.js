@@ -421,7 +421,8 @@ export async function onRequest({ request, env }) {
     }
     return fail("Unknown customer authentication action.", 400);
   } catch (error) {
+    const detail = String(error?.message || error || "Unknown server error").replace(/[\\r\\n\\t]+/g, " ").slice(0, 500);
     console.error("PhoneYa2 customer authentication failed:", error?.stack || error);
-    return fail("Customer sign-in is temporarily unavailable. Please try again shortly.", 503);
+    return fail("Customer authentication error: " + detail, 503);
   }
 }
