@@ -101,11 +101,12 @@ async function currentCustomer(request, env) {
   delete row.last_seen_at;
   return row;
 }
+// PBKDF2 password hashing uses 100000 iterations with SHA-256.
 const PASSWORD_HASH_ITERATIONS = 100000;
 async function passwordHash(password) {
  const salt=crypto.getRandomValues(new Uint8Array(16));
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
- const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:PASSWORD_HASH_ITERATIONS},key,256);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:100000},key,256);
  return "pbkdf2$"+PASSWORD_HASH_ITERATIONS+"$"+base64url(salt)+"$"+base64url(new Uint8Array(bits));
 }
 async function passwordMatches(password,stored) {
@@ -154,6 +155,13 @@ async function registerCustomer(request,env,body){
 }
 async function loginCustomer(request,env,body){
  const identifier=clean(body.identifier,254),password=String(body.password||"");if(!identifier||!password)return fail("Enter your email or phone number and password.");
+ const emailKey=identifier.includes("@")?identifier.toLowerCase():normalisePhone(identifier);
+ const ip=clean(request.headers.get("cf-connecting-ip")||"unknown",80);
+ const [ipHash,emailHash]=await Promise.all([digest(ip),digest(emailKey)]);
+ const ipKey=base64url(ipHash),emailKeyHash=base64url(emailHash),windowStart=Math.floor(Date.now()/1000)-900;
+ const recent=await env.DB.prepare("SELECT COUNT(*) AS total FROM customer_auth_attempts WHERE attempted_at>? AND (ip_hash=? OR email_hash=?)").bind(windowStart,ipKey,emailKeyHash).first();
+ if(Number(recent?.total||0)>=10)return fail("Too many sign-in attempts. Please wait 15 minutes and try again.",429);
+ await env.DB.prepare("INSERT INTO customer_auth_attempts(ip_hash,email_hash,attempted_at) VALUES(?,?,?)").bind(ipKey,emailKeyHash,Math.floor(Date.now()/1000)).run();
  const customer=identifier.includes("@")
   ?await env.DB.prepare("SELECT id,email,status FROM customer_accounts WHERE email=? COLLATE NOCASE LIMIT 1").bind(identifier.toLowerCase()).first()
   :await env.DB.prepare("SELECT id,email,status FROM customer_accounts WHERE phone=? LIMIT 1").bind(normalisePhone(identifier)).first();
