@@ -772,7 +772,7 @@ body>main{width:100%!important;max-width:none!important;min-height:100dvh!import
 #customer-dashboard-screen-host{width:min(1240px,100%);margin:0 auto}
 #customer-dashboard-screen-host>.py2-dashboard-screen{min-height:220px}
 @media(max-width:600px){body>main{padding:72px 10px 30px!important}}
-</style><link rel="stylesheet" href="/customer-dashboard-shell.css?v=20261215-rebuild3">\n</head>
+</style><link rel="stylesheet" href="/customer-dashboard-shell.css?v=20261215-rebuild4">\n</head>
 <body>
 <main>
 <nav class="customer-dashboard-nav" aria-label="Your account sections">
@@ -1560,6 +1560,9 @@ function initDashboardSectionNavigation(){
  menu.appendChild(signout);
  nav.appendChild(menu);
  nav.classList.add("py2-customer-section-menu-host");
+ // Keep the fixed menu outside the clipped/scrolling main dashboard surface.
+ // This gives it an independent top-level stacking layer above the backdrop.
+ document.body.appendChild(nav);
 
  const backdrop=document.createElement("button");
  backdrop.type="button";backdrop.className="py2-customer-menu-backdrop";
