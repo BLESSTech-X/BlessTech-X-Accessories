@@ -4,7 +4,6 @@ const HEADERS = {
   "x-content-type-options": "nosniff"
 };
 const COOKIE = "__Host-py2_customer";
-const LOGIN_SECONDS = 15 * 60;
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 function json(data, status = 200, extra = {}) {
@@ -110,61 +109,60 @@ async function currentCustomer(request, env) {
     .bind(now, tokenHash).run();
   return row;
 }
-async function requestLogin(request, env, body) {
-  const email = clean(body.email).toLowerCase();
-  if (!validEmail(email)) return fail("Enter a valid email address.");
-  if (!await rateLimit(env.DB, request, email)) return fail("Too many sign-in requests. Please wait 15 minutes before trying again.", 429);
-  const token = randomToken();
-  const tokenHash = base64url(await digest(token));
-  const now = new Date();
-  const expiresAt = new Date(now.getTime() + LOGIN_SECONDS * 1000).toISOString();
-  await env.DB.prepare("DELETE FROM customer_auth_tokens WHERE expires_at<? OR (consumed_at IS NOT NULL AND created_at<?)")
-    .bind(now.toISOString(), new Date(now.getTime() - 2 * 86400000).toISOString()).run();
-  await env.DB.prepare("DELETE FROM customer_sessions WHERE expires_at<? OR (revoked_at IS NOT NULL AND created_at<?)")
-    .bind(now.toISOString(), new Date(now.getTime() - 7 * 86400000).toISOString()).run();
-  await env.DB.prepare("UPDATE customer_auth_tokens SET consumed_at=? WHERE email=? COLLATE NOCASE AND consumed_at IS NULL")
-    .bind(now.toISOString(), email).run();
-  await env.DB.prepare("INSERT INTO customer_auth_tokens(id,email,token_hash,expires_at) VALUES(?,?,?,?)")
-    .bind(crypto.randomUUID(), email, tokenHash, expiresAt).run();
-  try {
-    await sendLoginEmail(env, email, token, request.url);
-  } catch (error) {
-    await env.DB.prepare("UPDATE customer_auth_tokens SET consumed_at=? WHERE token_hash=? AND consumed_at IS NULL")
-      .bind(new Date().toISOString(), tokenHash).run();
-    console.error("PhoneYa2 customer sign-in request failed:", String(error).slice(0, 180));
-    return fail("Sign-in email is temporarily unavailable. Please try again shortly.", 503);
-  }
-  return json({
-    ok: true,
-    message: "If this email can be used for PhoneYa2, a secure sign-in link has been sent. Check your inbox and Spam/Junk folder."
-  });
+async function passwordHash(password) {
+ const salt=crypto.getRandomValues(new Uint8Array(16));
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:210000},key,256);
+ return "pbkdf2$210000$"+base64url(salt)+"$"+base64url(new Uint8Array(bits));
 }
-async function verifyLogin(request, env, body) {
-  const token = clean(body.token, 100);
-  if (!/^[A-Za-z0-9_-]{40,50}$/.test(token)) return fail("This sign-in link is invalid or has expired. Request a new one.", 401);
-  const tokenHash = base64url(await digest(token));
-  const now = new Date().toISOString();
-  const consumed = await env.DB.prepare(
-    "UPDATE customer_auth_tokens SET consumed_at=? WHERE token_hash=? AND consumed_at IS NULL AND expires_at>? RETURNING email"
-  ).bind(now, tokenHash, now).first();
-  if (!consumed?.email) return fail("This sign-in link is invalid, expired, or has already been used. Request a new one.", 401);
-  const email = String(consumed.email).trim().toLowerCase();
-  const existing = await env.DB.prepare("SELECT id,status FROM customer_accounts WHERE email=? COLLATE NOCASE LIMIT 1").bind(email).first();
-  if (existing?.status === "disabled") return fail("This customer account is currently unavailable. Contact PhoneYa2 support.", 403);
-  const customerId = existing?.id || crypto.randomUUID();
-  await env.DB.prepare(
-    "INSERT INTO customer_accounts(id,email,email_verified_at) VALUES(?,?,?) " +
-    "ON CONFLICT(email) DO UPDATE SET email_verified_at=COALESCE(customer_accounts.email_verified_at,excluded.email_verified_at),updated_at=excluded.email_verified_at"
-  ).bind(customerId, email, now).run();
-  const rawSession = randomToken();
-  const sessionHash = base64url(await digest(rawSession));
-  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000).toISOString();
-  await env.DB.prepare("INSERT INTO customer_sessions(id,customer_id,token_hash,expires_at) VALUES(?,?,?,?)")
-    .bind(crypto.randomUUID(), customerId, sessionHash, expiresAt).run();
-  const customer = await env.DB.prepare(
-    "SELECT id,email,display_name,phone,email_verified_at FROM customer_accounts WHERE id=? LIMIT 1"
-  ).bind(customerId).first();
-  return json({ ok: true, authenticated: true, customer }, 200, { "set-cookie": sessionCookie(rawSession) });
+async function passwordMatches(password,stored) {
+ const parts=String(stored||"").split("$");if(parts.length!==4||parts[0]!=="pbkdf2"||Number(parts[1])!==210000)return false;
+ try{const text=parts[2].replace(/-/g,"+").replace(/_/g,"/");const salt=Uint8Array.from(atob(text+"=".repeat((4-text.length%4)%4)),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:210000},key,256);return base64url(new Uint8Array(bits))===parts[3];}catch{return false;}
+}
+function normalisePhone(value){return clean(value,30).replace(/[\s().-]/g,"");}
+function validPhone(value){return /^\+?[0-9]{7,15}$/.test(value);}
+async function createCustomerSession(customerId,env){
+ const raw=randomToken(),hash=base64url(await digest(raw)),expires=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();
+ await env.DB.prepare("INSERT INTO customer_sessions(id,customer_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(crypto.randomUUID(),customerId,hash,expires).run();
+ const customer=await env.DB.prepare("SELECT id,email,display_name,phone,email_verified_at FROM customer_accounts WHERE id=? LIMIT 1").bind(customerId).first();
+ return json({ok:true,authenticated:true,customer},200,{"set-cookie":sessionCookie(raw)});
+}
+async function registerCustomer(request,env,body){
+ const name=clean(body.name,100),phone=normalisePhone(body.phone),email=clean(body.email).toLowerCase(),password=String(body.password||""),confirm=String(body.confirm_password||"");
+ if(name.length<2)return fail("Enter your full name.");if(!validPhone(phone))return fail("Enter a valid phone number, including the country code if needed.");
+ if(!validEmail(email))return fail("Enter a valid email address.");if(password.length<8||password.length>128)return fail("Your password must be at least 8 characters.");
+ if(password!==confirm)return fail("Your passwords do not match.");if(!await rateLimit(env.DB,request,email))return fail("Too many attempts. Please wait 15 minutes before trying again.",429);
+ const [byEmail,byPhone]=await Promise.all([
+  env.DB.prepare("SELECT id,status,display_name,phone FROM customer_accounts WHERE email=? COLLATE NOCASE LIMIT 1").bind(email).first(),
+  env.DB.prepare("SELECT id,status FROM customer_accounts WHERE phone=? LIMIT 1").bind(phone).first()
+ ]);
+ if(byPhone&&byPhone.id!==byEmail?.id)return fail("That phone number is already linked to another account. Sign in or use a different number.",409);
+ if(byEmail?.status==="disabled")return fail("This customer account is currently unavailable. Contact PhoneYa2 support.",403);
+ const customerId=byEmail?.id||crypto.randomUUID(),now=new Date().toISOString();
+ if(byEmail){
+  const old=await env.DB.prepare("SELECT customer_id FROM customer_password_credentials WHERE customer_id=? LIMIT 1").bind(customerId).first();
+  if(old)return fail("An account with this email already exists. Please sign in instead.",409);
+  if(String(byEmail.display_name||"").trim().toLowerCase()!==name.toLowerCase()||normalisePhone(byEmail.phone||"")!==phone)return fail("This email already has an account. The name and phone number must match its existing profile to set a password.",409);
+ }else{
+  await env.DB.prepare("INSERT INTO customer_accounts(id,email,display_name,phone,email_verified_at) VALUES(?,?,?,?,?)").bind(customerId,email,name,phone,now).run();
+ }
+ const hash=await passwordHash(password);
+ if(byEmail)await env.DB.prepare("UPDATE customer_accounts SET email_verified_at=COALESCE(email_verified_at,?),updated_at=? WHERE id=?").bind(now,now,customerId).run();
+ await env.DB.prepare("INSERT INTO customer_password_credentials(customer_id,password_hash,updated_at) VALUES(?,?,?)").bind(customerId,hash,now).run();
+ return createCustomerSession(customerId,env);
+}
+async function loginCustomer(request,env,body){
+ const identifier=clean(body.identifier,254),password=String(body.password||"");if(!identifier||!password)return fail("Enter your email or phone number and password.");
+ const customer=identifier.includes("@")
+  ?await env.DB.prepare("SELECT id,email,status FROM customer_accounts WHERE email=? COLLATE NOCASE LIMIT 1").bind(identifier.toLowerCase()).first()
+  :await env.DB.prepare("SELECT id,email,status FROM customer_accounts WHERE phone=? LIMIT 1").bind(normalisePhone(identifier)).first();
+ if(!customer||customer.status!=="active")return fail("The email/phone number or password is incorrect.",401);
+ if(!await rateLimit(env.DB,request,customer.email))return fail("Too many attempts. Please wait 15 minutes before trying again.",429);
+ const credential=await env.DB.prepare("SELECT password_hash FROM customer_password_credentials WHERE customer_id=? LIMIT 1").bind(customer.id).first();
+ if(!credential||!await passwordMatches(password,credential.password_hash))return fail("The email/phone number or password is incorrect.",401);
+ return createCustomerSession(customer.id,env);
 }
 export async function onRequest({ request, env }) {
   if (!env.DB) return fail("PhoneYa2 customer accounts are temporarily unavailable.", 503);
@@ -180,8 +178,8 @@ export async function onRequest({ request, env }) {
     let body;
     try { body = JSON.parse(rawBody); } catch { return fail("Invalid sign-in request."); }
     const action = String(body.action || "");
-    if (action === "request-link") return await requestLogin(request, env, body);
-    if (action === "verify") return await verifyLogin(request, env, body);
+    if (action === "register") return await registerCustomer(request, env, body);
+    if (action === "login") return await loginCustomer(request, env, body);
     if (action === "update-profile") {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Your customer session has expired. Please sign in again.", 401);
