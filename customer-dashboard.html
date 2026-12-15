@@ -1499,13 +1499,30 @@ function initDashboardSectionNavigation(){
   const preferences=addScreen("customer-preferences-section","Preferences","Choose how PhoneYa2 personalises your experience and sends optional promotions.");
   if(cards[3])preferences.appendChild(cards[3]);
  }
+ // Consolidate overlapping content without deleting its underlying functionality.
+ const ordersScreen=document.getElementById("account-panel");
+ const purchasedScreen=document.getElementById("purchased-products-section");
+ if(ordersScreen&&purchasedScreen)ordersScreen.appendChild(purchasedScreen);
+ const profileSecurity=document.createElement("section");
+ profileSecurity.id="customer-profile-security-section";
+ profileSecurity.className="panel py2-dashboard-screen";
+ const profileHeading=document.createElement("div");profileHeading.className="py2-screen-heading";
+ profileHeading.innerHTML='<span class="py2-screen-kicker">PHONEYA2 CUSTOMER CENTRE</span><h2>Profile &amp; security</h2>';
+ profileSecurity.appendChild(profileHeading);
+ ["recognition-panel","customer-security-section","customer-preferences-section"].forEach(id=>{
+  const node=document.getElementById(id);if(node){node.hidden=false;node.removeAttribute("aria-hidden");node.classList.remove("py2-dashboard-screen","py2-dashboard-section-active");profileSecurity.appendChild(node);}
+ });
+ host.appendChild(profileSecurity);
+ ["customer-recent-section","customer-recommendations-section","customer-rewards-section"].forEach(id=>{
+  const node=document.getElementById(id);if(node){node.hidden=true;node.setAttribute("aria-hidden","true");}
+ });
  const screens=[
-  ["account-analytics","Overview","▦"],["account-panel","My orders","▤"],
-  ["purchased-products-section","Purchased products","▣"],["customer-wishlist-section","Wishlist","♡"],
-  ["customer-recent-section","Recently viewed","◷"],["customer-recommendations-section","Recommendations","✦"],
-  ["customer-addresses-section","Delivery addresses","⌖"],["customer-notifications-section","Notifications","♧"],
-  ["customer-rewards-section","Rewards","★"],["recognition-panel","Profile","◉"],
-  ["customer-security-section","Security & privacy","⌑"],["customer-preferences-section","Preferences","⚙"],
+  ["account-analytics","Overview","▦"],
+  ["account-panel","My orders","▤"],
+  ["customer-wishlist-section","Wishlist","♡"],
+  ["customer-addresses-section","Delivery addresses","⌖"],
+  ["customer-notifications-section","Notifications","♧"],
+  ["customer-profile-security-section","Profile & security","◉"],
   ["customer-help-security-section","Help & support","?"]
  ];
  screens.forEach(([id,title])=>{
@@ -1559,7 +1576,7 @@ function initDashboardSectionNavigation(){
   const item=event.target.closest("[data-screen]");if(item){activate(item.dataset.screen);return;}
   if(event.target.closest(".py2-menu-signout")){
    setMenu(false);const button=document.getElementById("customer-signout-button");
-   if(button&&!button.disabled)button.click();activate("recognition-panel");
+   if(button&&!button.disabled)button.click();activate("customer-profile-security-section");
   }
  });
  backdrop.addEventListener("click",()=>setMenu(false));
@@ -1573,7 +1590,9 @@ function initDashboardSectionNavigation(){
   showCustomerAuthMode("login");
   const title=document.querySelector("#customer-auth-card h3"),copy=document.querySelector("#customer-auth-card>div:first-child p");
   if(title)title.textContent="Sign in to PhoneYa2";if(copy)copy.textContent="Access your orders and customer dashboard.";
-  activate("recognition-panel");
+  activate("customer-profile-security-section");
+  document.getElementById("customer-security-section")?.setAttribute("hidden","");
+  document.getElementById("customer-preferences-section")?.setAttribute("hidden","");
  }else activate(screens.some(item=>item[0]===requested)?requested:"account-analytics");
  window.addEventListener("phoneya2:customer-authenticated",()=>activate("account-analytics"),{once:true});
  document.documentElement.classList.remove("py2-customer-dashboard-booting");
