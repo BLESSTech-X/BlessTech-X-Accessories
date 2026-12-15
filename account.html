@@ -1511,6 +1511,7 @@ async function restoreOrdersFromEmailLink(token){
  }
 }
 function initDashboardSectionNavigation(){
+ if(new URLSearchParams(location.search).get("drawer")!=="1")return;
  const nav=document.querySelector(".customer-dashboard-nav");
  if(!nav)return;
  const links=[...nav.querySelectorAll('a[href^="#"]')];
@@ -1651,5 +1652,5 @@ if(recoveryToken)restoreOrdersFromEmailLink(recoveryToken);
   <script src="/password-visibility.js" defer></script>
   <script src="/phoneya2-performance.js?v=20261215-scroll-products-smooth1" defer></script>
   <script src="/seasonal-experience.js?v=20261215-desktop-performance2" defer></script>
-<script src="/customer-nav.js?v=20261215-mobile-login-blue2" defer></script>
+<script src="/customer-nav.js?v=20261215-dashboard-sections1" defer></script>
 </body></html>
