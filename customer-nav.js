@@ -353,7 +353,20 @@ function setupEmbeddedDashboardDrawer(){
    font:850 13px/1 system-ui,sans-serif!important;cursor:pointer!important;
    box-shadow:0 2px 8px rgba(22,119,232,.1)!important;
   }
-  .py2-customer-drawer-close:hover{background:#dcecff!important}
+  .py2-customer-drawer-close:hover{background:#dcecff!important} 
+  body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host{position:fixed!important;inset:64px auto 0 0!important;z-index:99999!important;width:min(340px,88vw)!important;height:calc(100dvh - 64px)!important;margin:0!important;padding:14px!important;overflow:auto!important;background:rgba(255,255,255,.99)!important;border-right:1px solid #dce6f2!important;box-shadow:18px 0 48px rgba(15,35,60,.18)!important;transform:translateX(-110%)!important;transition:transform .22s ease!important}
+  body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host.menu-open{transform:translateX(0)!important}
+  .py2-customer-section-menu{display:grid!important;gap:7px!important}
+  .py2-customer-section-menu-heading{display:flex!important;flex-direction:column!important;gap:4px!important;padding:10px 10px 16px!important;border-bottom:1px solid #e7edf5!important;margin-bottom:5px!important}
+  .py2-customer-section-menu-heading strong{font-size:13px!important;letter-spacing:.08em!important;color:#172b4d!important}
+  .py2-customer-section-menu-heading span{font-size:12px!important;color:#718096!important}
+  .py2-customer-section-menu a{display:flex!important;align-items:center!important;min-height:46px!important;padding:11px 13px!important;border:1px solid transparent!important;border-radius:11px!important;background:#f6f9fd!important;color:#344b68!important;font-size:14px!important;font-weight:800!important}
+  .py2-customer-section-menu a[aria-current="page"]{background:#eaf3ff!important;border-color:#c9e0ff!important;color:#1459b8!important}
+  body.py2-customer-drawer-mode main>section[hidden],body.py2-customer-drawer-mode main>div[hidden]{display:none!important}
+  .py2-customer-drawer-menu{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:42px!important;padding:9px 14px!important;border:1px solid #c9d9ee!important;border-radius:11px!important;background:#edf5ff!important;color:#1459b8!important;font:850 13px/1 system-ui,sans-serif!important;cursor:pointer!important}
+  .py2-customer-current-section{font:800 13px/1.2 system-ui,sans-serif!important;color:#52647e!important;margin-left:auto!important}
+  @media(max-width:600px){body.py2-customer-drawer-mode .customer-dashboard-nav.py2-customer-section-menu-host{inset:56px auto 0 0!important;height:calc(100dvh - 56px)!important}}
+
   @media(max-width:600px){
    body.py2-customer-drawer-mode>main{padding:74px 10px 34px!important}
    body.py2-customer-drawer-mode .customer-dashboard-nav{top:60px!important}
@@ -366,7 +379,12 @@ function setupEmbeddedDashboardDrawer(){
 
  const topbar=document.createElement("div");
  topbar.className="py2-customer-drawer-topbar";
- topbar.innerHTML='<div class="py2-customer-drawer-brand"><strong>PHONEYA2 CUSTOMER DASHBOARD</strong><span>YOUR ACCOUNT · YOUR SHOPPING SPACE</span></div>';
+ topbar.innerHTML='<div class="py2-customer-drawer-brand"><strong>PHONEYA2 CUSTOMER DASHBOARD</strong><span class="py2-customer-current-section">Orders</span></div>';
+ const menuButton=document.createElement("button");
+ menuButton.type="button";
+ menuButton.className="py2-customer-drawer-menu";
+ menuButton.setAttribute("aria-expanded","false");
+ menuButton.innerHTML='<span aria-hidden="true">☰</span><span>Sections</span>';
  const close=document.createElement("button");
  close.type="button";
  close.className="py2-customer-drawer-close";
@@ -374,6 +392,7 @@ function setupEmbeddedDashboardDrawer(){
  close.innerHTML='<span aria-hidden="true">✕</span><span>Close</span>';
  close.addEventListener("click",()=>window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin));
  document.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin);}});
+ topbar.appendChild(menuButton);
  topbar.appendChild(close);
  document.body.insertBefore(topbar,document.body.firstChild);
 }
