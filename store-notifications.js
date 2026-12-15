@@ -179,8 +179,9 @@
  function init(){
   build();if(!$(".py2-notify-wrap"))return;
   load(true);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load(true);});
-  setInterval(()=>{if(!document.hidden)load(true);},60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load(false);});
+  // The scheduler refreshes source data every 15 minutes; the storefront only needs a light read every 5 minutes.
+  setInterval(()=>{if(!document.hidden)load(false);},300000);
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
