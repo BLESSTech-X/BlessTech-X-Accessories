@@ -3,7 +3,8 @@
 'use strict';
 var host=document.getElementById('py2-endless-grid'),sentinel=document.getElementById('py2-endless-sentinel');
 if(!host||!sentinel)return;
-var products=[],cursor=0,observer=null,rendered=0;\nvar maxRendered=36;
+var products=[],cursor=0,observer=null,rendered=0;
+var maxRendered=36;
 var labels={case:'Case',charger:'Charger',cable:'Cable',earphone:'Earphone',powerbank:'Power Bank',protector:'Protector',phone:'Phone',watch:'Watch',accessory:'Other Accessories',other:'Other',perfumes:'Perfumes'};
 var colors={case:'linear-gradient(135deg,#54a0ff,#5f27cd)',charger:'linear-gradient(135deg,#feca57,#ff6b6b)',cable:'linear-gradient(135deg,#48dbfb,#54a0ff)',earphone:'linear-gradient(135deg,#ff9ff3,#ff6b6b)',powerbank:'linear-gradient(135deg,#5f27cd,#48dbfb)',protector:'linear-gradient(135deg,#48dbfb,#ff9ff3)',phone:'linear-gradient(135deg,#ff6b6b,#5f27cd)',watch:'linear-gradient(135deg,#54a0ff,#128c7e)',accessory:'linear-gradient(135deg,#25d366,#48dbfb)',other:'linear-gradient(135deg,#feca57,#48dbfb)',perfumes:'linear-gradient(135deg,#8b5cf6,#ec4899)'};
 function ensureEditorialStyles(){if(document.getElementById('py2-inline-editorial-style'))return;var s=document.createElement('style');s.id='py2-inline-editorial-style';s.textContent=`\n/* Compact editorial inserts keep the endless catalogue in the lead. */\n.py2-editorial-feed-slot{grid-column:1/-1;min-width:0;margin:8px 0 14px}\n.py2-inline-editorial{position:relative;overflow:hidden;border:1px solid rgba(148,163,184,.28);border-left:5px solid #38bdf8;border-radius:16px;background:linear-gradient(125deg,#111827 0%,#172554 58%,#172033 100%);box-shadow:0 12px 30px rgba(2,8,23,.24);max-width:100%;isolation:isolate}
@@ -52,9 +53,15 @@ function appendEditorial(frag){
  editorialCursor++;
  var wrap=document.createElement('div');wrap.className='py2-editorial-feed-slot';wrap.innerHTML=editorialCard(item);frag.appendChild(wrap);
 }
+function finishFeed(){
+ if(observer){observer.disconnect();observer=null}
+ if(sentinel)sentinel.style.display='none';
+ var note=document.querySelector('.py2-endless-loop-note');
+ if(note)note.innerHTML='<i class="fa-solid fa-check-circle" aria-hidden="true"></i> Featured products loaded. <a href="/shop.html" style="color:#1267d8;font-weight:850;text-decoration:underline">Browse the full catalogue →</a>';
+}
 function appendBatch(count){
- if(!products.length)return;
- count=Math.max(1,Math.min(12,Number(count)||8));
+ if(!products.length||rendered>=maxRendered)return;
+ count=Math.max(1,Math.min(8,Number(count)||4,maxRendered-rendered));
  var frag=document.createDocumentFragment();
  for(var i=0;i<count;i++){
   frag.appendChild(cardFor(products[cursor],rendered++));
@@ -63,6 +70,7 @@ function appendBatch(count){
   if(productsSinceEditorial>=6){productsSinceEditorial=0;appendEditorial(frag)}
  }
  host.appendChild(frag);
+ if(rendered>=maxRendered)finishFeed();
 }
 function loadEditorial(){
  return Promise.all([
@@ -93,8 +101,9 @@ function start(list){
  appendBatch(Math.min(desktop?6:8,products.length));
  loadEditorial().catch(function(){});
  if(observer)observer.disconnect();
- if('IntersectionObserver'in window){observer=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting})){appendBatch(window.matchMedia&&window.matchMedia('(min-width: 769px)').matches?4:8)}},{rootMargin:window.matchMedia&&window.matchMedia('(min-width: 769px)').matches?'300px 0px':'500px 0px'});observer.observe(sentinel)}
- else{window.addEventListener('scroll',function(){if(sentinel.getBoundingClientRect().top<window.innerHeight+900)appendBatch(window.matchMedia&&window.matchMedia('(min-width: 769px)').matches?4:8)},{passive:true})}
+ if(rendered>=maxRendered){finishFeed();return}
+ if('IntersectionObserver'in window){observer=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting})){appendBatch(window.matchMedia&&window.matchMedia('(min-width: 769px)').matches?3:6)}},{rootMargin:window.matchMedia&&window.matchMedia('(min-width: 769px)').matches?'180px 0px':'320px 0px'});observer.observe(sentinel)}
+ else{window.addEventListener('scroll',function(){if(rendered<maxRendered&&sentinel.getBoundingClientRect().top<window.innerHeight+650)appendBatch(window.matchMedia&&window.matchMedia('(min-width: 769px)').matches?3:6)},{passive:true})}
 }
 window.addEventListener('phoneya2:catalog-ready',function(e){start(e.detail)});
 if(Array.isArray(window.phoneya2Products)&&window.phoneya2Products.length)start(window.phoneya2Products);
