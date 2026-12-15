@@ -772,7 +772,8 @@ body>main{width:100%!important;max-width:none!important;min-height:100dvh!import
 #customer-dashboard-screen-host{width:min(1240px,100%);margin:0 auto}
 #customer-dashboard-screen-host>.py2-dashboard-screen{min-height:220px}
 @media(max-width:600px){body>main{padding:72px 10px 30px!important}}
-</style><link rel="stylesheet" href="/customer-dashboard-shell.css?v=20261215-rebuild6">\n</head>
+</style><link rel="stylesheet" href="/customer-dashboard-shell.css?v=20261215-rebuild7">
+</head>
 <body>
 <main>
 <nav class="customer-dashboard-nav" aria-label="Your account sections">
@@ -1498,6 +1499,16 @@ function initDashboardSectionNavigation(){
    h.append(kicker,heading);el.insertBefore(h,el.firstChild);
   }
  });
+
+ // The Customer Centre has its own bottom navigation; it replaces the storefront bar while open.
+ const bottom=document.createElement("nav");bottom.className="py2-dashboard-bottom-nav";bottom.setAttribute("aria-label","PhoneYa2 navigation");
+ const links=[
+  ["/","fa-house","Home"],["/shop.html","fa-bag-shopping","Shop"],["/blog.html","fa-book-open","Blog"],
+  ["/community/","fa-users","Community"]
+ ];
+ links.forEach(([href,icon,label])=>{const a=document.createElement("a");a.href=href;a.className="py2-dashboard-bottom-item";a.innerHTML='<i class="fa-solid '+icon+'" aria-hidden="true"></i><span>'+label+'</span>';bottom.appendChild(a);});
+ const account=document.createElement("button");account.type="button";account.className="py2-dashboard-bottom-item is-current";account.innerHTML='<i class="fa-solid fa-user" aria-hidden="true"></i><span>Account</span>';account.addEventListener("click",()=>activate("account-analytics"));bottom.appendChild(account);
+ document.body.appendChild(bottom);
  oldNav.remove();
  const panel=document.createElement("nav");panel.className="py2-customer-menu-panel";panel.setAttribute("aria-label","Customer Centre sections");panel.setAttribute("aria-hidden","true");
  const panelHead=document.createElement("div");panelHead.className="py2-menu-panel-heading";
