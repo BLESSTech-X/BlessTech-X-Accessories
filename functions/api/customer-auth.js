@@ -94,7 +94,7 @@ async function sendLoginEmail(env, email, token, requestUrl) {
     throw new Error("Brevo could not send the sign-in email.");
   }
 }
-async async function currentCustomer(request, env) {
+async function currentCustomer(request, env) {
   const raw = readCookie(request);
   if (!raw || raw.length > 100) return null;
   const tokenHash = base64url(await digest(raw));
