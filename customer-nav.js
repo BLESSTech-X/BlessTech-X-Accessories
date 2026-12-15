@@ -261,7 +261,7 @@ function syncCustomerDashboardViewport(){
   if(rect.height>0&&rect.top<window.innerHeight)bottomInset=Math.max(0,Math.ceil(window.innerHeight-rect.top));
   nav.style.setProperty("z-index","2147483001","important");
  }
- if(!bottomInset)bottomInset=window.matchMedia&&window.matchMedia("(min-width:769px)").matches?76:66;
+ /* No visible site navigation means no reserved strip: let the drawer use the full viewport. */
  customerDrawer.style.setProperty("--py2-customer-nav-height",bottomInset+"px");
  customerDrawer.style.bottom=bottomInset+"px";
  customerDrawer.style.height="calc(100dvh - "+bottomInset+"px)";
