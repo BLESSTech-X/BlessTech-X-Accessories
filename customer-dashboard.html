@@ -791,6 +791,9 @@ body>main{width:100%!important;max-width:none!important;min-height:100dvh!import
 </style><link rel="stylesheet" href="/customer-dashboard-shell.css?v=20261215-rebuild7">
 </head>
 <body>
+<script>
+(function(){try{if(new URLSearchParams(location.search).get("drawer")==="1")document.body.classList.add("py2-customer-drawer-mode");}catch(_){}})();
+</script>
 <main>
 <nav class="customer-dashboard-nav" aria-label="Your account sections">
   <a href="#account-analytics">Overview</a><a href="#account-panel">My orders</a><a href="#purchased-products-section">Purchased products</a><a href="#customer-wishlist-section">Wishlist</a><a href="#customer-recent-section">Recently viewed</a><a href="#customer-recommendations-section">Recommendations</a><a href="#customer-addresses-section">Addresses</a><a href="#customer-notifications-section">Notifications</a><a href="#customer-rewards-section">Rewards</a><a href="#recognition-panel">Profile</a><a href="#customer-help-security-section">Security & help</a>
@@ -1535,7 +1538,7 @@ function initDashboardSectionNavigation(){
   const syncStorefrontNavigationStyle=()=>{
    const live=window.parent.document.querySelector("body > nav.bottom-nav, body nav.bottom-nav");
    if(!live)return;
-   bottom.className=live.className;
+   bottom.className=(live.className+" py2-dashboard-storefront-nav").trim();
    bottom.innerHTML=live.innerHTML;
    bottom.setAttribute("aria-label",live.getAttribute("aria-label")||"PhoneYa2 site navigation");
    // Copy the storefront's rendered geometry first, then apply the Customer Centre
