@@ -154,7 +154,7 @@ function enforceDesktopBottomNavigation(){
    document.body.style.setProperty("padding-bottom","86px","important");
   }else{
    ["display","position","left","right","bottom","top","width","height","min-height","margin","padding","box-sizing","align-items","justify-content","gap","z-index","background","border","border-top","border-radius","box-shadow","backdrop-filter","-webkit-backdrop-filter","transform","visibility","opacity"].forEach(k=>nav.style.removeProperty(k));
-   nav.querySelectorAll(".bnav-item,i,span").forEach(el=>{["display","flex","min-width","max-width","width","height","min-height","padding","margin","flex-direction","align-items","justify-content","gap","overflow","white-space","font-size","font-weight","color","background","border","border-radius","visibility","opacity","transform","box-shadow"].forEach(k=>el.style.removeProperty(k));});
+   nav.querySelectorAll(".bnav-item,i,span").forEach(el=>{if(el.closest("[data-customer-nav]"))return;["display","flex","min-width","max-width","width","height","min-height","padding","margin","flex-direction","align-items","justify-content","gap","overflow","white-space","font-size","font-weight","color","background","border","border-radius","visibility","opacity","transform","box-shadow"].forEach(k=>el.style.removeProperty(k));});
    document.body.style.removeProperty("padding-bottom");
   }
  });
