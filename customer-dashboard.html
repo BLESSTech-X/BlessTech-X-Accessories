@@ -1449,180 +1449,108 @@ async function restoreOrdersFromEmailLink(token){
 function initDashboardSectionNavigation(){
  if(new URLSearchParams(location.search).get("drawer")!=="1")return;
  const main=document.querySelector("main");
- const nav=document.querySelector(".customer-dashboard-nav");
- if(!main||!nav||document.getElementById("customer-dashboard-screen-host"))return;
-
+ const oldNav=document.querySelector(".customer-dashboard-nav");
+ if(!main||!oldNav||document.getElementById("customer-dashboard-screen-host"))return;
  const notice=document.getElementById("notice");
  const host=document.createElement("div");
  host.id="customer-dashboard-screen-host";
  host.className="py2-dashboard-screen-host";
- if(notice)main.insertBefore(host,notice.nextSibling);
- else main.appendChild(host);
-
- const moveToHost=id=>{
-  const node=document.getElementById(id);
-  if(node)host.appendChild(node);
-  return node;
- };
- // Detach the former nested screens from the legacy Orders wrapper. Their IDs and
- // data hosts remain unchanged so existing account features continue to work.
- ["purchased-products-section","account-analytics","customer-wishlist-section","customer-recent-section"].forEach(moveToHost);
- ["account-panel","customer-rewards-section","customer-help-security-section","customer-notifications-section","customer-addresses-section","customer-recommendations-section","recognition-panel"].forEach(moveToHost);
-
- // Separate Help, Security and Preferences into independent screens without
- // recreating or duplicating the existing forms and security controls.
+ if(notice)main.insertBefore(host,notice.nextSibling);else main.appendChild(host);
+ const move=id=>{const node=document.getElementById(id);if(node)host.appendChild(node);return node;};
+ ["purchased-products-section","account-analytics","customer-wishlist-section","customer-recent-section",
+  "account-panel","customer-rewards-section","customer-help-security-section","customer-notifications-section",
+  "customer-addresses-section","customer-recommendations-section","recognition-panel"].forEach(move);
  const legacyHelp=document.getElementById("customer-help-security-section");
  const grid=legacyHelp&&legacyHelp.querySelector(".customer-help-grid");
- const articles=grid?[...grid.querySelectorAll(":scope > article")]:[];
- const makeScreen=(id,title,subtitle)=>{
-  let section=document.getElementById(id);
-  if(!section){section=document.createElement("section");section.id=id;section.className="panel py2-dashboard-screen";section.innerHTML='<div class="py2-screen-heading"><span class="py2-screen-kicker">PHONEYA2 CUSTOMER SPACE</span><h2></h2><p></p></div>';host.appendChild(section);}
-  const h=section.querySelector(".py2-screen-heading h2"),p=section.querySelector(".py2-screen-heading p");
-  if(h)h.textContent=title;if(p)p.textContent=subtitle;
-  return section;
- };
- if(legacyHelp&&grid){
-  const helpHeading=legacyHelp.querySelector("h2");if(helpHeading)helpHeading.textContent="Help & support";
-  const helpCard=articles[0],securityCard=articles[1],privacyCard=articles[2],preferencesCard=articles[3];
+ if(grid){
+  const cards=[...grid.querySelectorAll(":scope > article")];
   grid.replaceChildren();
-  if(helpCard)grid.appendChild(helpCard);
-  const security=makeScreen("customer-security-section","Security & privacy","Manage the safety and privacy of your PhoneYa2 account.");
+  const addScreen=(id,title,subtitle)=>{
+   let el=document.getElementById(id);
+   if(!el){el=document.createElement("section");el.id=id;el.className="panel py2-dashboard-screen";host.appendChild(el);}
+   el.innerHTML='<div class="py2-screen-heading"><span class="py2-screen-kicker">PHONEYA2 CUSTOMER CENTRE</span><h2></h2><p></p></div>';
+   el.querySelector("h2").textContent=title;el.querySelector("p").textContent=subtitle;return el;
+  };
+  legacyHelp.querySelector("h2")?.replaceChildren(document.createTextNode("Help & support"));
+  if(cards[0])grid.appendChild(cards[0]);
+  const security=addScreen("customer-security-section","Security & privacy","Manage your account security and personal information.");
   const securityGrid=document.createElement("div");securityGrid.className="customer-help-grid";
-  if(securityCard)securityGrid.appendChild(securityCard);
-  if(privacyCard)securityGrid.appendChild(privacyCard);
-  security.appendChild(securityGrid);
-  const preferences=makeScreen("customer-preferences-section","Preferences","Control optional marketing messages and product personalisation.");
-  if(preferencesCard)preferences.appendChild(preferencesCard);
+  if(cards[1])securityGrid.appendChild(cards[1]);if(cards[2])securityGrid.appendChild(cards[2]);security.appendChild(securityGrid);
+  const preferences=addScreen("customer-preferences-section","Preferences","Choose how PhoneYa2 personalises your experience and sends optional promotions.");
+  if(cards[3])preferences.appendChild(cards[3]);
  }
- const labels=[
-  ["account-analytics","Overview","◫"],
-  ["account-panel","My orders","▤"],
-  ["purchased-products-section","Purchased products","▣"],
-  ["customer-wishlist-section","Wishlist","♡"],
-  ["customer-recent-section","Recently viewed","◷"],
-  ["customer-recommendations-section","Recommendations","✦"],
-  ["customer-addresses-section","Delivery addresses","⌖"],
-  ["customer-notifications-section","Notifications","♧"],
-  ["customer-rewards-section","Rewards","★"],
-  ["recognition-panel","Profile","◉"],
-  ["customer-security-section","Security & privacy","⌑"],
-  ["customer-preferences-section","Preferences","⚙"],
+ const screens=[
+  ["account-analytics","Overview","▦"],["account-panel","My orders","▤"],
+  ["purchased-products-section","Purchased products","▣"],["customer-wishlist-section","Wishlist","♡"],
+  ["customer-recent-section","Recently viewed","◷"],["customer-recommendations-section","Recommendations","✦"],
+  ["customer-addresses-section","Delivery addresses","⌖"],["customer-notifications-section","Notifications","♧"],
+  ["customer-rewards-section","Rewards","★"],["recognition-panel","Profile","◉"],
+  ["customer-security-section","Security & privacy","⌑"],["customer-preferences-section","Preferences","⚙"],
   ["customer-help-security-section","Help & support","?"]
  ];
- nav.replaceChildren();
- nav.setAttribute("aria-label","PhoneYa2 customer dashboard navigation");
- const menu=document.createElement("div");
- menu.className="py2-customer-section-menu";
- const heading=document.createElement("div");
- heading.className="py2-customer-section-menu-heading";
- heading.innerHTML="<strong>YOUR CUSTOMER SPACE</strong><span>Everything about your PhoneYa2 account</span>";
- menu.appendChild(heading);
- const links=[];
- const activate=id=>{
-  const selected=links.find(link=>link.dataset.screen===id);
-  [...host.children].forEach(screen=>{
-   if(!screen.id)return;
-   const active=screen.id===id;
-   screen.hidden=!active;
-   screen.setAttribute("aria-hidden",String(!active));
-   screen.classList.toggle("py2-dashboard-section-active",active);
-  });
-  links.forEach(link=>{
-   const active=link===selected;
-   if(active)link.setAttribute("aria-current","page");else link.removeAttribute("aria-current");
-  });
-  const current=document.querySelector(".py2-customer-current-section");
-  if(current)current.textContent=selected?selected.dataset.label:"Overview";
-  nav.classList.remove("menu-open");
-  const trigger=document.querySelector(".py2-customer-drawer-menu");
-  if(trigger)trigger.setAttribute("aria-expanded","false");
-  if(history.replaceState)history.replaceState({},document.title,location.pathname+location.search+"#"+id);
+ screens.forEach(([id,title])=>{
+  const el=document.getElementById(id);if(!el)return;
+  el.classList.add("py2-dashboard-screen");el.hidden=true;el.setAttribute("aria-hidden","true");
+  if(id!=="recognition-panel"&&!el.querySelector(".py2-screen-heading")){
+   const h=document.createElement("div");h.className="py2-screen-heading";
+   const kicker=document.createElement("span");kicker.className="py2-screen-kicker";kicker.textContent="PHONEYA2 CUSTOMER CENTRE";
+   const heading=document.createElement("h2");heading.textContent=title;
+   h.append(kicker,heading);el.insertBefore(h,el.firstChild);
+  }
+ });
+ oldNav.remove();
+ const panel=document.createElement("nav");panel.className="py2-customer-menu-panel";panel.setAttribute("aria-label","Customer Centre sections");panel.setAttribute("aria-hidden","true");
+ const panelHead=document.createElement("div");panelHead.className="py2-menu-panel-heading";
+ panelHead.innerHTML="<strong>YOUR CUSTOMER SPACE</strong><span>Choose a section</span>";panel.appendChild(panelHead);
+ const menuItems=[];
+ screens.forEach(([id,label,icon])=>{
+  if(!document.getElementById(id))return;
+  const button=document.createElement("button");button.type="button";button.className="py2-menu-item";button.dataset.screen=id;
+  const glyph=document.createElement("span");glyph.className="py2-menu-icon";glyph.setAttribute("aria-hidden","true");glyph.textContent=icon;
+  const text=document.createElement("span");text.textContent=label;button.append(glyph,text);panel.appendChild(button);menuItems.push(button);
+ });
+ const signout=document.createElement("button");signout.type="button";signout.className="py2-menu-item py2-menu-signout";
+ signout.innerHTML='<span class="py2-menu-icon" aria-hidden="true">↪</span><span>Sign out</span>';panel.appendChild(signout);
+ const backdrop=document.createElement("button");backdrop.type="button";backdrop.className="py2-customer-menu-backdrop";
+ backdrop.setAttribute("aria-label","Close customer menu");backdrop.setAttribute("aria-hidden","true");
+ document.body.append(backdrop,panel);
+ const menuButton=document.querySelector(".py2-customer-drawer-menu");
+ const setMenu=open=>{
+  panel.classList.toggle("is-open",open);backdrop.classList.toggle("is-visible",open);
+  panel.setAttribute("aria-hidden",String(!open));backdrop.setAttribute("aria-hidden",String(!open));
+  if(menuButton)menuButton.setAttribute("aria-expanded",String(open));
  };
- labels.forEach(([id,label,icon])=>{
-  const screen=document.getElementById(id);
-  if(!screen)return;
-  screen.classList.add("py2-dashboard-screen");
-  screen.hidden=true;
-  const link=document.createElement("a");
-  link.href="#"+id;link.dataset.screen=id;link.dataset.label=label;
-  link.innerHTML='<span class="py2-menu-icon" aria-hidden="true">'+icon+'</span><span>'+label+'</span>';
-  link.addEventListener("click",event=>{event.preventDefault();activate(id);});
-  links.push(link);menu.appendChild(link);
+ const activate=id=>{
+  let found=false;
+  [...host.children].forEach(screen=>{
+   if(!screen.id)return;const active=screen.id===id;screen.hidden=!active;screen.setAttribute("aria-hidden",String(!active));
+   screen.classList.toggle("py2-dashboard-section-active",active);if(active)found=true;
+  });
+  if(!found)return;
+  menuItems.forEach(item=>{const active=item.dataset.screen===id;item.classList.toggle("is-active",active);item.setAttribute("aria-current",active?"page":"false");});
+  const current=document.querySelector(".py2-customer-current-section");
+  if(current)current.textContent=menuItems.find(item=>item.dataset.screen===id)?.lastElementChild?.textContent||"Overview";
+  setMenu(false);host.scrollTop=0;
+  history.replaceState({},document.title,location.pathname+location.search+"#"+id);
+ };
+ panel.addEventListener("click",event=>{
+  const item=event.target.closest("[data-screen]");if(item){activate(item.dataset.screen);return;}
+  if(event.target.closest(".py2-menu-signout")){
+   setMenu(false);const button=document.getElementById("customer-signout-button");
+   if(button&&!button.disabled)button.click();activate("recognition-panel");
+  }
  });
- const signout=document.createElement("button");
- signout.type="button";signout.className="py2-dashboard-signout";
- signout.innerHTML='<span class="py2-menu-icon" aria-hidden="true">↪</span><span>Sign out</span>';
- signout.addEventListener("click",()=>{
-  const button=document.getElementById("customer-signout-button");
-  if(button&&!button.disabled){button.click();activate("recognition-panel");}
-  else activate("recognition-panel");
- });
- menu.appendChild(signout);
- nav.appendChild(menu);
- nav.classList.add("py2-customer-section-menu-host");
- // Keep the fixed menu outside the clipped/scrolling main dashboard surface.
- // This gives it an independent top-level stacking layer above the backdrop.
- document.body.appendChild(nav);
-
- const backdrop=document.createElement("button");
- backdrop.type="button";backdrop.className="py2-customer-menu-backdrop";
- backdrop.setAttribute("aria-label","Close dashboard menu");
- backdrop.addEventListener("click",()=>{
-  nav.classList.remove("menu-open");
-  const trigger=document.querySelector(".py2-customer-drawer-menu");
-  if(trigger)trigger.setAttribute("aria-expanded","false");
- });
- document.body.appendChild(backdrop);
- const observer=new MutationObserver(()=>{
-  const open=nav.classList.contains("menu-open");
-  backdrop.classList.toggle("visible",open);
-  backdrop.setAttribute("aria-hidden",String(!open));
- });
- observer.observe(nav,{attributes:true,attributeFilter:["class"]});
- const style=document.createElement("style");
- style.id="py2-customer-dashboard-rebuild-styles";
- style.textContent=[
-  "body.py2-customer-drawer-mode>main{padding:82px clamp(12px,3vw,42px) 48px!important;}",
-  "body.py2-customer-drawer-mode{height:100dvh!important;overflow:hidden!important;}",
-  "body.py2-customer-drawer-mode>main{height:calc(100dvh - 64px)!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important;padding:78px clamp(12px,3vw,42px) 14px!important;}",
-  "#customer-dashboard-screen-host{width:min(1240px,100%);height:100%;max-height:100%;margin:0 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;}",
-  "#customer-dashboard-screen-host>.py2-dashboard-screen{width:100%;min-height:0;margin:0 auto;padding:clamp(20px,3vw,34px);}",
-  "#customer-dashboard-screen-host>.py2-dashboard-screen[hidden]{display:none!important;}",
-  "@media(max-width:600px){body.py2-customer-drawer-mode>main{height:calc(100dvh - 56px)!important;padding:68px 10px 10px!important;}#customer-dashboard-screen-host{height:100%;}}",
-  "#customer-dashboard-screen-host>.py2-dashboard-screen{width:100%;margin:0 auto 24px;padding:clamp(20px,3vw,34px);border:1px solid #e1e9f5;border-radius:22px;background:#fff;box-shadow:0 14px 38px rgba(16,42,78,.07);}",
-  "#customer-dashboard-screen-host>.py2-dashboard-screen[hidden]{display:none!important;}",
-  "#customer-dashboard-screen-host>.py2-dashboard-screen h2{color:#142f55;font-size:clamp(21px,2.4vw,28px);letter-spacing:-.035em;}",
-  "#customer-dashboard-screen-host>.py2-dashboard-screen p{color:#64758d;}",
-  "#customer-dashboard-screen-host .py2-screen-heading{margin-bottom:22px;padding-bottom:17px;border-bottom:1px solid #e9eef6;}",
-  "#customer-dashboard-screen-host .py2-screen-heading h2{margin:4px 0 5px;}",
-  "#customer-dashboard-screen-host .py2-screen-heading p{margin:0;font-size:13px;}",
-  "#customer-dashboard-screen-host .py2-screen-kicker{font-size:10px;font-weight:900;letter-spacing:.14em;color:#1769d2;}",
-  "#customer-dashboard-screen-host>#account-panel{padding:0;border:0;background:transparent;box-shadow:none;}",
-  "#customer-dashboard-screen-host>#account-panel>.panel:first-child{padding:clamp(20px,3vw,34px);border:1px solid #e1e9f5;border-radius:22px;background:#fff;box-shadow:0 14px 38px rgba(16,42,78,.07);}",
-  "#customer-dashboard-screen-host>#account-panel>#orders{margin-top:16px;}",
-  "#customer-dashboard-screen-host>#recognition-panel{max-width:none;margin:0;}",
-  "#customer-dashboard-screen-host>#recognition-panel>#customer-auth-card{max-width:720px;}",
-  ".customer-dashboard-nav.py2-customer-section-menu-host{position:fixed!important;inset:64px auto 0 0!important;z-index:100320!important;pointer-events:auto!important;isolation:isolate!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;width:min(340px,88vw)!important;height:calc(100dvh - 64px)!important;margin:0!important;padding:16px!important;overflow:auto!important;background:#fff!important;border:0!important;border-right:1px solid #dce6f4!important;box-shadow:18px 0 48px rgba(10,30,60,.18)!important;transform:translateX(-110%)!important;transition:transform .22s ease!important;}",
-  ".customer-dashboard-nav.py2-customer-section-menu-host.menu-open{transform:translateX(0)!important;}",
-  ".py2-customer-section-menu{display:grid!important;gap:7px!important;}",
-  ".py2-customer-section-menu-heading{display:grid!important;gap:5px!important;padding:10px 10px 18px!important;margin-bottom:7px!important;border-bottom:1px solid #e7edf5!important;}",
-  ".py2-customer-section-menu-heading strong{font-size:12px!important;letter-spacing:.1em!important;color:#17365f!important;}",
-  ".py2-customer-section-menu-heading span{font-size:12px!important;color:#718096!important;}",
-  ".py2-customer-section-menu a,.py2-dashboard-signout{display:flex!important;align-items:center!important;gap:12px!important;min-height:47px!important;padding:11px 13px!important;border:1px solid transparent!important;border-radius:12px!important;background:#f5f8fd!important;color:#405775!important;font:800 13px/1.2 system-ui,sans-serif!important;text-decoration:none!important;text-align:left!important;cursor:pointer!important;}",
-  ".py2-customer-section-menu a[aria-current=page]{background:#eaf3ff!important;border-color:#b9d6fa!important;color:#1459b8!important;}",
-  ".py2-menu-icon{display:grid!important;place-items:center!important;width:27px!important;height:27px!important;flex:0 0 27px!important;border-radius:9px!important;background:#e8f1ff!important;color:#1769d2!important;font-size:16px!important;}",
-  ".py2-dashboard-signout{margin-top:12px!important;border-color:#f1d9dc!important;background:#fff7f7!important;color:#a33a45!important;}",
-  "body:not(.py2-customer-authenticated) .py2-dashboard-signout{display:none!important;}",
-  ".py2-customer-menu-backdrop{position:fixed;inset:64px 0 0;z-index:100100!important;display:none;border:0;background:rgba(8,22,42,.32);backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:auto!important;}",
-  ".py2-customer-menu-backdrop.visible{display:block;}",
-  "@media(max-width:600px){body.py2-customer-drawer-mode>main{padding:72px 10px 30px!important;}.customer-dashboard-nav.py2-customer-section-menu-host{inset:56px auto 0 0!important;height:calc(100dvh - 56px)!important;}.py2-customer-menu-backdrop{inset:56px 0 0;}#customer-dashboard-screen-host>.py2-dashboard-screen{padding:17px;border-radius:16px;}}",
-  "@media(prefers-reduced-motion:reduce){.customer-dashboard-nav.py2-customer-section-menu-host{transition:none!important;}}"
- ].join("\n");
- document.head.appendChild(style);
+ backdrop.addEventListener("click",()=>setMenu(false));
+ menuButton?.addEventListener("click",()=>setMenu(!panel.classList.contains("is-open")));
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&panel.classList.contains("is-open")){setMenu(false);menuButton?.focus();}});
  const loginOnly=new URLSearchParams(location.search).get("login-only")==="1";
  const requested=location.hash.slice(1);
- if(loginOnly){showCustomerAuthMode("login");const title=document.querySelector("#customer-auth-card h3");const copy=document.querySelector("#customer-auth-card>div:first-child p");if(title)title.textContent="Sign in to PhoneYa2";if(copy)copy.textContent="Access your orders and customer dashboard.";activate("recognition-panel");}
- else activate(labels.some(item=>item[0]===requested)?requested:"account-analytics");
+ if(loginOnly){
+  showCustomerAuthMode("login");
+  const title=document.querySelector("#customer-auth-card h3"),copy=document.querySelector("#customer-auth-card>div:first-child p");
+  if(title)title.textContent="Sign in to PhoneYa2";if(copy)copy.textContent="Access your orders and customer dashboard.";
+  activate("recognition-panel");
+ }else activate(screens.some(item=>item[0]===requested)?requested:"account-analytics");
  window.addEventListener("phoneya2:customer-authenticated",()=>activate("account-analytics"),{once:true});
 }
 initDashboardSectionNavigation();
