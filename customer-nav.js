@@ -17,7 +17,8 @@ function installCustomerNavigationStyles(){
   /* Desktop gets a header login control; mobile keeps the highlighted bottom-nav control. */
   [data-customer-nav-desktop]{display:none!important}
   @media(min-width:901px){
-   .top-header-inner [data-customer-nav-desktop]{
+   .top-header-inner [data-customer-nav-desktop],
+   .top-inner [data-customer-nav-desktop]{
     display:inline-flex!important;align-items:center!important;justify-content:center!important;
     flex:0 0 auto!important;min-width:94px!important;min-height:42px!important;
     margin:0 2px 0 4px!important;padding:8px 14px!important;
@@ -28,9 +29,11 @@ function installCustomerNavigationStyles(){
     white-space:nowrap!important;text-decoration:none!important;
    }
    .top-header-inner [data-customer-nav-desktop] i,
-   .top-header-inner [data-customer-nav-desktop] span{color:#fff!important;font-weight:900!important}
+   .top-header-inner [data-customer-nav-desktop] span,
+   .top-inner [data-customer-nav-desktop] i,
+   .top-inner [data-customer-nav-desktop] span{color:#fff!important;font-weight:900!important}
   }
-  @media(max-width:900px){.top-header-inner [data-customer-nav-desktop]{display:none!important}}
+  @media(max-width:900px){.top-header-inner [data-customer-nav-desktop],.top-inner [data-customer-nav-desktop]{display:none!important}}
   /* Keep any old account link out of the secondary header navigation. */
   body>nav.py2-quick-tabs>a[href="/account.html"],
   body>nav.py2-quick-tabs>a[href="account.html"]{display:none!important}
@@ -98,7 +101,7 @@ function removeHeaderAccountLink(){
 }
 
 function ensureDesktopHeaderLogin(){
- const header=document.querySelector(".top-header-inner");
+ const header=document.querySelector(".top-header-inner, .top-inner");
  if(!header||header.querySelector("[data-customer-nav-desktop]"))return;
  const login=document.createElement("a");
  login.href="/account.html";
@@ -107,7 +110,7 @@ function ensureDesktopHeaderLogin(){
  login.dataset.customerNavDesktop="1";
  login.setAttribute("aria-label","Log in to your PhoneYa2 customer dashboard");
  login.innerHTML='<i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span data-customer-nav-label>LOGIN</span>';
- const anchor=header.querySelector(".header-cart-cta, .hamburger");
+ const anchor=header.querySelector(".header-cart-cta, .hamburger, .community-notification-button, .community-menu-wrap");
  if(anchor)header.insertBefore(login,anchor);
  else header.appendChild(login);
 }
