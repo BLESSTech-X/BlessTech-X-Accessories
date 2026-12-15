@@ -118,7 +118,15 @@ function apply(){
  root.classList.toggle('py2-xmas',enabled&&themeKey().includes('christmas'));
  root.dataset.py2SeasonalStatus=enabled?'active':'inactive';
  if(!enabled)return;
- decorateHeadings();decorateBrand();applyHeroTreatment();createCampaignBanner();makeSnow();showPopup();
+ // Keep the seasonal campaign visible, but avoid decorative full-page DOM scans on desktop.
+ // Large product grids and desktop browsers benefit from fewer style/layout mutations.
+ createCampaignBanner();
+ showPopup();
+ if(window.matchMedia&&window.matchMedia('(min-width: 769px)').matches)return;
+ decorateHeadings();
+ decorateBrand();
+ applyHeroTreatment();
+ makeSnow();
 }
 async function loadPublishedSettings(){
  const response=await fetch(CONFIG+'?v='+encodeURIComponent(document.documentElement.dataset.seasonalVersion||'live'),{cache:'default',credentials:'same-origin'});
