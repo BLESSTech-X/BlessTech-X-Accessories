@@ -87,18 +87,14 @@ button,input{font:inherit}
 <link rel="stylesheet" href="/phoneya2-smooth-scroll.css?v=20261018-smooth1">
 <link rel="stylesheet" href="/phoneya2-premium-layer.css?v=20261020-sales2">
   <link rel="stylesheet" href="/phoneya2-performance.css?v=20261030-white-canvas1">
-  <link rel="stylesheet" href="/seasonal-experience.css?v=20261030-image-polish2">
+  <link rel="stylesheet" href="/seasonal-experience.css?v=20261215-header-independent1">
 </head>
 <body>
 <div class="top-header"><div class="top-header-inner">
 <a href="/" class="logo-wrap" aria-label="PhoneYa2 Accessories home"><img src="https://i.ibb.co/s9CG52wV/file-0000000059948211a0bdd52c4d236852-1.jpg" alt="PhoneYa2 Accessories" class="logo-img" onerror="this.style.display='none'"><div class="logo-text-block"><div class="logo-brand-name"><span class="brand-phone-word">Phone</span><span class="brand-phone-ya">Ya</span><span class="brand-phone-two">2</span></div><div class="logo-brand-sub">Accessories</div></div></a>
-<a href="/blog.html" class="py2-global-blog-button" aria-label="Visit the PhoneYa2 Blog"><span aria-hidden="true">🌐</span><span>Blog</span></a>
 <div class="header-search"><div class="search-box"><input type="text" id="main-search" placeholder="Search cases, chargers, cables, earphones…" autocomplete="off" aria-label="Search products" onkeydown="if(event.key==='Enter'){const q=this.value.trim();if(q)location.href='/shop.html?q='+encodeURIComponent(q)}"><button type="button" onclick="const q=document.getElementById('main-search').value.trim();if(q)location.href='/shop.html?q='+encodeURIComponent(q)" aria-label="Search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></div></div>
 <a href="/cart.html" class="header-cart-cta" aria-label="View your cart"><span class="cart-emoji" aria-hidden="true">🛒</span><span class="cart-word">View Your Cart</span><span class="cart-count" data-cart-count>0</span></a><button type="button" class="hamburger" id="hamburger" aria-label="Open menu" aria-controls="mob-nav" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
 </div></div>
-<nav class="py2-quick-tabs" aria-label="Quick site navigation">
-<a href="/"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a><a href="/shop.html"><i class="fa-solid fa-store" aria-hidden="true"></i><span>Shop</span></a><a href="/about.html"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>About</span></a><a href="/contact.html"><i class="fa-solid fa-headset" aria-hidden="true"></i><span>Contact</span></a><a href="/cart.html"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i><span>Cart</span></a>
-</nav>
 <nav class="cat-nav" aria-label="Shop categories"><div class="cat-nav-inner">
 <a href="/shop.html?cat=all" class="cat-nav-item"><i class="fa-solid fa-store" aria-hidden="true"></i> All Products</a><a href="/shop.html?cat=case" class="cat-nav-item"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Cases</a><a href="/shop.html?cat=charger" class="cat-nav-item"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Chargers</a><a href="/shop.html?cat=cable" class="cat-nav-item"><i class="fa-solid fa-plug" aria-hidden="true"></i> Cables</a><a href="/shop.html?cat=earphone" class="cat-nav-item"><i class="fa-solid fa-headphones" aria-hidden="true"></i> Earphones</a><a href="/shop.html?cat=powerbank" class="cat-nav-item"><i class="fa-solid fa-battery-full" aria-hidden="true"></i> Power Banks</a><a href="/shop.html?cat=protector" class="cat-nav-item"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Protectors</a><a href="/shop.html?cat=phone" class="cat-nav-item"><i class="fa-solid fa-mobile" aria-hidden="true"></i> Phones</a><a href="/shop.html?cat=watch" class="cat-nav-item"><i class="fa-regular fa-clock" aria-hidden="true"></i> Watches</a><a href="/shop.html?cat=accessory" class="cat-nav-item"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i> Other Accessories</a><a href="/about.html" class="cat-nav-item"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> About Us</a>
 </div></nav>
@@ -152,7 +148,14 @@ button,input{font:inherit}
 <script>(()=>{const form=document.getElementById("signup"),btn=document.getElementById("submit"),msg=document.getElementById("message");form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;msg.className="form-message";msg.textContent="Sending your request…";try{const r=await fetch("/api/subscribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"subscribe",name:document.getElementById("name").value,email:document.getElementById("email").value,consent:document.getElementById("consent").checked,source:"PhoneYa2 newsletter page"})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Could not subscribe. Please try again.");msg.className="form-message success";msg.textContent=(d.message||"Your subscription request was received.")+" Check your inbox and Spam/Junk folder for the confirmation email. If it lands there, mark it as Not spam and click the confirmation link.";form.reset();}catch(err){msg.className="form-message error";msg.textContent=err.message||"Something went wrong. Please try again.";}finally{btn.disabled=false;}});})();</script>
 <script src="/blog-header-button.js" defer></script>
 <script src="/cart.js?v=20261213-unicode-slugs1" defer></script>
-<script src="/site-header.js?v=20261117-dynamic-categories" defer></script>
-  <script src="/seasonal-experience.js?v=20261215-desktop-performance2" defer></script>
+<script src="/site-header.js?v=20261215-no-duplicate-nav1" defer></script>
+  <script src="/seasonal-experience.js?v=20261215-header-independent1" defer></script>
+<nav class="bottom-nav" aria-label="PhoneYa2 navigation">
+  <a href="/" class="bnav-item"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a>
+  <a href="/shop.html" class="bnav-item"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><span>Shop</span></a>
+  <a href="/blog.html" class="bnav-item"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Blog</span></a>
+  <a href="/community/" class="bnav-item"><i class="fa-solid fa-users" aria-hidden="true"></i><span>Community</span></a>
+  <a href="/customer-dashboard.html" class="bnav-item" data-customer-nav><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span data-customer-nav-label>LOGIN</span></a>
+</nav>
 </body>
 </html>
