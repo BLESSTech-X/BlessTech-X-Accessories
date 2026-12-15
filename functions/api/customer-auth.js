@@ -184,9 +184,13 @@ export async function onRequest({ request, env }) {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Your customer session has expired. Please sign in again.", 401);
       const displayName = clean(body.display_name, 100);
-      const phone = clean(body.phone, 30);
+      const phone = normalisePhone(body.phone);
       if (displayName.length < 2) return fail("Enter your name using at least 2 characters.");
-      if (phone && !/^\+?[0-9][0-9\s().-]{6,28}$/.test(phone)) return fail("Enter a valid phone number, or leave the field blank.");
+      if (phone && !validPhone(phone)) return fail("Enter a valid phone number, or leave the field blank.");
+      if (phone) {
+        const duplicate = await env.DB.prepare("SELECT id FROM customer_accounts WHERE phone=? AND id<>? LIMIT 1").bind(phone, customer.id).first();
+        if (duplicate) return fail("That phone number is already linked to another customer account.", 409);
+      }
       const now = new Date().toISOString();
       await env.DB.prepare("UPDATE customer_accounts SET display_name=?,phone=?,updated_at=? WHERE id=? AND status='active'")
         .bind(displayName, phone, now, customer.id).run();
