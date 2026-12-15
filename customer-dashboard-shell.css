@@ -25,6 +25,10 @@ body.py2-customer-drawer-mode>main{position:relative!important;display:block!imp
 #customer-dashboard-screen-host input,#customer-dashboard-screen-host select,#customer-dashboard-screen-host textarea{min-height:42px;border:1px solid #d5dfec!important;border-radius:9px!important;background:#fff!important;color:var(--cc-ink)!important}
 #customer-dashboard-screen-host input:focus,#customer-dashboard-screen-host select:focus,#customer-dashboard-screen-host textarea:focus{outline:3px solid #cfe4ff!important;border-color:#4b9af0!important}
 .py2-customer-menu-panel{position:fixed!important;inset:68px auto 0 0!important;z-index:100300!important;display:none!important;width:min(360px,88vw)!important;height:calc(100dvh - 68px)!important;margin:0!important;padding:18px!important;overflow-x:hidden!important;overflow-y:auto!important;background:#fff!important;border:0!important;border-right:1px solid #dce6f2!important;box-shadow:16px 0 38px rgba(5,24,50,.18)!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:auto!important}
+/* Keep the last menu action clear of the persistent site navigation. */
+.py2-customer-menu-panel{padding-bottom:92px!important}
+@media(max-width:600px){.py2-customer-menu-panel{padding-bottom:82px!important}}
+html.py2-customer-login-only .py2-customer-drawer-menu{display:none!important}
 .py2-customer-menu-panel.is-open{display:block!important}
 .py2-menu-panel-heading{display:grid;gap:5px;padding:8px 8px 18px;margin-bottom:8px;border-bottom:1px solid #e8eef6}
 .py2-menu-panel-heading strong{color:#102e54;font-size:11px;letter-spacing:.14em}
