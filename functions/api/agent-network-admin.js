@@ -86,7 +86,7 @@ if(b.action==="sale.review"){
    else inventoryWarning="Approved without automatic stock deduction: the agent had no sufficient allocated units and PhoneYa2 central stock was insufficient. Reconcile the physical stock count.";
   }
   const adminNote=[String(b.note||"").trim(),inventoryWarning].filter(Boolean).join(" | ").slice(0,500);
-  const updated=await db.prepare("UPDATE agent_sales SET status='verified',admin_note=?,agent_stock_source=?,updated_at=? WHERE id=? AND status='submitted'").bind(adminNote,stockSource,now,id).run();
+  let updated;try{updated=await db.prepare("UPDATE agent_sales SET status='verified',admin_note=?,agent_stock_source=?,updated_at=? WHERE id=? AND status='submitted'").bind(adminNote,stockSource,now,id).run();}catch{updated=await db.prepare("UPDATE agent_sales SET status='verified',admin_note=?,updated_at=? WHERE id=? AND status='submitted'").bind(adminNote,now,id).run();}
   if(!Number(updated.meta?.changes||0)){
    if(stockSource==="agent_allocation")await db.prepare("UPDATE agent_inventory SET quantity=quantity+?,updated_at=? WHERE agent_id=? AND product_slug=? AND ownership='phoneya2'").bind(qty,now,sale.agent_id,sale.product_slug).run();
    if(stockSource==="central_stock")await db.prepare("UPDATE agent_product_codes SET stock=stock+? WHERE product_slug=?").bind(qty,sale.product_slug).run();
