@@ -55,7 +55,9 @@ CREATE INDEX IF NOT EXISTS idx_agent_network_settings_audit_created
 -- agent's approved commission. The unique source/level pair makes approval idempotent.
 CREATE TABLE IF NOT EXISTS agent_network_reward_ledger (
  id TEXT PRIMARY KEY,
- source_commission_id TEXT NOT NULL,
+ source_type TEXT NOT NULL DEFAULT 'order_commission' CHECK(source_type IN ('order_commission','assisted_sale')),
+ source_commission_id TEXT,
+ source_sale_id TEXT,
  earning_agent_id TEXT NOT NULL,
  recipient_agent_id TEXT NOT NULL,
  level INTEGER NOT NULL CHECK(level IN (1,2)),
@@ -67,8 +69,11 @@ CREATE TABLE IF NOT EXISTS agent_network_reward_ledger (
  reversed_at TEXT,
  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
  UNIQUE(source_commission_id,level),
+ UNIQUE(source_sale_id,level),
+ CHECK((source_type='order_commission' AND source_commission_id IS NOT NULL AND source_sale_id IS NULL) OR (source_type='assisted_sale' AND source_sale_id IS NOT NULL AND source_commission_id IS NULL)),
  CHECK(earning_agent_id<>recipient_agent_id),
  FOREIGN KEY(source_commission_id) REFERENCES agent_commission_ledger(id) ON DELETE RESTRICT,
+ FOREIGN KEY(source_sale_id) REFERENCES agent_sales(id) ON DELETE RESTRICT,
  FOREIGN KEY(earning_agent_id) REFERENCES agent_accounts(agent_id) ON DELETE RESTRICT,
  FOREIGN KEY(recipient_agent_id) REFERENCES agent_accounts(agent_id) ON DELETE RESTRICT
 );
