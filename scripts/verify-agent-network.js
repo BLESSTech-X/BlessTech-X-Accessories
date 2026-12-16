@@ -51,5 +51,53 @@ for (const [label, token] of [
     failed = true;
   } else console.log('PASS', label);
 }
+
+const finance = fs.readFileSync(path.join(root, 'functions/_agent-finance.js'), 'utf8');
+for (const [label, token] of [
+  ['idempotent two-level reward ledger', 'UNIQUE(source_commission_id,level)'],
+  ['commission-funded network rewards', 'buildAgentNetworkRewardStatements'],
+  ['network reward reversals', 'reverseAgentNetworkRewards'],
+  ['network reward debt recovery', 'applyAgentNetworkRecoveries']
+]) {
+  if (!finance.includes(token)) {
+    console.error('FAIL missing:', label);
+    failed = true;
+  } else console.log('PASS', label);
+}
+for (const [label, file, tokens] of [
+  ['agent signup records permanent network relationships', 'functions/api/agent-network.js', ['agent_network_relationships', 'agent_network_reward_ledger', 'network_deductions']],
+  ['admin network controls and payouts', 'functions/api/agent-network-admin.js', ['network.settings.save', 'network-payout.review', 'network-rewards']],
+  ['agent network wallet interface', 'agents/network.html', ['networkWithdrawalForm', 'networkWalletAvailable', 'networkRewardHistory']],
+  ['admin network rewards interface', 'agents/admin-network.html', ['network-rewards', 'saveNetworkRewards', 'data-network-payout']]
+]) {
+  const source = fs.readFileSync(path.join(root, file), 'utf8');
+  for (const token of tokens) {
+    if (!source.includes(token)) {
+      console.error('FAIL', label, 'missing:', token);
+      failed = true;
+    }
+  }
+  if (tokens.every(token => source.includes(token))) console.log('PASS', label);
+}
+for (const file of ['agents/network.html', 'agents/admin-network.html']) {
+  const html = fs.readFileSync(path.join(root, file), 'utf8');
+  const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  if (!scripts.length) {
+    console.error('FAIL no inline scripts found:', file);
+    failed = true;
+    continue;
+  }
+  for (let i = 0; i < scripts.length; i++) {
+    const result = spawnSync(process.execPath, ['--input-type=module', '--check'], {
+      input: scripts[i][1],
+      encoding: 'utf8'
+    });
+    if (result.status !== 0) {
+      console.error('FAIL inline script syntax:', file, 'block', i + 1, result.stderr || result.stdout);
+      failed = true;
+    }
+  }
+  if (!failed) console.log('PASS inline script syntax:', file);
+}
 if (failed) process.exit(1);
 console.log('PhoneYa2 Agent Network verification passed.');
