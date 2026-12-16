@@ -81,7 +81,7 @@ for (const [label, file, tokens] of [
 }
 for (const file of ['agents/network.html', 'agents/admin-network.html']) {
   const html = fs.readFileSync(path.join(root, file), 'utf8');
-  const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
   if (!scripts.length) {
     console.error('FAIL no inline scripts found:', file);
     failed = true;
