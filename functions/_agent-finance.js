@@ -20,7 +20,7 @@ export async function applyAgentCommissionRecoveries(db,agentId){
 
 export async function buildAgentNetworkRewardStatements(db,commission){
  if(!commission?.id||!commission?.agent_id)return[];
- const settings=await db.prepare("SELECT enabled,level1_rate_bps,level2_rate_bps FROM agent_network_settings WHERE id=1").first();
+ let settings;try{settings=await db.prepare("SELECT enabled,level1_rate_bps,level2_rate_bps FROM agent_network_settings WHERE id=1").first();}catch{return[];}
  if(!settings||Number(settings.enabled)!==1)return[];
  const chain=await db.prepare("SELECT r1.parent_agent_id level1,r2.parent_agent_id level2 FROM agent_network_relationships r1 LEFT JOIN agent_network_relationships r2 ON r2.child_agent_id=r1.parent_agent_id WHERE r1.child_agent_id=?").bind(commission.agent_id).first();
  if(!chain)return[];
