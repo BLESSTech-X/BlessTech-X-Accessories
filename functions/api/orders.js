@@ -748,6 +748,29 @@ export async function onRequest(context) {
       const currentRow = await env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(id).first();
       if (!currentRow) return json({ error: "Order not found." }, 404);
       await env.DB.prepare("UPDATE orders SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").bind(status, id).run();
+      // Credit loyalty points once, only on the first transition into delivered.
+      // The unique ledger index is the final duplicate-award safeguard.
+      if (status === "delivered" && currentRow.status !== "delivered") {
+        try {
+          const customerEmail = cleanText(currentRow.customer_email, 254).toLowerCase();
+          const eligiblePoints = Math.floor(Math.max(0, Number(currentRow.total_amount_minor || 0)) / 1000);
+          if (customerEmail && eligiblePoints > 0) {
+            const customer = await env.DB.prepare(
+              "SELECT id FROM customer_accounts WHERE email=? COLLATE NOCASE AND status='active' LIMIT 1"
+            ).bind(customerEmail).first();
+            if (customer?.id) {
+              await env.DB.prepare(
+                "INSERT OR IGNORE INTO customer_reward_ledger(id,customer_id,entry_type,points,reference_type,reference_id,description) VALUES(?, ?, 'earn', ?, 'order', ?, ?)"
+              ).bind(
+                crypto.randomUUID(), customer.id, eligiblePoints, id,
+                "Points earned on delivered order " + cleanText(currentRow.order_number || id, 100)
+              ).run();
+            }
+          }
+        } catch (rewardsError) {
+          console.error("PhoneYa2 loyalty points could not be credited:", String(rewardsError).slice(0, 200));
+        }
+      }
       // Preserve the click event and add one conversion only when the linked order is delivered.
       try {
         if (status === "delivered") {
