@@ -17,11 +17,17 @@ The active agent system is part of the PhoneYa2 Cloudflare Pages application.
 5. Customers complete purchases through PhoneYa2 checkout.
 6. Orders are attributed to active agent referral codes for the configured attribution period.
 7. Commission is reconciled after delivery, product costs are configured, and an administrator approves it.
-8. Agents can request any amount up to their available balance. Payouts are processed weekly.
+8. Sales commissions and two-level network rewards are tracked in separate wallets. Network reward withdrawals can be requested whenever funds are available; an administrator reviews the request and records the actual MTN, Airtel or Zamtel payment reference. A request is not an instant payment.
 
 ## Commission rules
 
 The Agent Network uses configurable percentage commission bands. Administrators manage the price thresholds and percentages in Command Centre → Agents → Commission rules. The applicable percentage is calculated from the product selling price and saved with the assisted-sale estimate. Online referral commissions are reconciled after delivery; offline agent sales are credited only after an administrator verifies the sale.
+
+## Two-level network rewards
+
+The optional Agent Network rewards programme is configured in Command Centre → Agents → Network rewards. The default is 3% for the direct introducer and 3% for the second-level introducer. Both percentages are calculated from the earning agent's original approved commission, and the combined deduction cannot exceed 100%. Rewards are credited to the upline agents' separate network wallets and deducted from the earning agent's commission. No third level is paid. Referral ownership is permanent, with one parent per agent; new recruits no longer qualify for the old one-time K100 recruitment milestone. Historical milestone records remain for audit. Rate changes apply only to future commission approvals.
+
+When a commission or approved assisted sale is reversed, related network rewards are reversed, pending withdrawals using those rewards are cancelled, and amounts already paid become recoverable from future network rewards. The network wallet applies outstanding recoveries before showing or reserving funds.
 
 ## Central stock and agent custody
 
@@ -53,6 +59,7 @@ The Agent Network schema is delivered in these additive migrations:
 - `0031_agent_payout_provider.sql` — MTN, Airtel and Zamtel payout routing.
 - `0032_agent_delivery_status.sql` — agent delivery milestones and admin confirmation.
 - `0033_agent_commission_recovery.sql` — recovery offsets when an already-paid commission is later reversed.
+- `0049_agent_network_rewards.sql` — permanent referral relationships, configurable two-level commission-funded rewards, separate reward wallet and withdrawal ledger, recovery records and cycle protection.
 
 Apply all migrations in order only after checking the live D1 migration history. The storefront order API includes a compatibility fallback for older schemas, but Agent Network features require the complete migration set.
 
