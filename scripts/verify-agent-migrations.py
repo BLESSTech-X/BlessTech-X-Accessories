@@ -57,6 +57,40 @@ settings = db.execute("SELECT enabled, level1_rate_bps, level2_rate_bps FROM age
 if settings != (1, 300, 300):
     raise SystemExit(f"FAIL default network reward settings: {settings}")
 print("PASS default two-level reward settings (3% + 3%)")
+if not db.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='trg_agent_network_relationship_no_cycle'").fetchone():
+    raise SystemExit("FAIL missing referral cycle protection trigger")
+print("PASS referral cycle protection trigger")
+
+db.executemany(
+    "INSERT INTO agent_accounts(id,agent_id,referral_code,email,password_salt,password_hash,status) VALUES(?,?,?,?,?,?, 'active')",
+    [
+        ("verify-a", "VERIFY-A", "VERIFY-RA", "verify-a@example.test", "salt", "hash"),
+        ("verify-b", "VERIFY-B", "VERIFY-RB", "verify-b@example.test", "salt", "hash"),
+        ("verify-c", "VERIFY-C", "VERIFY-RC", "verify-c@example.test", "salt", "hash"),
+    ],
+)
+db.execute(
+    "INSERT INTO agent_network_relationships(id,parent_agent_id,child_agent_id) VALUES('verify-ab','VERIFY-A','VERIFY-B')"
+)
+db.execute(
+    "INSERT INTO agent_network_relationships(id,parent_agent_id,child_agent_id) VALUES('verify-bc','VERIFY-B','VERIFY-C')"
+)
+try:
+    db.execute(
+        "INSERT INTO agent_network_relationships(id,parent_agent_id,child_agent_id) VALUES('verify-ca','VERIFY-C','VERIFY-A')"
+    )
+except sqlite3.IntegrityError:
+    print("PASS circular referral relationship rejected")
+else:
+    raise SystemExit("FAIL circular referral relationship was accepted")
+
+try:
+    db.execute("UPDATE agent_network_settings SET level1_rate_bps=7000, level2_rate_bps=4000 WHERE id=1")
+except sqlite3.IntegrityError:
+    print("PASS combined network rates above 100% rejected")
+else:
+    raise SystemExit("FAIL combined network rates above 100% were accepted")
+
 if db.execute("PRAGMA foreign_key_check").fetchall():
     raise SystemExit("FAIL foreign-key integrity check")
 print(f"PASS complete migration chain ({len(files)} files) and foreign-key integrity")
