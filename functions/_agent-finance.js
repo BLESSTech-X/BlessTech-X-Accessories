@@ -18,20 +18,24 @@ export async function applyAgentCommissionRecoveries(db,agentId){
  if(recoveryStatements.length)await db.batch(recoveryStatements);
 }
 
-export async function buildAgentNetworkRewardStatements(db,commission){
- if(!commission?.id||!commission?.agent_id)return[];
+export async function buildAgentNetworkRewardStatements(db,source){
+ if(!source?.id||!source?.agent_id)return[];
  let settings;try{settings=await db.prepare("SELECT enabled,level1_rate_bps,level2_rate_bps FROM agent_network_settings WHERE id=1").first();}catch{return[];}
  if(!settings||Number(settings.enabled)!==1)return[];
- const chain=await db.prepare("SELECT r1.parent_agent_id level1,r2.parent_agent_id level2 FROM agent_network_relationships r1 LEFT JOIN agent_network_relationships r2 ON r2.child_agent_id=r1.parent_agent_id WHERE r1.child_agent_id=?").bind(commission.agent_id).first();
+ const chain=await db.prepare("SELECT r1.parent_agent_id level1,r2.parent_agent_id level2 FROM agent_network_relationships r1 LEFT JOIN agent_network_relationships r2 ON r2.child_agent_id=r1.parent_agent_id WHERE r1.child_agent_id=?").bind(source.agent_id).first();
  if(!chain)return[];
- const base=Math.max(0,Number(commission.commission_minor)||0),statements=[];
+ const base=Math.max(0,Number(source.commission_minor)||0),sourceType=source.source_type==="assisted_sale"?"assisted_sale":"order_commission",statements=[];
  for(const [level,recipient,rate] of [[1,chain.level1,Number(settings.level1_rate_bps)||0],[2,chain.level2,Number(settings.level2_rate_bps)||0]]){
-  if(!recipient||recipient===commission.agent_id||rate<=0)continue;
+  if(!recipient||recipient===source.agent_id||rate<=0)continue;
   const active=await db.prepare("SELECT agent_id FROM agent_accounts WHERE agent_id=? AND status='active'").bind(recipient).first();
   if(!active)continue;
   const amount=Math.round(base*rate/10000);
   if(amount<=0)continue;
-  statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_reward_ledger(id,source_commission_id,earning_agent_id,recipient_agent_id,level,rate_bps,base_commission_minor,reward_minor) VALUES(?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),commission.id,commission.agent_id,recipient,level,rate,base,amount));
+  if(sourceType==="assisted_sale"){
+   statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_reward_ledger(id,source_type,source_sale_id,earning_agent_id,recipient_agent_id,level,rate_bps,base_commission_minor,reward_minor) VALUES(?,'assisted_sale',?,?,?,?,?,?,?)").bind(crypto.randomUUID(),source.id,source.agent_id,recipient,level,rate,base,amount));
+  }else{
+   statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_reward_ledger(id,source_type,source_commission_id,earning_agent_id,recipient_agent_id,level,rate_bps,base_commission_minor,reward_minor) VALUES(?,'order_commission',?,?,?,?,?,?,?)").bind(crypto.randomUUID(),source.id,source.agent_id,recipient,level,rate,base,amount));
+  }
  }
  return statements;
 }
@@ -51,8 +55,8 @@ export async function applyAgentNetworkRecoveries(db,agentId){
  }
  if(statements.length)await db.batch(statements);
 }
-export async function reverseAgentNetworkRewards(db,commissionId){
- let rewards;try{rewards=await db.prepare("SELECT * FROM agent_network_reward_ledger WHERE source_commission_id=? AND status='available'").bind(commissionId).all();}catch{return;}
+export async function reverseAgentNetworkRewards(db,sourceId,sourceType="order_commission"){
+ let rewards;try{rewards=sourceType==="assisted_sale"?await db.prepare("SELECT * FROM agent_network_reward_ledger WHERE source_sale_id=? AND status='available'").bind(sourceId).all():await db.prepare("SELECT * FROM agent_network_reward_ledger WHERE source_commission_id=? AND status='available'").bind(sourceId).all();}catch{return;}
  const statements=[],recipients=new Set();
  for(const reward of rows(rewards)){
   recipients.add(reward.recipient_agent_id);
@@ -63,7 +67,7 @@ export async function reverseAgentNetworkRewards(db,commissionId){
   }
   statements.push(db.prepare("UPDATE agent_network_reward_ledger SET status='reversed',reversal_reason='Underlying commission reversed',reversed_at=? WHERE id=? AND status='available'").bind(new Date().toISOString(),reward.id));
   const paidAmount=Number(paid?.n||0);
-  if(paidAmount>0)statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_wallet_adjustments(id,agent_id,source_commission_id,amount_minor,reason) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),reward.recipient_agent_id,commissionId,paidAmount,"cancelled_order_after_network_payout"));
+  if(paidAmount>0){if(sourceType==="assisted_sale")statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_wallet_adjustments(id,agent_id,source_type,source_sale_id,amount_minor,reason) VALUES(?,?,'assisted_sale',?,?,?)").bind(crypto.randomUUID(),reward.recipient_agent_id,sourceId,paidAmount,"cancelled_assisted_sale_after_network_payout"));else statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_wallet_adjustments(id,agent_id,source_type,source_commission_id,amount_minor,reason) VALUES(?,?,'order_commission',?,?,?)").bind(crypto.randomUUID(),reward.recipient_agent_id,sourceId,paidAmount,"cancelled_order_after_network_payout"));}
  }
  if(statements.length)await db.batch(statements);
  for(const recipient of recipients)await applyAgentNetworkRecoveries(db,recipient);
