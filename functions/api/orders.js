@@ -590,6 +590,9 @@ export async function onRequest(context) {
       }
       let rewardCustomer=null;
       if(requestedRewardPoints>0){
+        const redemptionGuard=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name='trg_customer_rewards_prevent_overdraft'").first();
+        const redemptionIndex=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='idx_customer_reward_order_redeem_once'").first();
+        if(!redemptionGuard||!redemptionIndex)return json({error:"Rewards redemption is being prepared. Please try again later."},503);
         rewardCustomer=await getRewardCustomer(request,env);
         if(!rewardCustomer)return json({error:"Sign in to your PhoneYa2 customer account before using rewards."},401);
         if(String(rewardCustomer.email||"").toLowerCase()!==email)return json({error:"Use the email address linked to your signed-in PhoneYa2 account to redeem rewards."},403);
