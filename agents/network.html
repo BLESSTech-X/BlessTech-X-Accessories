@@ -922,6 +922,138 @@ body.public-profile-mode .leaderboard-item .leaderboard-identity>b{font-size:14p
 /* My Network — clear, private two-level performance workspace */
 .network-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:15px 0}.network-summary .card{padding:14px;border-top:3px solid #287cf0}.network-summary small{display:block;color:#64748b;font-weight:750}.network-summary strong{display:block;font-size:22px;margin-top:6px;color:#17365d}.network-agent-list{display:grid;gap:11px;margin-top:14px}.network-agent-card{border:1px solid #e2eaf4;border-radius:14px;padding:15px;background:#fff;box-shadow:0 3px 12px #20365308}.network-agent-head{display:flex;align-items:center;gap:11px;min-width:0}.network-agent-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#edf4ff;flex:none}.network-agent-identity{min-width:0;flex:1}.network-agent-identity strong{display:block;overflow-wrap:anywhere}.network-agent-identity small{display:block;color:#718096;margin-top:3px}.network-agent-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.network-agent-badges span{font-size:10px;font-weight:800;padding:5px 8px;border-radius:99px;background:#edf4ff;color:#1858aa}.network-agent-badges .status-active{background:#eaf8f0;color:#14734a}.network-agent-badges .status-suspended,.network-agent-badges .status-rejected{background:#fff0f0;color:#b42318}.network-agent-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}.network-agent-metrics div{padding:9px;border-radius:9px;background:#f6f8fc;min-width:0}.network-agent-metrics small{display:block;color:#718096;font-size:10px;font-weight:750}.network-agent-metrics b{display:block;margin-top:4px;font-size:13px;overflow-wrap:anywhere}.network-empty{padding:26px 16px;text-align:center;border:1px dashed #cbd7e6;border-radius:13px;color:#64748b;background:#fbfdff}.network-invite{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.network-invite code{overflow-wrap:anywhere;color:#1858aa;background:#f1f6ff;padding:8px;border-radius:8px}@media(max-width:480px){.network-agent-card{padding:12px}.network-agent-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.network-agent-head{align-items:flex-start}}
 body.public-profile-mode #headerNav [data-view="network"]{display:none}
+
+/* PhoneYa2 Agent Network — premium dashboard refinement (presentation only) */
+:root{
+ --navy:#101d35;--orange:#f26b38;--green:#16845b;--ink:#17243a;--muted:#64748b;
+ --line:#e4eaf2;--bg:#f3f6fb;--surface:#fff;--blue:#2563eb;
+ --agent-shadow:0 10px 28px rgba(18,35,62,.07);
+ --agent-radius:18px;
+}
+html{scroll-behavior:smooth}
+body{background:linear-gradient(180deg,#edf3fb 0,#f6f8fc 320px,#f6f8fc 100%);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.top{position:sticky;top:0;z-index:30;background:rgba(13,27,50,.97);backdrop-filter:blur(16px);padding:13px max(18px,calc((100vw - 1180px)/2));box-shadow:0 8px 28px rgba(8,20,40,.16);border-bottom:1px solid rgba(255,255,255,.09)}
+.top-main{min-height:48px}
+.brand{gap:12px}
+.brand-logo{width:43px;height:43px;border-radius:13px;box-shadow:0 4px 14px #0003}
+.brand-copy b{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-name{font-size:19px;letter-spacing:-.45px;color:#fff}
+.brand-network{font-size:9px!important;letter-spacing:1.25px;font-weight:900;color:#8db8ff!important}
+.brand-copy small{display:block;margin-top:3px;color:#bdc9da;font-size:11px;letter-spacing:.15px}
+.header-actions{gap:9px}
+.logout-button,.site-menu-button{border:1px solid rgba(255,255,255,.18);border-radius:11px;background:rgba(255,255,255,.08);color:#f8fbff;padding:9px 12px;font-weight:750}
+.header-nav{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-top:12px;padding:2px 0 0}
+.header-nav::-webkit-scrollbar{display:none}
+.header-nav button{border:1px solid rgba(255,255,255,.11);border-radius:11px;background:rgba(255,255,255,.055);color:#d7e2f2;padding:9px 12px;font-size:12px;font-weight:750;white-space:nowrap;transition:background .18s,border-color .18s}
+.header-nav button:hover,.header-nav button.active{background:#214a80;border-color:#4d83c6;color:#fff}
+.header-nav button span{margin-right:5px}
+.alert-count{background:#ef6942;color:#fff;border-radius:20px;padding:2px 6px;margin-left:3px}
+.wrap{max-width:1180px;margin:26px auto;padding:0 20px 110px}
+#app{display:block}
+.home-view{display:grid;gap:17px}
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:180px;padding:28px 30px;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:radial-gradient(circle at 85% 15%,rgba(65,132,224,.45),transparent 32%),linear-gradient(118deg,#10213e 0%,#173c68 58%,#145a62 100%);box-shadow:0 18px 38px rgba(16,43,79,.18)}
+.hero:after{content:"";position:absolute;z-index:-1;width:250px;height:250px;right:-65px;bottom:-155px;border:1px solid rgba(255,255,255,.17);border-radius:50%;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
+.hero-copy{position:relative;z-index:2;max-width:720px}
+.hero-copy>small{font-size:10px;font-weight:900;letter-spacing:1.7px;color:#a9c9f5}
+.hero h1{font-size:clamp(25px,4vw,36px);letter-spacing:-1px;line-height:1.12;margin:9px 0 8px;color:#fff}
+#agentId{font-size:12px;color:#d3e3f7}
+.hero-profile-backdrop{opacity:.19;mask-image:linear-gradient(90deg,transparent,#000);border-radius:50%}
+.stats{gap:12px}
+.card,.profile-settings-card,.profile-identity-card,.profile-security-card,.profile-help-card{border:1px solid #e5ebf3;border-radius:var(--agent-radius);box-shadow:var(--agent-shadow);background:#fff}
+.card{padding:21px}
+.stat{padding:17px 18px;min-width:0;position:relative;overflow:hidden}
+.stat small{display:block;color:#6b7890;font-size:11px;font-weight:750;letter-spacing:.25px}
+.stat b{display:block;margin-top:8px;color:#142b4c;font-size:clamp(21px,2.3vw,28px);letter-spacing:-.7px;line-height:1.1;overflow-wrap:anywhere}
+.stat:after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#3987e9,#53b8c3);opacity:.9}
+.achievement-panel{margin:0!important;padding:21px!important}
+.achievement-panel h2,.home-content h2,.card>h2{color:#152944;letter-spacing:-.45px}
+.home-content{display:grid;gap:13px}
+.home-content h3{margin:10px 0 0;color:#1b3557;font-size:15px}
+.section-heading{gap:14px;align-items:center}
+.section-heading h2{margin:0;color:#162d4b;letter-spacing:-.4px}
+.muted{color:#69788e;line-height:1.65}
+.notice{border:1px solid #dce8f7;border-radius:14px;background:#f5f9ff;padding:15px}
+.btn{border-radius:11px;background:linear-gradient(135deg,#f47742,#e85c2c);box-shadow:0 5px 12px rgba(232,92,44,.16);transition:transform .16s,box-shadow .16s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(232,92,44,.22)}
+.btn.light{background:#edf3fa;color:#244263;border:1px solid #dce6f1;box-shadow:none}
+.btn.dark{background:#142b4c;color:#fff}
+.field{gap:7px;margin:14px 0}
+.field label{color:#344762;font-size:12px;font-weight:800}
+.field input,.field textarea,.field select,input,select,textarea{border-color:#d9e2ed;border-radius:11px}
+.field input:focus,.field textarea:focus,.field select:focus,input:focus,select:focus,textarea:focus{outline:3px solid rgba(48,120,220,.13);border-color:#4388d8}
+.pill{border:1px solid #dce7f5;background:#f1f6fd;color:#28558c;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:800}
+.product-tools{gap:10px}
+#products{gap:14px}
+#products .product{padding:14px;border-radius:16px;transition:transform .18s,box-shadow .18s}
+#products .product:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(18,35,62,.12)}
+#products .product img{border-radius:12px;background:#f2f5f9}
+.product-commission{border-radius:11px;background:#f2f7ff;padding:10px}
+#view-network .network-summary{gap:11px}
+#view-network .network-summary>.card{padding:15px;border-radius:15px;box-shadow:0 5px 16px rgba(18,35,62,.05)}
+#view-network .network-summary small{color:#6b7890;font-weight:750}
+#view-network .network-summary strong{display:block;margin-top:7px;color:#163b68;font-size:22px;letter-spacing:-.5px}
+.network-agent-card{border:1px solid #e3eaf3!important;border-radius:15px!important;box-shadow:0 5px 16px rgba(18,35,62,.045)}
+.network-agent-card:hover{border-color:#b7d0ee!important;box-shadow:0 10px 22px rgba(18,55,99,.09)}
+#view-wallet .stats .stat{background:linear-gradient(180deg,#fff,#f9fbfe)}
+#view-wallet>h3{margin-top:23px;color:#1a3558}
+#view-wallet .card{box-shadow:none;background:#f8fafd;border-color:#e5ebf3}
+#view-sales,#view-leaderboard,#view-training,#view-notifications,#view-products,#view-sale{border-radius:20px}
+#view-sales h2,#view-leaderboard h2,#view-training h2,#view-notifications h2,#view-products h2,#view-sale h2,#view-wallet h2{color:#152d4d;letter-spacing:-.45px}
+#view-sale form{max-width:760px}
+#view-sale form .field{margin:16px 0}
+#view-sale form .btn{min-width:210px}
+.row{border-bottom-color:#edf1f6}
+.bottom-nav{border:1px solid #e0e7f0;background:rgba(255,255,255,.96);box-shadow:0 12px 34px rgba(15,34,62,.16);backdrop-filter:blur(16px);border-radius:18px}
+.bottom-nav button{border-radius:12px}
+.bottom-nav button.active{background:#edf4ff;color:#1f62ad}
+.back-to-top{box-shadow:0 8px 20px rgba(16,35,62,.18)}
+.profile-workspace{gap:17px}
+.profile-page-heading h2{letter-spacing:-.5px}
+.profile-identity-card,.profile-settings-card,.profile-security-card,.profile-help-card{overflow:hidden}
+.site-menu{border:1px solid #dce5f0;border-radius:14px;box-shadow:0 18px 38px rgba(10,25,48,.2)}
+button:focus-visible,a:focus-visible{outline:3px solid #78aef0;outline-offset:3px}
+@media(min-width:900px){
+ .home-view>.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .home-view>.hero{margin-bottom:1px}
+ .home-content{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .home-content>h2,.home-content>p,.home-content>#refLink,.home-content>#homeCommission{grid-column:1/-1}
+ .home-content>h3{align-self:end}
+}
+@media(max-width:760px){
+ .top{position:relative;padding:12px 14px;display:block}
+ .top-main{gap:10px}
+ .brand-logo{width:38px;height:38px}
+ .brand-name{font-size:17px}
+ .brand-network{font-size:8px!important}
+ .brand-copy small{font-size:10px}
+ .header-actions{gap:6px}
+ .logout-button,.site-menu-button{padding:8px 9px;font-size:11px}
+ .header-nav{margin-top:11px;padding-bottom:2px}
+ .header-nav button{padding:8px 10px;font-size:11px}
+ .wrap{margin:15px auto;padding:0 12px 105px}
+ .hero{min-height:155px;padding:22px 20px;border-radius:18px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .stat{padding:14px}
+ .stat b{font-size:22px}
+ .card{padding:16px;border-radius:16px}
+ .achievement-panel{padding:16px!important}
+ .bottom-nav{left:10px;right:10px;bottom:9px;width:auto}
+}
+@media(max-width:420px){
+ .brand-copy b{gap:5px}
+ .brand-network{letter-spacing:.8px}
+ .header-actions{flex-shrink:0}
+ .logout-button{font-size:0}
+ .logout-button:after{content:"↪";font-size:17px}
+ .hero h1{font-size:25px}
+ .stat b{font-size:20px}
+ .section-heading{align-items:flex-start;flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style></head><body><header class="top"><div class="top-main"><div class="brand"><img class="brand-logo" src="/icon-512x512.jpg" alt="PhoneYa2 logo"><div class="brand-copy"><b><span class="brand-name">PhoneYa2</span> <span class="brand-network">AGENT NETWORK</span></b><small>Sell smarter. Earn transparently.</small></div></div><div class="header-actions"><button id="logoutButton" class="logout-button" type="button">↪ Logout</button><div class="site-menu-wrap"><button id="siteMenuButton" class="site-menu-button" type="button" aria-expanded="false">☰ Menu</button><div id="siteMenu" class="site-menu hidden"><a href="/">PhoneYa2 Home</a><a href="/shop.html">Shop products</a><a href="/cart.html">Shopping cart</a><a href="/account.html">My account</a><a href="/blog.html">Blog</a><a href="/about.html">About PhoneYa2</a><a href="/contact.html">Contact us</a><a href="/partners/">Partner Network</a></div></div></div></div><nav class="header-nav" id="headerNav" aria-label="More agent tools"><button data-view="sales" aria-label="My sales"><span>▤</span>My Sales</button><button data-view="network" aria-label="My network"><span>◎</span>My Network</button><button data-view="leaderboard" aria-label="Leaderboard"><span>🏆</span>Ranks</button><button data-view="training" aria-label="Training"><span>📘</span>Learn</button><button data-view="notifications" class="alert-nav-button" aria-label="Notifications"><span>🔔</span>Alerts <b id="alertCount" class="alert-count" aria-live="polite">0</b></button><button data-view="profile" aria-label="My profile"><span>👤</span>Profile</button></nav></header><main class="wrap">
 <section id="auth" class="auth-shell"><div class="auth-intro"><div class="auth-money-art" aria-hidden="true"><svg viewBox="0 0 760 340" role="presentation" focusable="false"><defs><linearGradient id="cashFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a7f3d0"/><stop offset="1" stop-color="#22c55e"/></linearGradient><linearGradient id="goldFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><g transform="translate(350 52) rotate(-12 130 75)"><rect x="0" y="0" width="250" height="145" rx="15" fill="url(#cashFill)" stroke="#d1fae5" stroke-width="5"/><rect x="17" y="16" width="216" height="113" rx="10" fill="none" stroke="#087f5b" stroke-width="4"/><circle cx="125" cy="72" r="38" fill="#087f5b" opacity=".9"/><text x="125" y="88" text-anchor="middle" font-size="48" font-weight="900" fill="#d1fae5">K</text><path d="M35 38h28M187 106h28" stroke="#087f5b" stroke-width="7" stroke-linecap="round"/></g><g transform="translate(455 185)"><ellipse cx="85" cy="95" rx="88" ry="18" fill="#fbbf24"/><path d="M0 70h170v25H0z" fill="url(#goldFill)" stroke="#fff1b2" stroke-width="4"/><path d="M12 45h146v25H12z" fill="url(#goldFill)" stroke="#fff1b2" stroke-width="4"/><path d="M28 20h118v25H28z" fill="url(#goldFill)" stroke="#fff1b2" stroke-width="4"/><g fill="#9a5b08" font-size="22" font-weight="900" text-anchor="middle"><text x="85" y="64">K</text><text x="85" y="89">K</text><text x="85" y="114">K</text></g></g><g transform="translate(270 190) rotate(-18)"><rect x="0" y="0" width="155" height="88" rx="10" fill="#bbf7d0" stroke="#ecfdf5" stroke-width="4"/><rect x="11" y="10" width="133" height="68" rx="7" fill="none" stroke="#15803d" stroke-width="3"/><circle cx="78" cy="44" r="22" fill="#15803d"/><text x="78" y="54" text-anchor="middle" font-size="28" font-weight="900" fill="#dcfce7">K</text></g><path d="M630 190l36-52 26 25 34-75" fill="none" stroke="#fde68a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M702 88l26 0-7 27" fill="none" stroke="#fde68a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><g fill="#fbbf24"><circle cx="325" cy="55" r="11"/><circle cx="690" cy="270" r="8"/><circle cx="395" cy="30" r="7"/></g></svg></div><div class="auth-intro-copy"><span class="auth-kicker">THE PHONEYA2 AGENT NETWORK</span><h1>Make Money with PhoneYa2</h1><p>Turn your connections into an opportunity. Share PhoneYa2 products, help customers place orders and earn commission on approved sales. Join for free, then track your sales and earnings from your personal dashboard.</p></div></div><div class="card auth"><h2>Welcome to your sales desk</h2><p class="muted">Log in to continue or create your free agent account to get started.</p><div class="tabs"><button id="loginTab" class="active">Log in</button><button id="signupTab">Create account</button></div><form id="authForm"><div id="signupFields" class="hidden"><div class="field"><label>Full name</label><input id="fullName" autocomplete="name"></div><div class="field"><label>Mobile number</label><input id="phone" autocomplete="tel"></div></div><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="email"></div><div class="field"><label>Password</label><div class="password-entry"><input id="password" type="password" required minlength="10" autocomplete="current-password"><button class="btn light password-toggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div></div><button class="btn" id="authSubmit">Log in</button></form><p id="authMessage" class="muted"></p><button id="retryLoad" class="btn light hidden" type="button">Retry connection</button></div></section>
 <section id="publicProfile" class="card hidden"></section>
