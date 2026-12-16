@@ -34,11 +34,12 @@ export async function onRequest({request,env}){
   if(request.method==="GET"){
    // Campaign records are the primary content. Optional audience/engagement summaries
    // must never blank the whole workspace if an older D1 database lacks a later table.
-   const [campaignResult,subscriberResult,partnerResult,engagementResult]=await Promise.allSettled([
+   const [campaignResult,subscriberResult,partnerResult,engagementResult,segmentResult]=await Promise.allSettled([
     env.DB.prepare("SELECT * FROM email_campaigns WHERE archived_at IS NULL ORDER BY created_at DESC LIMIT 100").all(),
     env.DB.prepare("SELECT status,COUNT(*) AS total FROM customer_subscribers GROUP BY status").all(),
     env.DB.prepare("SELECT COUNT(*) AS total FROM advertisers WHERE status IN ('active','approved') AND (TRIM(COALESCE(email,''))<>'' OR TRIM(COALESCE(phone,''))<>'')").first(),
-    env.DB.prepare("SELECT e.campaign_id,SUM(CASE WHEN e.event_type='impression' THEN 1 ELSE 0 END) AS impressions,SUM(CASE WHEN e.event_type='click' THEN 1 ELSE 0 END) AS clicks,SUM(CASE WHEN e.event_type='conversion' AND o.status='delivered' THEN 1 ELSE 0 END) AS conversions,SUM(CASE WHEN e.event_type='conversion' AND o.status='delivered' THEN COALESCE(o.total_amount,0) ELSE 0 END) AS delivered_revenue FROM campaign_engagement e LEFT JOIN orders o ON o.id=e.order_id GROUP BY e.campaign_id").all()
+    env.DB.prepare("SELECT e.campaign_id,SUM(CASE WHEN e.event_type='impression' THEN 1 ELSE 0 END) AS impressions,SUM(CASE WHEN e.event_type='click' THEN 1 ELSE 0 END) AS clicks,SUM(CASE WHEN e.event_type='conversion' AND o.status='delivered' THEN 1 ELSE 0 END) AS conversions,SUM(CASE WHEN e.event_type='conversion' AND o.status='delivered' THEN COALESCE(o.total_amount,0) ELSE 0 END) AS delivered_revenue FROM campaign_engagement e LEFT JOIN orders o ON o.id=e.order_id GROUP BY e.campaign_id").all(),
+   env.DB.prepare("SELECT COUNT(DISTINCT CASE WHEN o.order_count>=2 THEN lower(trim(s.email)) END) AS customer_repeat,COUNT(DISTINCT CASE WHEN o.order_count=1 AND julianday('now')-julianday(o.last_order_at)<=30 THEN lower(trim(s.email)) END) AS customer_new,COUNT(DISTINCT CASE WHEN julianday('now')-julianday(o.last_order_at)>=45 THEN lower(trim(s.email)) END) AS customer_at_risk FROM customer_subscribers s INNER JOIN (SELECT lower(trim(customer_email)) AS email_key,COUNT(*) AS order_count,MAX(created_at) AS last_order_at FROM orders WHERE status='delivered' AND trim(COALESCE(customer_email,''))<>'' GROUP BY lower(trim(customer_email))) o ON lower(trim(s.email))=o.email_key WHERE s.status='subscribed'").first()
    ]);
    if(campaignResult.status!=="fulfilled")throw campaignResult.reason;
    const warnings=[];
@@ -50,9 +51,12 @@ export async function onRequest({request,env}){
    else warnings.push("Partner totals are temporarily unavailable.");
    const engagementRows=engagementResult.status==="fulfilled"?engagementResult.value.results||[]:[];
    if(engagementResult.status!=="fulfilled")warnings.push("Campaign engagement metrics are unavailable; campaign content is still loaded.");
+   const segmentCounts=segmentResult.status==="fulfilled"?(segmentResult.value||{}):{};
+   if(segmentResult.status!=="fulfilled")warnings.push("Customer segment counts are temporarily unavailable.");
+   const segments={customer_repeat:Number(segmentCounts.customer_repeat||0),customer_new:Number(segmentCounts.customer_new||0),customer_at_risk:Number(segmentCounts.customer_at_risk||0)};
    const engagement=new Map(engagementRows.map(row=>[row.campaign_id,{impressions:Number(row.impressions||0),clicks:Number(row.clicks||0),conversions:Number(row.conversions||0),delivered_revenue:Number(row.delivered_revenue||0)}]));
    const campaigns=(campaignResult.value.results||[]).map(c=>({...c,engagement:engagement.get(c.id)||{impressions:0,clicks:0,conversions:0,delivered_revenue:0}}));
-   return json({success:true,campaigns,subscribers:summary,partners:{total:partnerTotal},warnings});
+   return json({success:true,campaigns,subscribers:summary,partners:{total:partnerTotal},segments,warnings});
   }
   if(request.method!=="POST")return json({error:"Method not allowed."},405);
   const body=await request.json().catch(()=>null);if(!body||typeof body!=="object")return json({error:"Invalid request body."},400);
