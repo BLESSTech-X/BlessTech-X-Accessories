@@ -253,7 +253,7 @@ export async function onRequest({ request, env }) {
       const rows = await env.DB.prepare(
         "SELECT id,entry_type,points,description,created_at FROM customer_reward_ledger WHERE customer_id=? ORDER BY created_at DESC LIMIT 30"
       ).bind(customer.id).all();
-      return json({ ok: true, active: true, points_balance: Number(balance?.points || 0), points_per_10_kwacha: 1, redemption_points: 100, redemption_value_minor: 1000, entries: rows.results || [] });
+      return json({ ok: true, active: true, points_balance: Number(balance?.points || 0), points_per_10_kwacha: 1, redemption_points: 100, redemption_value_minor: 1000, redemption_available: false, entries: rows.results || [] });
     }
     if (action === "notification-list" || action === "notification-read" || action === "notification-read-all" || action === "notification-dismiss" || action === "notification-clear-read") {
       const customer = await currentCustomer(request, env);
