@@ -67,7 +67,11 @@ export async function reverseAgentNetworkRewards(db,sourceId,sourceType="order_c
   }
   statements.push(db.prepare("UPDATE agent_network_reward_ledger SET status='reversed',reversal_reason='Underlying commission reversed',reversed_at=? WHERE id=? AND status='available'").bind(new Date().toISOString(),reward.id));
   const paidAmount=Number(paid?.n||0);
-  if(paidAmount>0){if(sourceType==="assisted_sale")statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_wallet_adjustments(id,agent_id,source_type,source_sale_id,amount_minor,reason) VALUES(?,?,'assisted_sale',?,?,?)").bind(crypto.randomUUID(),reward.recipient_agent_id,sourceId,paidAmount,"cancelled_assisted_sale_after_network_payout"));else statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_wallet_adjustments(id,agent_id,source_type,source_commission_id,amount_minor,reason) VALUES(?,?,'order_commission',?,?,?)").bind(crypto.randomUUID(),reward.recipient_agent_id,sourceId,paidAmount,"cancelled_order_after_network_payout"));}
+  if(paidAmount>0){
+   statements.push(db.prepare("UPDATE agent_network_payout_requests SET status='rejected',reviewed_at=?,admin_note='Automatically cancelled because a network reward reversal created a recovery balance.' WHERE agent_id=? AND status IN ('requested','approved')").bind(new Date().toISOString(),reward.recipient_agent_id));
+   if(sourceType==="assisted_sale")statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_wallet_adjustments(id,agent_id,source_type,source_sale_id,amount_minor,reason) VALUES(?,?,'assisted_sale',?,?,?)").bind(crypto.randomUUID(),reward.recipient_agent_id,sourceId,paidAmount,"cancelled_assisted_sale_after_network_payout"));
+   else statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_wallet_adjustments(id,agent_id,source_type,source_commission_id,amount_minor,reason) VALUES(?,?,'order_commission',?,?,?)").bind(crypto.randomUUID(),reward.recipient_agent_id,sourceId,paidAmount,"cancelled_order_after_network_payout"));
+  }
  }
  if(statements.length)await db.batch(statements);
  for(const recipient of recipients)await applyAgentNetworkRecoveries(db,recipient);
