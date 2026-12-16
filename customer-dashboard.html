@@ -997,7 +997,7 @@ async function loadCustomerRewards(){
   const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"rewards-summary"})});
   const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not load rewards.");
   if(points)points.textContent=Number(data.points_balance||0).toLocaleString();
-  if(status)status.textContent=data.active?"Your rewards account is active.":"Rewards programme is being prepared. Points will only be issued under published earning rules.";
+  if(status)status.textContent=data.active?"Earn 1 point for every K10 spent on an order once it is delivered. 100 points = K10 reward.":"Rewards are currently unavailable.";
   if(history){history.replaceChildren();const rows=Array.isArray(data.entries)?data.entries:[];if(!rows.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No rewards activity yet.";history.append(empty);}else rows.forEach(entry=>{const row=document.createElement("article");row.className="customer-notification read";const body=document.createElement("div");body.className="customer-notification-content";const title=document.createElement("strong");title.textContent=String(entry.description||entry.entry_type||"Rewards activity");const amount=document.createElement("p");amount.textContent=(Number(entry.points)>0?"+":"")+Number(entry.points||0)+" points";body.append(title,amount);row.append(body);history.append(row);});}
  }catch(_){if(status)status.textContent="Rewards information is temporarily unavailable.";}
 }
