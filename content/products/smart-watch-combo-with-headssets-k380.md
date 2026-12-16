@@ -19,7 +19,7 @@ description: |-
   ✅Smart watch 
 
   K380
-image: /assets/images/uploads/content-studio/1000363081-edited-1797375645707.jpg
+image: /assets/images/uploads/content-studio/1000364225-edited-1797418006486.jpg
 gallery:
   - image: /assets/images/uploads/content-studio/1000363996-edited-1797375670182.jpg
     caption: ''
