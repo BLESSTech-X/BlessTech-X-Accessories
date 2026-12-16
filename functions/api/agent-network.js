@@ -94,10 +94,10 @@ async function getAgentNetworkWallet(db,agentId){
 async function getAgentNetworkPerformance(db,agentId){
  const rows=await db.prepare(`
  WITH members AS (
-  SELECT child_agent_id agent_id,1 level,created_at recruited_at
+  SELECT child_agent_id agent_id,1 level,created_at recruited_at,parent_agent_id recruited_by_agent_id
   FROM agent_network_relationships WHERE parent_agent_id=?
   UNION ALL
-  SELECT r2.child_agent_id agent_id,2 level,r2.created_at recruited_at
+  SELECT r2.child_agent_id agent_id,2 level,r2.created_at recruited_at,r2.parent_agent_id recruited_by_agent_id
   FROM agent_network_relationships r1
   JOIN agent_network_relationships r2 ON r2.parent_agent_id=r1.child_agent_id
   WHERE r1.parent_agent_id=?
@@ -134,7 +134,7 @@ async function getAgentNetworkPerformance(db,agentId){
     AND earning_agent_id IN (SELECT agent_id FROM members)
   GROUP BY earning_agent_id
  )
- SELECT m.agent_id,m.level,m.recruited_at,a.status,p.display_name,p.profile_image_url,
+ SELECT m.agent_id,m.level,m.recruited_at,m.recruited_by_agent_id,a.status,p.display_name,p.profile_image_url,rp.display_name recruited_by_name,
   COALESCE((SELECT SUM(s.approved_sales) FROM sales s WHERE s.agent_id=m.agent_id),0) approved_sales,
   COALESCE(ap.amount_minor,0) approved_earnings_minor,
   COALESCE(pe.amount_minor,0) pending_earnings_minor,
@@ -142,6 +142,7 @@ async function getAgentNetworkPerformance(db,agentId){
  FROM members m
  JOIN agent_accounts a ON a.agent_id=m.agent_id
  LEFT JOIN agent_profiles p ON p.agent_id=m.agent_id
+ LEFT JOIN agent_profiles rp ON rp.agent_id=m.recruited_by_agent_id
  LEFT JOIN approved ap ON ap.agent_id=m.agent_id
  LEFT JOIN pending pe ON pe.agent_id=m.agent_id
  LEFT JOIN earned_rewards er ON er.agent_id=m.agent_id
