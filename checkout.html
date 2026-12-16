@@ -377,7 +377,7 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
       rewardsAccountEmail=String(auth.customer.email||"").trim().toLowerCase();
       const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"rewards-summary"})});
       const data=await response.json().catch(()=>({}));
-      if(!response.ok||!data.ok||data.active!==true)return;
+      if(!response.ok||!data.ok||data.active!==true||data.redemption_available!==true)return;
       rewardsBalance=Math.max(0,Number(data.points_balance)||0);
       $("checkout-rewards-balance").textContent="Available balance: "+rewardsBalance.toLocaleString("en-ZM")+" points · 100 points = K10.";
       $("checkout-rewards-panel").hidden=false;
