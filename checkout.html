@@ -247,7 +247,19 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
       <div class="panel">
         <h2>Order summary</h2>
         <div id="cart"><div class="cart-empty">Your order is empty. Add a product above.</div></div>
+        <div class="total-row"><span>Subtotal</span><span id="subtotal">ZMW 0.00</span></div>
+        <div id="checkout-rewards-discount-row" class="total-row" hidden style="color:#128c7e"><span>Rewards discount</span><span id="checkout-rewards-discount">−ZMW 0.00</span></div>
         <div class="total-row"><span>Total</span><span id="total">ZMW 0.00</span></div>
+        <div id="checkout-rewards-panel" hidden style="margin-top:16px;padding:14px;border:1px solid #cfe7dc;border-radius:12px;background:#f5fbf8">
+          <strong style="display:block;margin-bottom:4px;color:#11633a">PhoneYa2 Rewards</strong>
+          <p id="checkout-rewards-balance" class="small" style="margin:0 0 10px">Loading your points…</p>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:750;font-size:13px"><input id="checkout-use-rewards" type="checkbox"> Use my points on this order</label>
+          <div id="checkout-rewards-controls" hidden style="margin-top:10px">
+            <label for="checkout-reward-points" class="small" style="display:block;margin-bottom:5px">Points to redeem (multiples of 100)</label>
+            <input id="checkout-reward-points" type="number" min="100" step="100" value="100" inputmode="numeric" style="width:100%;padding:10px;border:1px solid #c9d9d0;border-radius:8px">
+            <p id="checkout-rewards-help" class="small" style="margin:6px 0 0">100 points = K10 off.</p>
+          </div>
+        </div>
         <p class="hint">Currency: Zambian kwacha (ZMW).</p>
       </div>
     </aside>
@@ -286,6 +298,8 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
   let orderReviewed = false;
   let orderSubmitting = false;
   let checkoutStartedTracked = false;
+  let rewardsBalance = 0;
+  let rewardsAccountEmail = "";
   function trackEvent(name, params){
     if(typeof window.gtag === "function") window.gtag("event", name, params || {});
   }
@@ -333,6 +347,43 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
   const money = n => "ZMW " + Number(n || 0).toLocaleString("en-ZM",{minimumFractionDigits:2,maximumFractionDigits:2});
   function notice(message, type){const el=$("notice");el.textContent=message;el.className="notice "+type;el.scrollIntoView({behavior:"smooth",block:"center"});}
   function clearNotice(){const el=$("notice");el.textContent="";el.className="notice";}
+  function updateRewardsDisplay(){
+    const subtotal=[...cart.entries()].reduce((sum,[slug,qty])=>sum+(products.get(slug)?.price||0)*qty,0);
+    const subtotalMinor=Math.round(subtotal*100);
+    const maxPoints=Math.min(rewardsBalance,Math.floor(subtotalMinor/1000)*100);
+    const enabled=$("checkout-use-rewards")?.checked===true;
+    const input=$("checkout-reward-points");
+    let points=enabled?Number(input?.value||0):0;
+    let warning="";
+    if(enabled){
+      if(!Number.isSafeInteger(points)||points<100||points%100!==0){warning="Enter points in multiples of 100.";points=0;}
+      else if(points>maxPoints){points=maxPoints;if(input)input.value=String(points);if(points<100)warning="Your order total is too low to use points.";}
+    }
+    const discount=points/100*10;
+    $("subtotal").textContent=money(subtotal);
+    $("checkout-rewards-discount-row").hidden=discount<=0;
+    $("checkout-rewards-discount").textContent="−"+money(discount);
+    $("total").textContent=money(Math.max(0,subtotal-discount));
+    $("checkout-rewards-controls").hidden=!enabled;
+    $("checkout-rewards-help").textContent=warning||("100 points = K10 off. You can use up to "+maxPoints+" points on this order.");
+    return points;
+  }
+  async function loadCustomerRewards(){
+    try{
+      const authResponse=await fetch("/api/customer-auth",{headers:{accept:"application/json"},credentials:"same-origin",cache:"no-store"});
+      const auth=await authResponse.json().catch(()=>({}));
+      if(!authResponse.ok||!auth.authenticated||!auth.customer)return;
+      rewardsAccountEmail=String(auth.customer.email||"").trim().toLowerCase();
+      const response=await fetch("/api/customer-auth",{method:"POST",headers:{"content-type":"application/json",accept:"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"rewards-summary"})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.ok||data.active!==true)return;
+      rewardsBalance=Math.max(0,Number(data.points_balance)||0);
+      $("checkout-rewards-balance").textContent="Available balance: "+rewardsBalance.toLocaleString("en-ZM")+" points · 100 points = K10.";
+      $("checkout-rewards-panel").hidden=false;
+      if(rewardsAccountEmail)$("email").value=rewardsAccountEmail;
+      updateRewardsDisplay();
+    }catch(error){console.warn("[PhoneYa2] Rewards balance is unavailable at checkout.",error);}
+  }
   function parseMarkdown(text, slug){
     const m=text.match(/^---\s*\r?\n([\s\S]*?)\r?\n---/);if(!m)return null;
     const val=key=>{const x=m[1].match(new RegExp("^"+key+":\\s*(.*?)\\s*$","m"));return x?x[1].trim().replace(/^["']|["']$/g,""):"";};
@@ -433,9 +484,18 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
       const remove=document.createElement("button");remove.type="button";remove.className="remove";remove.innerHTML='<i class="fa-solid fa-trash"></i>';remove.setAttribute("aria-label","Remove "+p.title);remove.onclick=()=>{cart.delete(slug);renderCart();};
       actions.append(minus,count,plus,remove);row.append(image,info,actions);host.append(row);
     });
-    $("total").textContent=money(total);const submitButton=$("submit");if(submitButton)submitButton.disabled=!cart.size;
+    $("subtotal").textContent=money(total);updateRewardsDisplay();const submitButton=$("submit");if(submitButton)submitButton.disabled=!cart.size;
     try { if(cart.size) localStorage.setItem(CART_STORAGE_KEY,JSON.stringify([...cart.entries()])); else localStorage.removeItem(CART_STORAGE_KEY); } catch {}
   }
+  $("checkout-use-rewards").addEventListener("change",()=>{
+    if($("checkout-use-rewards").checked){
+      const subtotal=[...cart.entries()].reduce((sum,[slug,qty])=>sum+(products.get(slug)?.price||0)*qty,0);
+      const maxPoints=Math.min(rewardsBalance,Math.floor(Math.round(subtotal*100)/1000)*100);
+      $("checkout-reward-points").value=String(maxPoints>=100?Math.min(maxPoints,Math.max(100,Math.floor(maxPoints/100)*100)):0);
+    }
+    updateRewardsDisplay();
+  });
+  $("checkout-reward-points").addEventListener("input",updateRewardsDisplay);
   $("add").addEventListener("click",()=>{
     const qty=Number($("quantity").value);
     if(!Number.isInteger(qty)||qty<1||qty>99){notice("Choose a quantity from 1 to 99.","error");return;}
@@ -487,6 +547,7 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
     const body={
       name:$("name").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),address:$("address").value.trim(),note:$("order-note").value.trim(),
       agent_referral_code:agentReferralCode,agent_referral_captured_at:(()=>{try{return localStorage.getItem("py2_agent_ref_captured_at")||""}catch{return ""}})(),
+      reward_points:$("checkout-use-rewards").checked?updateRewardsDisplay():0,
       items:[...cart.entries()].map(([slug,quantity])=>({slug,quantity}))
     };
     try{
@@ -525,6 +586,7 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
   });
   loadProducts().catch(error=>{notice(error.message||"Could not load the shop.","error");$("product").disabled=true;$("add").disabled=true;});
   loadSavedCustomerAddresses();
+  loadCustomerRewards();
 
 })();
 </script>
