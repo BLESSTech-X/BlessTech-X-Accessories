@@ -1,6 +1,6 @@
 // PhoneYa2 Agent Network admin API. All access is protected by the existing Command Centre session.
 import {getAdminSession} from "../_auth.js";
-import {applyAgentCommissionRecoveries,buildAgentNetworkRewardStatements,applyAgentNetworkRecoveries} from "../_agent-finance.js";
+import {applyAgentCommissionRecoveries,buildAgentNetworkRewardStatements,applyAgentNetworkRecoveries,reverseAgentNetworkRewards} from "../_agent-finance.js";
 import {recordAdminActivity} from "../_activity.js";
 import {getProducts,syncProductCodes} from "./agent-network.js";
 const H={"content-type":"application/json; charset=utf-8","cache-control":"no-store"};
@@ -68,6 +68,7 @@ if(b.action==="inventory.central_adjust"){
 }
 if(b.action==="inventory.set")return fail("Direct stock overwrites are retired. Use Issue stock, Return stock or Adjust central stock so every movement is accounted for.",409);
 if(b.action==="agent.review"){const id=String(b.agent_id||"").trim().toUpperCase(),status=b.status;if(!["active","rejected","suspended"].includes(status))return fail("Invalid agent status.");const old=await db.prepare("SELECT status FROM agent_accounts WHERE agent_id=?").bind(id).first();if(!old)return fail("Agent not found.",404);await db.prepare("UPDATE agent_accounts SET status=?,approved_at=CASE WHEN ?='active' THEN ? ELSE approved_at END,approved_by=?,rejection_note=?,updated_at=? WHERE agent_id=?").bind(status,status,now,actor,String(b.note||"").slice(0,500),now,id).run();if(status==="active")await db.prepare("INSERT OR IGNORE INTO agent_notifications(id,agent_id,event_key,title,message,destination) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),id,"agent-approved:"+id,"Your agent application is approved","Welcome to the PhoneYa2 Agent Network. Sign in, complete your profile and start sharing product links.","/agents/network.html").run();await recordAdminActivity(db,{key:"agent-review:"+id+":"+status+":"+now,category:"agents",type:"agent_status_changed",title:"Agent "+id+" "+status,message:"An agent account was marked "+status+".",destination:"/admin/command-center.html",related_id:id,related_label:id});return json({ok:true});}
+if(b.action==="sale.reverse"){const id=String(b.id||""),note=String(b.note||"").trim().slice(0,500);if(note.length<3)return fail("Add a clear reason for reversing this approved sale.");const sale=await db.prepare("SELECT * FROM agent_sales WHERE id=? AND status='verified'").bind(id).first();if(!sale)return fail("Approved assisted sale not found or already reversed.",404);const qty=Math.max(1,Number(sale.quantity)||1),statements=[db.prepare("UPDATE agent_sales SET status='cancelled',admin_note=?,updated_at=? WHERE id=? AND status='verified'").bind("Reversed: "+note,now,id)];if(sale.agent_stock_source==="agent_allocation")statements.push(db.prepare("UPDATE agent_inventory SET quantity=quantity+?,updated_at=? WHERE agent_id=? AND product_slug=? AND ownership='phoneya2'").bind(qty,now,sale.agent_id,sale.product_slug));if(sale.agent_stock_source==="central_stock")statements.push(db.prepare("UPDATE agent_product_codes SET stock=stock+? WHERE product_slug=?").bind(qty,sale.product_slug));const results=await db.batch(statements);if(!Number(results?.[0]?.meta?.changes||0))return fail("This sale has already been reversed. Refresh the sales list.",409);if(sale.agent_stock_source==="agent_allocation")await db.prepare("INSERT INTO agent_inventory_movements(id,agent_id,product_slug,quantity_delta,movement_type,reference,actor) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),sale.agent_id,sale.product_slug,qty,"agent_sale_reversed",id,actor).run();await reverseAgentNetworkRewards(db,id,"assisted_sale");await db.prepare("INSERT OR IGNORE INTO agent_notifications(id,agent_id,event_key,title,message,destination) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),sale.agent_id,"assisted-sale-reversed:"+id,"Approved sale reversed","Your previously approved sale for "+sale.product_code+" was reversed. The commission has been removed and any network rewards paid from it will be recovered from future network earnings. Reason: "+note,"/agents/network.html").run();await recordAdminActivity(db,{key:"agent-assisted-sale-reversed:"+id,category:"sales",type:"assisted_sale_reversed",title:"Assisted sale reversed",message:"Agent "+sale.agent_id+"'s approved assisted sale "+sale.product_code+" was reversed. Reason: "+note,destination:"/admin/command-center.html",related_id:id,related_label:sale.product_code});return json({ok:true});}
 if(b.action==="sale.review"){
  const id=String(b.id||""),status=b.status;
  if(!["verified","rejected"].includes(status))return fail("Choose verified or rejected.");
@@ -85,7 +86,7 @@ if(b.action==="sale.review"){
    else inventoryWarning="Approved without automatic stock deduction: the agent had no sufficient allocated units and PhoneYa2 central stock was insufficient. Reconcile the physical stock count.";
   }
   const adminNote=[String(b.note||"").trim(),inventoryWarning].filter(Boolean).join(" | ").slice(0,500);
-  const updated=await db.prepare("UPDATE agent_sales SET status='verified',admin_note=?,updated_at=? WHERE id=? AND status='submitted'").bind(adminNote,now,id).run();
+  const updated=await db.prepare("UPDATE agent_sales SET status='verified',admin_note=?,agent_stock_source=?,updated_at=? WHERE id=? AND status='submitted'").bind(adminNote,stockSource,now,id).run();
   if(!Number(updated.meta?.changes||0)){
    if(stockSource==="agent_allocation")await db.prepare("UPDATE agent_inventory SET quantity=quantity+?,updated_at=? WHERE agent_id=? AND product_slug=? AND ownership='phoneya2'").bind(qty,now,sale.agent_id,sale.product_slug).run();
    if(stockSource==="central_stock")await db.prepare("UPDATE agent_product_codes SET stock=stock+? WHERE product_slug=?").bind(qty,sale.product_slug).run();
@@ -96,7 +97,7 @@ if(b.action==="sale.review"){
     await db.prepare("INSERT INTO agent_inventory_movements(id,agent_id,product_slug,quantity_delta,movement_type,reference,actor) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),sale.agent_id,sale.product_slug,-qty,"agent_sale_verified",id,actor).run();
    }catch(error){
     await db.batch([
-     db.prepare("UPDATE agent_sales SET status='submitted',updated_at=? WHERE id=? AND status='verified'").bind(now,id),
+     db.prepare("UPDATE agent_sales SET status='submitted',agent_stock_source='',updated_at=? WHERE id=? AND status='verified'").bind(now,id),
      db.prepare("UPDATE agent_inventory SET quantity=quantity+?,updated_at=? WHERE agent_id=? AND product_slug=? AND ownership='phoneya2'").bind(qty,now,sale.agent_id,sale.product_slug)
     ]);
     throw error;
@@ -105,6 +106,8 @@ if(b.action==="sale.review"){
   if(stockSource==="central_stock"){
    try{await recordAdminActivity(db,{key:"agent-sale-central-stock:"+id,category:"inventory",type:"agent_sale_central_stock",title:"Central stock reconciled for agent sale",message:qty+" unit(s) of "+sale.product_code+" deducted from central PhoneYa2 stock after approval of agent "+sale.agent_id+"'s sale.",destination:"/admin/command-center.html",related_id:id,related_label:sale.product_code});}catch(error){console.error("Central stock sale audit log failed:",String(error).slice(0,180));}
   }
+  const networkRewardStatements=await buildAgentNetworkRewardStatements(db,{id:sale.id,source_type:"assisted_sale",agent_id:sale.agent_id,commission_minor:sale.estimated_commission_minor});
+  if(networkRewardStatements.length){await db.batch(networkRewardStatements);const recipients=await db.prepare("SELECT DISTINCT recipient_agent_id FROM agent_network_reward_ledger WHERE source_sale_id=? AND status='available'").bind(sale.id).all();for(const recipient of rows(recipients))await applyAgentNetworkRecoveries(db,recipient.recipient_agent_id);}
  }else{
   const updated=await db.prepare("UPDATE agent_sales SET status='rejected',admin_note=?,updated_at=? WHERE id=? AND status='submitted'").bind(String(b.note||"").slice(0,500),now,id).run();
   if(!Number(updated.meta?.changes||0))return fail("This sale has already been reviewed. Refresh the sales list.",409);
