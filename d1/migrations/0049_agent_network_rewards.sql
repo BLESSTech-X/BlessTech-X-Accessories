@@ -144,3 +144,19 @@ WHEN NEW.parent_agent_id=NEW.child_agent_id
 BEGIN
  SELECT RAISE(ABORT,'Agent cannot refer itself');
 END;
+
+CREATE TRIGGER IF NOT EXISTS trg_agent_network_relationship_no_cycle
+BEFORE INSERT ON agent_network_relationships
+WHEN EXISTS (
+ WITH RECURSIVE ancestors(agent_id) AS (
+  SELECT NEW.parent_agent_id
+  UNION ALL
+  SELECT r.parent_agent_id
+  FROM agent_network_relationships r
+  JOIN ancestors a ON r.child_agent_id=a.agent_id
+ )
+ SELECT 1 FROM ancestors WHERE agent_id=NEW.child_agent_id
+)
+BEGIN
+ SELECT RAISE(ABORT,'Agent referral would create a network cycle');
+END;
