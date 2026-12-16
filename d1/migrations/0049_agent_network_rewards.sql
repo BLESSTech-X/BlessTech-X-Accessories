@@ -118,15 +118,20 @@ CREATE INDEX IF NOT EXISTS idx_agent_network_payout_alloc_reward
 CREATE TABLE IF NOT EXISTS agent_network_wallet_adjustments (
  id TEXT PRIMARY KEY,
  agent_id TEXT NOT NULL,
- source_commission_id TEXT NOT NULL,
+ source_type TEXT NOT NULL DEFAULT 'order_commission' CHECK(source_type IN ('order_commission','assisted_sale')),
+ source_commission_id TEXT,
+ source_sale_id TEXT,
  amount_minor INTEGER NOT NULL CHECK(amount_minor>0),
  reason TEXT NOT NULL DEFAULT 'cancelled_order_after_network_payout',
  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','recovered')),
  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
  recovered_at TEXT,
  UNIQUE(agent_id,source_commission_id),
+ UNIQUE(agent_id,source_sale_id),
+ CHECK((source_type='order_commission' AND source_commission_id IS NOT NULL AND source_sale_id IS NULL) OR (source_type='assisted_sale' AND source_sale_id IS NOT NULL AND source_commission_id IS NULL)),
  FOREIGN KEY(agent_id) REFERENCES agent_accounts(agent_id) ON DELETE RESTRICT,
- FOREIGN KEY(source_commission_id) REFERENCES agent_commission_ledger(id) ON DELETE RESTRICT
+ FOREIGN KEY(source_commission_id) REFERENCES agent_commission_ledger(id) ON DELETE RESTRICT,
+ FOREIGN KEY(source_sale_id) REFERENCES agent_sales(id) ON DELETE RESTRICT
 );
 CREATE TABLE IF NOT EXISTS agent_network_adjustment_recoveries (
  id TEXT PRIMARY KEY,
