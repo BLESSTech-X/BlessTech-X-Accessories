@@ -148,11 +148,27 @@ function mapD1Order(row, items = []) {
     }))
   };
 }
-async function createD1Order(env, customer, items, attribution = {}) {
+async function getRewardCustomer(request, env) {
+  const raw = readCookie(request, "__Host-py2_customer");
+  if (!raw || raw.length > 100 || !env.DB) return null;
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)));
+  const tokenHash = base64url(digest);
+  return await env.DB.prepare(
+    "SELECT a.id,a.email FROM customer_sessions s JOIN customer_accounts a ON a.id=s.customer_id " +
+    "WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND a.status='active' LIMIT 1"
+  ).bind(tokenHash, new Date().toISOString()).first();
+}
+
+async function createD1Order(env, customer, items, attribution = {}, rewards = {}) {
   if (!env.DB) throw new Error("PhoneYa2 D1 database binding DB is not configured.");
   const id=crypto.randomUUID();
   const orderNumber="PY2-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
-  const totalMinor=items.reduce((sum,item)=>sum+moneyToMinor(item.line_total),0);
+  const subtotalMinor=items.reduce((sum,item)=>sum+moneyToMinor(item.line_total),0);
+  const rewardPoints=Number(rewards.points||0);
+  if(!Number.isSafeInteger(rewardPoints)||rewardPoints<0||(rewardPoints>0&&(rewardPoints<100||rewardPoints%100!==0)))throw new Error("Choose rewards in blocks of 100 points.");
+  const rewardDiscountMinor=rewardPoints/100*1000;
+  if(rewardDiscountMinor>subtotalMinor)throw new Error("The selected rewards exceed this order total.");
+  const totalMinor=subtotalMinor-rewardDiscountMinor;
   let fulfilmentSource="phoneya2",fulfilmentAgentId="";
   const agentReservations=[],centralReservations=[];
   if(attribution.agent_code){
@@ -209,7 +225,9 @@ async function createD1Order(env, customer, items, attribution = {}) {
   const full=[
     env.DB.prepare("INSERT INTO orders (id, order_number, customer_name, customer_email, customer_phone, delivery_address, customer_note, status, total_amount_minor, currency, agent_code, agent_referral_code, agent_attribution_source, agent_attributed_at, fulfilment_source, fulfilment_agent_id, fulfilment_status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, 'ZMW', ?, ?, ?, ?, ?, ?, ?)")
       .bind(id,orderNumber,customer.name,customer.email,customer.phone,customer.address,customer.note||"",totalMinor,attribution.agent_code||"",attribution.referral_code||"",attribution.source||"",attribution.agent_code?now:null,fulfilmentSource,fulfilmentAgentId,fulfilmentAgentId?"assigned":"central"),
-    ...itemsStatements(),...movementStatements
+    ...itemsStatements(),...movementStatements,
+    ...(rewardPoints>0?[env.DB.prepare("INSERT INTO customer_reward_ledger(id,customer_id,entry_type,points,reference_type,reference_id,description) VALUES(?,?,'redeem',?,'order',?,?)")
+      .bind(crypto.randomUUID(),rewards.customerId,-rewardPoints,id,"Rewards redeemed on order "+orderNumber)]:[])
   ];
   try{
     await env.DB.batch(full);
@@ -222,7 +240,7 @@ async function createD1Order(env, customer, items, attribution = {}) {
     await env.DB.prepare("INSERT OR IGNORE INTO admin_notifications (id,event_key,category,event_type,title,message,priority,destination,related_id,related_label) VALUES (?,?,?,?,?,?,?,?,?,?)")
       .bind(crypto.randomUUID(),"order:"+id,"orders","new_order","New order received","Order "+orderNumber+" is awaiting review. Total: ZMW "+minorToMoney(totalMinor).toFixed(2)+".","high","/admin/orders.html",id,orderNumber).run();
   }catch(error){console.error("PhoneYa2 order notification could not be recorded:",String(error).slice(0,220));}
-  return{id,order_number:orderNumber,total_amount:minorToMoney(totalMinor),currency:"ZMW",item_count:items.length,fulfilment_source:fulfilmentSource,fulfilment_agent_id:fulfilmentAgentId};
+  return{id,order_number:orderNumber,total_amount:minorToMoney(totalMinor),subtotal_amount:minorToMoney(subtotalMinor),rewards_discount:minorToMoney(rewardDiscountMinor),rewards_points_redeemed:rewardPoints,currency:"ZMW",item_count:items.length,fulfilment_source:fulfilmentSource,fulfilment_agent_id:fulfilmentAgentId};
 }
 async function readD1Orders(env, options = {}) {
   if (!env.DB) throw new Error("PhoneYa2 D1 database binding DB is not configured.");
@@ -566,9 +584,24 @@ export async function onRequest(context) {
         });
       }
 
+      const requestedRewardPoints=body.reward_points===undefined?0:Number(body.reward_points);
+      if(!Number.isSafeInteger(requestedRewardPoints)||requestedRewardPoints<0||(requestedRewardPoints>0&&(requestedRewardPoints<100||requestedRewardPoints%100!==0))){
+        return json({error:"Rewards can only be redeemed in blocks of 100 points."},400);
+      }
+      let rewardCustomer=null;
+      if(requestedRewardPoints>0){
+        rewardCustomer=await getRewardCustomer(request,env);
+        if(!rewardCustomer)return json({error:"Sign in to your PhoneYa2 customer account before using rewards."},401);
+        if(String(rewardCustomer.email||"").toLowerCase()!==email)return json({error:"Use the email address linked to your signed-in PhoneYa2 account to redeem rewards."},403);
+        const balance=await env.DB.prepare("SELECT COALESCE(SUM(points),0) AS points FROM customer_reward_ledger WHERE customer_id=?").bind(rewardCustomer.id).first();
+        const availablePoints=Math.max(0,Number(balance?.points||0));
+        const subtotalMinor=items.reduce((sum,item)=>sum+moneyToMinor(item.line_total),0);
+        const maximumRedeemable=Math.min(availablePoints,Math.floor(subtotalMinor/1000)*100);
+        if(requestedRewardPoints>maximumRedeemable)return json({error:"You do not have enough available points for this discount. Refresh your rewards balance and try again."},409);
+      }
       let order;
       try {
-        order = await createD1Order(env, { name, email, phone, address, note: storedNote }, items, agentAttribution);
+        order = await createD1Order(env, { name, email, phone, address, note: storedNote }, items, agentAttribution, {customerId:rewardCustomer?.id||"",points:requestedRewardPoints});
       } catch (error) {
         console.error("PhoneYa2 D1 order save failed:", String(error).slice(0,500));
         return json({ error: "We could not save your order just now. Your order was not confirmed; please try again." }, 502);
