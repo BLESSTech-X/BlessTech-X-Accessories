@@ -1911,6 +1911,29 @@ body .hero-slide .hero-slide-title span {
   body > nav.bottom-nav .bnav-item[data-customer-nav] i,
   body > nav.bottom-nav .bnav-item[data-customer-nav] span { color: #fff !important; }
 }
+/* Desktop primary navigation: keep the main links aligned in the shared header. */
+@media (min-width: 769px) {
+  .top-header-inner { gap: clamp(10px, 1.35vw, 20px); }
+  .desktop-header-menu {
+    display:flex; align-items:center; justify-content:center; gap:clamp(4px, .7vw, 12px);
+    flex:1 1 auto; min-width:0; margin-left:auto;
+  }
+  .desktop-header-menu a {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    min-height:38px; padding:0 clamp(9px, 1vw, 15px); border-radius:9px;
+    color:#475569; font-size:13px; font-weight:700; letter-spacing:.01em;
+    white-space:nowrap; transition:background .18s ease,color .18s ease;
+  }
+  .desktop-header-menu a:hover,
+  .desktop-header-menu a[aria-current="page"] {
+    color:#e55400; background:#fff3eb;
+  }
+  .desktop-header-menu a i { font-size:13px; }
+  .top-header-inner > .header-cart-cta { flex:0 0 auto; }
+}
+@media (max-width: 768px) {
+  .desktop-header-menu { display:none !important; }
+}
 </style>
 
 <style id="py2-hide-header-quick-nav-desktop">
@@ -1932,6 +1955,12 @@ body .hero-slide .hero-slide-title span {
         <div class="logo-brand-sub">Accessories</div>
       </div>
     </a>
+    <nav class="desktop-header-menu" aria-label="Main navigation">
+      <a href="/" aria-current="page"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a>
+      <a href="/shop.html"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><span>Shop</span></a>
+      <a href="/about.html"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>About</span></a>
+      <a href="/contact.html"><i class="fa-solid fa-envelope" aria-hidden="true"></i><span>Contact</span></a>
+    </nav>
     <a href="/cart.html" class="header-cart-cta" aria-label="View your cart"><span class="cart-emoji" aria-hidden="true">🛒</span><span class="cart-word">View Your Cart</span><span class="cart-count" data-cart-count>0</span></a>
     <button type="button" class="hamburger" id="hamburger" aria-label="Open menu" aria-controls="mob-nav" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
   </div>
