@@ -170,3 +170,6 @@ WHEN EXISTS (
 BEGIN
  SELECT RAISE(ABORT,'Agent referral would create a network cycle');
 END;
+
+-- Remember which stock pool funded an approved assisted sale so a later reversal can restore it correctly.
+ALTER TABLE agent_sales ADD COLUMN agent_stock_source TEXT NOT NULL DEFAULT '';
