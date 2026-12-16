@@ -54,7 +54,7 @@ for (const [label, token] of [
 
 const finance = fs.readFileSync(path.join(root, 'functions/_agent-finance.js'), 'utf8');
 for (const [label, token] of [
-  ['idempotent two-level reward ledger', 'UNIQUE(source_commission_id,level)'],
+  ['idempotent reward inserts', 'INSERT OR IGNORE INTO agent_network_reward_ledger'],
   ['commission-funded network rewards', 'buildAgentNetworkRewardStatements'],
   ['network reward reversals', 'reverseAgentNetworkRewards'],
   ['network reward debt recovery', 'applyAgentNetworkRecoveries']
