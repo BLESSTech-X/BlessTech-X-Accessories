@@ -29,7 +29,7 @@ export async function buildAgentNetworkRewardStatements(db,source){
   if(!recipient||recipient===source.agent_id||rate<=0)continue;
   const active=await db.prepare("SELECT agent_id FROM agent_accounts WHERE agent_id=? AND status='active'").bind(recipient).first();
   if(!active)continue;
-  const amount=Math.round(base*rate/10000);
+  const amount=Math.floor(base*rate/10000);
   if(amount<=0)continue;
   if(sourceType==="assisted_sale"){
    statements.push(db.prepare("INSERT OR IGNORE INTO agent_network_reward_ledger(id,source_type,source_sale_id,earning_agent_id,recipient_agent_id,level,rate_bps,base_commission_minor,reward_minor) VALUES(?,'assisted_sale',?,?,?,?,?,?,?)").bind(crypto.randomUUID(),source.id,source.agent_id,recipient,level,rate,base,amount));
