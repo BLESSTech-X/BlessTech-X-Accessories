@@ -282,6 +282,7 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
       <p class="small">Check the products, total and delivery information before placing your order.</p>
       <div id="review-customer" class="review-grid"></div>
       <div id="review-items"></div>
+      <div id="review-rewards-discount-row" class="total-row" hidden style="color:#128c7e"><span>Rewards discount</span><span id="review-rewards-discount">−ZMW 0.00</span></div>
       <div class="total-row"><span>Total payable</span><span id="review-total">ZMW 0.00</span></div>
       <p class="hint">Your order will be pending confirmation. No payment is taken on this page. Delivery is usually within 24 hours; in some circumstances, please allow up to 3 days.</p>
       <div class="review-actions"><button class="btn secondary" id="edit-order" type="button">Go back and edit</button><button class="btn primary" id="confirm-order" type="button">Confirm & place order</button></div>
@@ -525,6 +526,10 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
       product.append(title,meta);const line=document.createElement("strong");line.textContent=money(p.price*qty);
       row.append(img,product,line);host.append(row);
     });
+    const redeemedPoints=updateRewardsDisplay();
+    const discount=redeemedPoints/100*10;
+    $("review-rewards-discount-row").hidden=discount<=0;
+    $("review-rewards-discount").textContent="−"+money(discount);
     $("review-total").textContent=$("total").textContent;
   }
   $("edit-order").addEventListener("click",()=>{$("review-modal").classList.add("hidden");orderReviewed=false;});
