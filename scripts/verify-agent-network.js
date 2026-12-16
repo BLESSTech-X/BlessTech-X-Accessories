@@ -57,7 +57,8 @@ for (const [label, token] of [
   ['idempotent reward inserts', 'INSERT OR IGNORE INTO agent_network_reward_ledger'],
   ['commission-funded network rewards', 'buildAgentNetworkRewardStatements'],
   ['network reward reversals', 'reverseAgentNetworkRewards'],
-  ['network reward debt recovery', 'applyAgentNetworkRecoveries']
+  ['network reward debt recovery', 'applyAgentNetworkRecoveries'],
+  ['pending withdrawals cancelled when paid rewards are reversed', "Automatically cancelled because a network reward reversal created a recovery balance"]
 ]) {
   if (!finance.includes(token)) {
     console.error('FAIL missing:', label);
@@ -68,6 +69,7 @@ for (const [label, file, tokens] of [
   ['agent signup records permanent network relationships', 'functions/api/agent-network.js', ['agent_network_relationships', 'agent_network_reward_ledger', 'network_deductions']],
   ['admin network controls and payouts', 'functions/api/agent-network-admin.js', ['network.settings.save', 'network-payout.review', 'network-rewards']],
   ['agent network wallet interface', 'agents/network.html', ['networkWithdrawalForm', 'networkWalletAvailable', 'networkRewardHistory']],
+  ['network recovery is applied before withdrawal reservation', 'functions/api/agent-network.js', ['await applyAgentNetworkRecoveries(db,agentId)', 'await applyAgentNetworkRecoveries(db,agent.agent_id)']],
   ['admin network rewards interface', 'agents/admin-network.html', ['network-rewards', 'saveNetworkRewards', 'data-network-payout']]
 ]) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
