@@ -351,7 +351,7 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
   function updateRewardsDisplay(){
     const subtotal=[...cart.entries()].reduce((sum,[slug,qty])=>sum+(products.get(slug)?.price||0)*qty,0);
     const subtotalMinor=Math.round(subtotal*100);
-    const maxPoints=Math.min(rewardsBalance,Math.floor(subtotalMinor/1000)*100);
+    const maxPoints=Math.floor(Math.min(rewardsBalance,Math.floor(subtotalMinor/1000)*100)/100)*100;
     const enabled=$("checkout-use-rewards")?.checked===true;
     const input=$("checkout-reward-points");
     let points=enabled?Number(input?.value||0):0;
@@ -491,7 +491,7 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
   $("checkout-use-rewards").addEventListener("change",()=>{
     if($("checkout-use-rewards").checked){
       const subtotal=[...cart.entries()].reduce((sum,[slug,qty])=>sum+(products.get(slug)?.price||0)*qty,0);
-      const maxPoints=Math.min(rewardsBalance,Math.floor(Math.round(subtotal*100)/1000)*100);
+      const maxPoints=Math.floor(Math.min(rewardsBalance,Math.floor(Math.round(subtotal*100)/1000)*100)/100)*100;
       $("checkout-reward-points").value=String(maxPoints>=100?Math.min(maxPoints,Math.max(100,Math.floor(maxPoints/100)*100)):0);
     }
     updateRewardsDisplay();
