@@ -2,7 +2,7 @@
 const rows=r=>r?.results||[];
 export async function applyAgentCommissionRecoveries(db,agentId){
  const adjustments=await db.prepare("SELECT a.id,a.amount_minor,COALESCE((SELECT SUM(r.amount_minor) FROM agent_adjustment_recoveries r WHERE r.adjustment_id=a.id),0) recovered FROM agent_wallet_adjustments a WHERE a.agent_id=? ORDER BY a.created_at ASC").bind(agentId).all();
- const commissions=await db.prepare("SELECT l.id,l.commission_minor,COALESCE((SELECT SUM(pa.amount_minor) FROM agent_payout_allocations pa JOIN agent_payout_requests pr ON pr.id=pa.payout_id WHERE pa.commission_id=l.id AND pr.status='paid'),0) paid,COALESCE((SELECT SUM(ar.amount_minor) FROM agent_adjustment_recoveries ar WHERE ar.commission_id=l.id),0) recovered,COALESCE((SELECT SUM(n.reward_minor) FROM agent_network_reward_ledger n WHERE n.source_commission_id=l.id AND n.status='available'),0) network_deducted FROM agent_commission_ledger l WHERE l.agent_id=? AND l.status='available' ORDER BY l.created_at ASC").bind(agentId).all();
+ let commissions;try{commissions=await db.prepare("SELECT l.id,l.commission_minor,COALESCE((SELECT SUM(pa.amount_minor) FROM agent_payout_allocations pa JOIN agent_payout_requests pr ON pr.id=pa.payout_id WHERE pa.commission_id=l.id AND pr.status='paid'),0) paid,COALESCE((SELECT SUM(ar.amount_minor) FROM agent_adjustment_recoveries ar WHERE ar.commission_id=l.id),0) recovered,COALESCE((SELECT SUM(n.reward_minor) FROM agent_network_reward_ledger n WHERE n.source_commission_id=l.id AND n.status='available'),0) network_deducted FROM agent_commission_ledger l WHERE l.agent_id=? AND l.status='available' ORDER BY l.created_at ASC").bind(agentId).all();}catch{commissions=await db.prepare("SELECT l.id,l.commission_minor,COALESCE((SELECT SUM(pa.amount_minor) FROM agent_payout_allocations pa JOIN agent_payout_requests pr ON pr.id=pa.payout_id WHERE pa.commission_id=l.id AND pr.status='paid'),0) paid,COALESCE((SELECT SUM(ar.amount_minor) FROM agent_adjustment_recoveries ar WHERE ar.commission_id=l.id),0) recovered FROM agent_commission_ledger l WHERE l.agent_id=? AND l.status='available' ORDER BY l.created_at ASC").bind(agentId).all();}
  const recoveryStatements=[];
  for(const adjustment of rows(adjustments)){
   let debt=Math.max(0,Number(adjustment.amount_minor)-Number(adjustment.recovered||0));
@@ -52,7 +52,7 @@ export async function applyAgentNetworkRecoveries(db,agentId){
  if(statements.length)await db.batch(statements);
 }
 export async function reverseAgentNetworkRewards(db,commissionId){
- const rewards=await db.prepare("SELECT * FROM agent_network_reward_ledger WHERE source_commission_id=? AND status='available'").bind(commissionId).all();
+ let rewards;try{rewards=await db.prepare("SELECT * FROM agent_network_reward_ledger WHERE source_commission_id=? AND status='available'").bind(commissionId).all();}catch{return;}
  const statements=[],recipients=new Set();
  for(const reward of rows(rewards)){
   recipients.add(reward.recipient_agent_id);
