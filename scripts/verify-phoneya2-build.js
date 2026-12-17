@@ -507,7 +507,7 @@ if (!conversionApi.includes('period_customers') || !conversionApi.includes('retu
   fail('Customer retention reporting must aggregate returning customers and recorded revenue without exposing contact details.');
 }
 pass('Customer retention reporting distinguishes first-time and returning customers using aggregate order history.');
-if (!conversionApi.includes('JOIN order_items') || !conversionApi.includes("o.status<>'cancelled'") ||
+if (!conversionApi.includes('FROM order_items i JOIN orders o') || !conversionApi.includes("o.status<>'cancelled'") ||
     !conversionApi.includes('agent_product_codes') || !conversionApi.includes('marketingOpportunities') ||
     !conversionUi.includes('data-market-sales') || !conversionUi.includes('data-market-opportunities') ||
     !conversionUi.includes('no campaign is created, published or sent automatically')) {
