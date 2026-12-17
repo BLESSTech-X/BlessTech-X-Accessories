@@ -17,22 +17,32 @@ const tabs=location.pathname.startsWith('/community')?document.querySelector('bo
 if(tabs)tabs.remove();
 const cats=document.querySelector('body>.cat-nav');
 
-/* Canonical storefront header DOM: reuse working controls, standardise order and navigation. */
+/* Canonical storefront header DOM.
+   Every public storefront page receives this exact structure from this file.
+   Page-level header markup is treated only as a mount point. */
 (function normalizeStoreHeader(){
- const bar=document.querySelector('body>.top-header'),inner=bar&&bar.querySelector(':scope > .top-header-inner');if(!inner)return;
- const pick=s=>inner.querySelector(s);
- let logo=pick('.logo-wrap');if(!logo){logo=document.createElement('a');logo.className='logo-wrap';logo.href='/';logo.setAttribute('aria-label','PhoneYa2 Accessories home');logo.innerHTML='<img class="logo-img" src="https://i.ibb.co/s9CG52wV/file-0000000059948211a0bdd52c4d236852-1.jpg" alt="PhoneYa2 Accessories"><span class="logo-text-block"><span class="logo-brand-name">PhoneYa2</span><span class="logo-brand-sub">Accessories</span></span>';}
- let search=pick('.header-search');if(!search){search=document.createElement('div');search.className='header-search';search.innerHTML='<form class="search-box" role="search"><input type="search" id="main-search" placeholder="Search cases, chargers, cables, earphones…" autocomplete="off" aria-label="Search products"><button type="submit" aria-label="Search products"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></form>';}
- else{let input=search.querySelector('input');if(!input){input=document.createElement('input');input.type='search';input.placeholder='Search products…';input.setAttribute('aria-label','Search products');search.append(input);}if(!input.id)input.id='main-search';let form=search.querySelector('form');if(!form){form=document.createElement('form');form.className='search-box';form.setAttribute('role','search');const button=search.querySelector('button')||document.createElement('button');button.type='submit';button.innerHTML=button.innerHTML||'<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>';form.append(input,button);search.replaceChildren(form);}}
- let cart=pick('.header-cart-cta');if(!cart){cart=document.createElement('a');cart.className='header-cart-cta';cart.href='/cart.html';cart.setAttribute('aria-label','View your cart');cart.innerHTML='<span class="cart-emoji">🛒</span><span class="cart-word">View Your Cart</span>';}
- if(!cart.querySelector('[data-cart-count]')){const count=document.createElement('span');count.className='cart-count';count.setAttribute('data-cart-count','');count.textContent='0';cart.append(count);}
- let menu=pick('.hamburger');if(!menu){menu=document.createElement('button');menu.type='button';menu.className='hamburger';menu.innerHTML='<i class="fa-solid fa-bars" aria-hidden="true"></i>';}
- menu.id='hamburger';menu.type='button';menu.setAttribute('aria-label','Open menu');menu.setAttribute('aria-controls','mob-nav');menu.setAttribute('aria-expanded','false');
- const nav=document.createElement('nav');nav.className='py2-shared-desktop-nav';nav.setAttribute('aria-label','Main navigation');nav.innerHTML='<a href="/">Home</a><a href="/shop.html">Shop</a><a href="/blog.html">Blog</a><a href="/about.html">About</a><a href="/contact.html">Contact</a>';
- inner.replaceChildren(menu,logo,search,nav,cart);
+ const bar=document.querySelector('body>.top-header');
+ if(!bar)return;
+ let inner=bar.querySelector(':scope > .top-header-inner');
+ if(!inner){inner=document.createElement('div');inner.className='top-header-inner';bar.replaceChildren(inner);}
+ inner.innerHTML=`
+  <button type="button" class="hamburger" id="hamburger" aria-label="Open menu" aria-controls="mob-nav" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+  <a href="/" class="logo-wrap" aria-label="PhoneYa2 Accessories home">
+   <img class="logo-img" src="https://i.ibb.co/s9CG52wV/file-0000000059948211a0bdd52c4d236852-1.jpg" alt="PhoneYa2 Accessories" onerror="this.style.display='none'">
+   <span class="logo-text-block"><span class="logo-brand-name">PhoneYa2</span><span class="logo-brand-sub">Accessories</span></span>
+  </a>
+  <div class="header-search">
+   <form class="search-box" role="search">
+    <input type="search" id="main-search" placeholder="Search cases, chargers, cables, earphones…" autocomplete="off" aria-label="Search products">
+    <button type="submit" aria-label="Search products"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+   </form>
+  </div>
+  <nav class="py2-shared-desktop-nav" aria-label="Main navigation">
+   <a href="/">Home</a><a href="/shop.html">Shop</a><a href="/blog.html">Blog</a><a href="/about.html">About</a><a href="/contact.html">Contact</a>
+  </nav>
+  <a href="/cart.html" class="header-cart-cta" aria-label="View your cart"><span class="cart-emoji" aria-hidden="true">🛒</span><span class="cart-word">View Your Cart</span><span class="cart-count" data-cart-count>0</span></a>
+ `;
 })();
-
-
 /* PhoneYa2 shared storefront header system.
    Keep page markup and existing cart/search actions intact; this file owns the
    common header geometry, brand treatment, controls, and responsive behaviour. */
