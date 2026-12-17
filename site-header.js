@@ -43,6 +43,7 @@ const cats=document.querySelector('body>.cat-nav');
   </nav>
   <a href="/cart.html" class="header-cart-cta" aria-label="View your cart"><span class="cart-emoji" aria-hidden="true">🛒</span><span class="cart-word">View Your Cart</span><span class="cart-count" data-cart-count>0</span></a>
  `;
+ if(window.PhoneYa2Cart&&typeof window.PhoneYa2Cart.refresh==='function')window.PhoneYa2Cart.refresh();
 })();
 /* Header appearance is owned by /site-header.css. */
 
