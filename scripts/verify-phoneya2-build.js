@@ -502,6 +502,11 @@ pass('Conversion Intelligence API authentication, aggregate privacy safeguards, 
 
 
 
+if (!conversionApi.includes('period_customers') || !conversionApi.includes('returning_customers') || !conversionApi.includes('returning_revenue_minor') || !conversionUi.includes('data-returning-customers') || !conversionUi.includes('data-first-time-customers') || !conversionUi.includes('data-returning-revenue')) {
+  fail('Customer retention reporting must aggregate returning customers and recorded revenue without exposing contact details.');
+}
+pass('Customer retention reporting distinguishes first-time and returning customers using aggregate order history.');
+
 if (!conversionApi.includes('store_cart_sessions') || !conversionApi.includes('checkoutDrops') ||
     !conversionApi.includes('stale_products') || !conversionApi.includes("datetime(updated_at)<datetime('now','-24 hours')")) {
   fail('Cart recovery reporting must aggregate active/stale saved carts and mature checkout drop-offs.');
