@@ -506,6 +506,14 @@ if (!conversionApi.includes('period_customers') || !conversionApi.includes('retu
   fail('Customer retention reporting must aggregate returning customers and recorded revenue without exposing contact details.');
 }
 pass('Customer retention reporting distinguishes first-time and returning customers using aggregate order history.');
+if (!conversionApi.includes('JOIN order_items') || !conversionApi.includes("o.status<>'cancelled'") ||
+    !conversionApi.includes('agent_product_codes') || !conversionApi.includes('marketingOpportunities') ||
+    !conversionUi.includes('data-market-sales') || !conversionUi.includes('data-market-opportunities') ||
+    !conversionUi.includes('No campaign is created, published or sent automatically')) {
+  fail('Smart Marketing Intelligence must compare real order-line sales with central stock and shopper interest without sending campaigns.');
+}
+pass('Smart Marketing Intelligence uses non-cancelled order items, central stock and aggregate product interest for recommendations only.');
+
 
 if (!conversionApi.includes('store_cart_sessions') || !conversionApi.includes('checkoutDrops') ||
     !conversionApi.includes('stale_products') || !conversionApi.includes("datetime(updated_at)<datetime('now','-24 hours')")) {
