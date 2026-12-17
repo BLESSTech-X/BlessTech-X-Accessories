@@ -496,7 +496,7 @@ if (!commandCentre.includes("['conversion','Conversion','⌁']") ||
 }
 try { new vm.Script(conversionUi, { filename: 'command-center-conversion.js' }); }
 catch (error) { fail('Conversion Intelligence JavaScript syntax failed: ' + error.message); }
-try { new vm.Script(conversionApi.replace(/^export\\s+/m, ''), { filename: 'admin-conversion-intelligence.js' }); }
+try { new vm.Script(conversionApi.replace(/^export\s+/m, ''), { filename: 'admin-conversion-intelligence.js' }); }
 catch (error) { fail('Conversion Intelligence API JavaScript syntax failed: ' + error.message); }
 pass('Conversion Intelligence API authentication, aggregate privacy safeguards, dashboard module and Command Centre integration are present.');
 
