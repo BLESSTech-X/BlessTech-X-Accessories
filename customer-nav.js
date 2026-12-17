@@ -163,7 +163,7 @@ function installCustomerNavigationStyles(){
    body.py2-customer-dashboard-open>.bottom-nav{box-shadow:none!important;filter:none!important}
 
   body.py2-customer-drawer-mode{background:#f3f6fc!important;color:#172b4d!important}
-  body.py2-customer-drawer-mode>main{width:100%!important;max-width:none!important;margin:0!important;padding:88px clamp(14px,3vw,42px) 46px!important;background:transparent!important}
+  body.py2-customer-drawer-mode>main{display:flex!important;flex:1 1 0!important;flex-direction:column!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;max-width:none!important;margin:0!important;padding:12px clamp(10px,2.5vw,30px) 0!important;overflow:hidden!important;box-sizing:border-box!important;background:transparent!important} body.py2-customer-drawer-mode #customer-dashboard-screen-host{display:block!important;flex:1 1 0!important;width:min(1280px,100%)!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0 auto!important;padding:0 2px 18px!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;scrollbar-gutter:stable!important}
   body.py2-customer-drawer-mode .py2-customer-drawer-topbar{background:linear-gradient(110deg,#0c1d3a 0%,#123c70 58%,#1769d2 100%)!important;border:0!important;box-shadow:0 8px 26px rgba(10,35,75,.2)!important;color:#fff!important}
   body.py2-customer-drawer-mode .py2-customer-drawer-topbar{display:grid!important;grid-template-columns:76px minmax(0,1fr) 44px!important;align-items:center!important;column-gap:8px!important;position:relative!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;padding:10px 12px!important;min-height:56px!important;overflow:visible!important;}
   body.py2-customer-drawer-mode .py2-customer-drawer-menu{grid-column:1!important;position:relative!important;z-index:3!important;justify-self:start!important;width:76px!important;min-width:76px!important;max-width:76px!important;box-sizing:border-box!important;}
@@ -191,7 +191,7 @@ function installCustomerNavigationStyles(){
   body.py2-customer-drawer-mode .stat-card{border-color:#e3ebf6!important;border-radius:15px!important;box-shadow:0 5px 18px rgba(20,48,88,.05)!important}
   body.py2-customer-drawer-mode .stat-green{background:#eaf3ff!important;color:#1769d2!important}
   body.py2-customer-drawer-mode .chart-bar{background:linear-gradient(90deg,#1769d2,#78b4ff)!important}
-  @media(max-width:600px){body.py2-customer-drawer-mode>main{padding:72px 10px 30px!important}body.py2-customer-drawer-mode main>section.py2-dashboard-section-active{padding:16px!important;border-radius:16px!important}}
+  @media(max-width:600px){body.py2-customer-drawer-mode>main{padding:9px 7px 0!important}body.py2-customer-drawer-mode #customer-dashboard-screen-host>.py2-dashboard-screen{padding:14px 11px!important;margin-bottom:9px!important;border-radius:16px!important}body.py2-customer-drawer-mode main>section.py2-dashboard-section-active{padding:16px!important;border-radius:16px!important}}
  `;
  document.head.appendChild(style);
 }
