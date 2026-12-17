@@ -1852,6 +1852,48 @@ const recoveryToken=new URLSearchParams(location.search).get("restore");
 if(recoveryToken)restoreOrdersFromEmailLink(recoveryToken);
 })();
 </script>
+<style id="py2-section-reward-milestone-style">
+.py2-section-reward-milestone{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 17px;padding:9px 12px;border:1px solid #e5edf7;border-radius:12px;background:#f7faff}
+.py2-section-reward-milestone .py2-srm-label{flex:0 0 auto;color:#34516f;font-size:11px;font-weight:850;white-space:nowrap}
+.py2-section-reward-milestone .py2-srm-track{height:6px;min-width:35px;flex:1;border-radius:99px;background:#dce7f4;overflow:hidden}
+.py2-section-reward-milestone .py2-srm-fill{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#1769d2,#24a77a);transition:width .3s ease}
+.py2-section-reward-milestone .py2-srm-count{flex:0 0 auto;color:#1769d2;font-size:11px;font-weight:900;white-space:nowrap}
+@media(max-width:480px){.py2-section-reward-milestone{gap:8px;padding:8px 9px}.py2-section-reward-milestone .py2-srm-label{font-size:10px}.py2-section-reward-milestone .py2-srm-count{font-size:10px}}
+</style>
+<script id="py2-section-reward-milestone">
+(function(){
+ const host=document.getElementById("customer-dashboard-screen-host");
+ if(!host)return;
+ let points=0;
+ function readPoints(){
+  const el=document.getElementById("customer-reward-points");
+  if(el){const value=Number(String(el.textContent||"0").replace(/[^0-9.-]/g,""));if(Number.isFinite(value))points=Math.max(0,Math.floor(value));}
+ }
+ function syncBars(){
+  readPoints();
+  const progress=points%100,remaining=100-progress;
+  host.querySelectorAll(".py2-dashboard-screen").forEach(screen=>{
+   let bar=screen.querySelector(":scope > .py2-section-reward-milestone");
+   if(!bar){
+    bar=document.createElement("div");bar.className="py2-section-reward-milestone";
+    bar.setAttribute("role","group");bar.setAttribute("aria-label","Your rewards milestone progress");
+    bar.innerHTML='<span class="py2-srm-label">YOUR REWARDS</span><span class="py2-srm-track" role="progressbar" aria-label="Progress to next 100 points" aria-valuemin="0" aria-valuemax="100"><span class="py2-srm-fill"></span></span><span class="py2-srm-count"></span>';
+    screen.insertBefore(bar,screen.firstChild);
+   }
+   const fill=bar.querySelector(".py2-srm-fill"),track=bar.querySelector(".py2-srm-track"),count=bar.querySelector(".py2-srm-count");
+   if(fill)fill.style.width=progress+"%";
+   if(track)track.setAttribute("aria-valuenow",String(progress));
+   if(count)count.textContent=progress+" / 100 pts · "+remaining+" to K10";
+  });
+ }
+ const observer=new MutationObserver(syncBars);
+ observer.observe(host,{childList:true,subtree:true});
+ const pointsEl=document.getElementById("customer-reward-points");
+ if(pointsEl)new MutationObserver(syncBars).observe(pointsEl,{childList:true,characterData:true,subtree:true});
+ syncBars();
+ document.addEventListener("py2:rewards-updated",syncBars);
+})();
+</script>
 <script src="/password-visibility.js" defer></script>
 <script src="/customer-nav.js?v=20261216-customer-dashboard-title5" defer></script>
 </body></html>
