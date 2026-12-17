@@ -36,7 +36,7 @@ const cats=document.querySelector('body>.cat-nav');
  style.id='py2-shared-store-header-style';
  style.textContent=`
   html,body{margin-top:0!important;padding-top:0!important}
-  body>.top-header{margin-top:0!important;top:0!important;position:sticky!important}
+  body>.top-header{margin:0!important;top:0!important;left:0!important;right:0!important;position:fixed!important;inset:0 0 auto 0!important;width:100%!important;z-index:5000!important;transform:none!important;}
   body>.top-header>.top-header-inner{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;width:100%!important;max-width:1280px!important;min-height:68px!important;height:auto!important;margin:0 auto!important;padding:8px 18px!important;gap:clamp(8px,1.2vw,16px)!important;box-sizing:border-box!important}
   body>.top-header .py2-shared-desktop-nav{display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;margin-left:auto!important;flex:0 1 auto!important;min-width:0!important}
   body>.top-header .py2-shared-desktop-nav a{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:38px!important;padding:7px 10px!important;border-radius:9px!important;color:#526176!important;font:700 12px/1.2 'DM Sans',system-ui,sans-serif!important;text-decoration:none!important;white-space:nowrap!important}
@@ -115,7 +115,7 @@ const cats=document.querySelector('body>.cat-nav');
 })();
 
 let measureFrame=0;
-function measure(){cancelAnimationFrame(measureFrame);measureFrame=requestAnimationFrame(()=>{const hh=header?Math.ceil(header.getBoundingClientRect().height):72;const th=tabs?Math.ceil(tabs.getBoundingClientRect().height):0;root.style.setProperty('--py2-header-height',hh+'px');root.style.setProperty('--py2-tabs-height',th+'px');body.style.setProperty('padding-top','0px','important');if(cats)cats.style.setProperty('top',(hh+th)+'px','important')});}
+function measure(){cancelAnimationFrame(measureFrame);measureFrame=requestAnimationFrame(()=>{const hh=header?Math.ceil(header.getBoundingClientRect().height):72;const th=tabs?Math.ceil(tabs.getBoundingClientRect().height):0;root.style.setProperty('--py2-header-height',hh+'px');root.style.setProperty('--py2-tabs-height',th+'px');body.style.setProperty('padding-top',hh+'px','important');if(cats)cats.style.setProperty('top',(hh+th)+'px','important')});}
 measure();window.addEventListener('resize',measure,{passive:true});window.addEventListener('load',measure,{once:true});if('ResizeObserver'in window){const ro=new ResizeObserver(measure);if(header)ro.observe(header);if(tabs)ro.observe(tabs);}
 
 const btn=document.getElementById('hamburger');
