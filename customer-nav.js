@@ -442,7 +442,7 @@ function setupEmbeddedDashboardDrawer(){
  close.addEventListener("click",()=>window.parent.postMessage({type:"phoneya2:customer-dashboard-close"},location.origin));
  topbar.append(menuButton,brand,close);
  document.body.insertBefore(topbar,document.body.firstChild);
- const refreshStyles=document.createElement("link");refreshStyles.rel="stylesheet";refreshStyles.href="/customer-dashboard-shell.css?v=20261217-order-toggle1";document.head.appendChild(refreshStyles);
+ const refreshStyles=document.createElement("link");refreshStyles.rel="stylesheet";refreshStyles.href="/customer-dashboard-shell.css?v=20261217-stable-scroll2";document.head.appendChild(refreshStyles);
  const polishScript=document.createElement("script");polishScript.src="/customer-dashboard-polish.js?v=20261217-overview-orders1";polishScript.defer=true;document.body.appendChild(polishScript);
  document.addEventListener("keydown",event=>{
   if(event.key==="Escape"){
