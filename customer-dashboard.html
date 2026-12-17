@@ -845,6 +845,24 @@ body>main{width:100%!important;max-width:none!important;min-height:100dvh!import
  #customer-dashboard-screen-host #account-panel .order{padding:14px}
 }
 </style><link rel="stylesheet" href="/customer-dashboard-shell.css?v=20261215-live-storefront-nav1">
+<style id="py2-customer-conversion-upgrade">
+#py2-reward-progress-title{display:block;color:#183454;font-size:14px}
+.py2-reward-progress{margin:0 0 18px;padding:17px 18px;border:1px solid #d7e5f5;border-radius:15px;background:linear-gradient(115deg,#f4f8ff,#fff 75%)}
+.py2-reward-progress-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.py2-reward-progress-head span{display:block;margin-top:4px;color:#66788e;font-size:12px}
+.py2-reward-progress-head>strong{color:#1769d2;font-size:13px;white-space:nowrap}
+.py2-reward-track{height:10px;margin:14px 0 10px;border-radius:99px;background:#dce7f4;overflow:hidden}
+.py2-reward-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#1769d2,#24a77a);transition:width .35s ease}
+.py2-reward-progress-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#68798e;font-size:12px}
+.py2-reward-progress-foot a{color:#1769d2;font-weight:850}
+.customer-pick-card{overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+.customer-pick-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(25,55,90,.09)}
+.customer-pick-image{display:block;width:100%;height:145px;object-fit:contain;padding:9px;border-radius:10px;background:#f6f8fb}
+.customer-pick-tag{display:inline-flex;padding:4px 8px;border-radius:99px;background:#edf5ff;color:#205b9d;font-size:11px;font-weight:800}
+.customer-pick-link{display:inline-flex;align-items:center;justify-content:center;width:100%;padding:10px 12px;border-radius:9px;background:#1769d2;color:white!important;text-align:center}
+@media(max-width:520px){.py2-reward-progress{padding:14px}.py2-reward-progress-head{flex-direction:column;gap:6px}.customer-pick-image{height:125px}}
+@media(prefers-reduced-motion:reduce){.customer-pick-card,.py2-reward-track span{transition:none}.customer-pick-card:hover{transform:none}}
+</style>
 </head>
 <body>
 <script>
@@ -927,6 +945,11 @@ body>main{width:100%!important;max-width:none!important;min-height:100dvh!import
 <section id="customer-rewards-section" class="panel" aria-labelledby="customer-rewards-title">
   <div class="toolbar"><div><h2 id="customer-rewards-title">Rewards & loyalty</h2><p class="muted" style="margin:0">Turn delivered orders into points and track the value you are building.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary py2-dashboard-shop-link" href="/shop.html">Earn more points — shop →</a><button class="btn secondary" id="refresh-rewards" type="button">↻ Refresh</button></div></div>
   <div class="customer-rewards-balance"><span>Available points</span><strong id="customer-reward-points">0</strong><small id="customer-reward-status">Earn 1 point for every K10 spent on an order once it is delivered. 100 points are worth K10.</small></div>
+  <div class="py2-reward-progress" aria-live="polite">
+    <div class="py2-reward-progress-head"><div><strong id="py2-reward-progress-title">Your next reward milestone</strong><span id="py2-reward-progress-copy">Every delivered order moves your points balance forward.</span></div><strong id="py2-reward-progress-count">0 / 100 pts</strong></div>
+    <div class="py2-reward-track" role="progressbar" aria-label="Progress to next 100-point reward milestone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="py2-reward-progress-bar"><span id="py2-reward-progress-fill"></span></div>
+    <div class="py2-reward-progress-foot"><span id="py2-reward-progress-remaining">Earn points when your orders are delivered.</span><a href="/shop.html">Discover something useful →</a></div>
+  </div>
   <div id="customer-reward-history" class="customer-notification-list"><div class="empty">Your rewards activity will appear here as your orders are delivered. Your next delivered order can add to your points.</div></div>
 </section>
 <section id="customer-help-security-section" class="panel" aria-labelledby="customer-help-security-title">
@@ -1063,6 +1086,16 @@ async function manageRecentlyViewed(action,slug=""){
   if(status)status.textContent=error.message||"Could not update your viewing history.";
  }finally{if(button)button.disabled=false;}
 }
+function updateCustomerRewardProgress(points){
+ const balance=Math.max(0,Math.floor(Number(points)||0)),step=100,within=balance%step,remaining=step-within,percent=within;
+ const title=$("py2-reward-progress-title"),copy=$("py2-reward-progress-copy"),count=$("py2-reward-progress-count"),fill=$("py2-reward-progress-fill"),bar=$("py2-reward-progress-bar"),left=$("py2-reward-progress-remaining");
+ if(title)title.textContent=balance>=100?"Keep building your rewards":"Your next K10 reward milestone";
+ if(copy)copy.textContent=balance>=100?"You’ve reached at least one 100-point milestone. Keep earning towards the next K10 in value.":"Earn 1 point for every K10 spent on delivered orders.";
+ if(count)count.textContent=within+" / 100 pts";
+ if(fill)fill.style.width=percent+"%";
+ if(bar)bar.setAttribute("aria-valuenow",String(percent));
+ if(left)left.textContent=remaining+" more point"+(remaining===1?"":"s")+" to your next 100-point milestone.";
+}
 async function loadCustomerRewards(){
  const points=$("customer-reward-points"),status=$("customer-reward-status"),history=$("customer-reward-history");
  if(!signedInCustomer){if(points)points.textContent="0";if(status)status.textContent="Sign in to view your rewards account.";return;}
@@ -1071,6 +1104,7 @@ async function loadCustomerRewards(){
   const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||"Could not load rewards.");
   if(points)points.textContent=Number(data.points_balance||0).toLocaleString();
   const motivationPoints=$("py2-motivation-points");if(motivationPoints)motivationPoints.textContent=Number(data.points_balance||0).toLocaleString();
+  updateCustomerRewardProgress(data.points_balance||0);
   if(status)status.textContent=data.active?"Earn 1 point for every K10 spent on an order once it is delivered. 100 points are worth K10; checkout redemption is the next step.":"Rewards are currently unavailable.";
   if(history){history.replaceChildren();const rows=Array.isArray(data.entries)?data.entries:[];if(!rows.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No rewards activity yet.";history.append(empty);}else rows.forEach(entry=>{const row=document.createElement("article");row.className="customer-notification read";const body=document.createElement("div");body.className="customer-notification-content";const title=document.createElement("strong");title.textContent=String(entry.description||entry.entry_type||"Rewards activity");const amount=document.createElement("p");amount.textContent=(Number(entry.points)>0?"+":"")+Number(entry.points||0)+" points";body.append(title,amount);row.append(body);history.append(row);});}
  }catch(_){if(status)status.textContent="Rewards information is temporarily unavailable.";}
@@ -1279,14 +1313,16 @@ async function loadRecommendedProducts(){
    .map(item=>({...item,score:(categoryScores.get(String(item.category||"").toLowerCase())||0)+(item.featured?0.35:0)+(Number(item.original_price)>Number(item.price)&&Number(item.price)>0?0.2:0)}))
    .sort((a,b)=>b.score-a.score||String(a.title||"").localeCompare(String(b.title||""))).slice(0,8);
   host.replaceChildren();
-  if(!ranked.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="We’ll have more personalised picks as you browse and shop.";host.append(empty);return;}
+  if(!ranked.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Your picks will get more relevant as you browse, save favourites and place orders. Explore the shop to discover something new.";host.append(empty);return;}
   ranked.forEach(item=>{
    const card=document.createElement("article");card.className="customer-pick-card";
    const title=document.createElement("a");title.className="customer-pick-name";title.href="/product.html?id="+encodeURIComponent(item.slug);title.textContent=String(item.title||item.slug);
+   if(item.image||item.image_url||item.thumbnail){const image=document.createElement("img");image.className="customer-pick-image";image.loading="lazy";image.alt=String(item.title||"Recommended product");image.src=String(item.image||item.image_url||item.thumbnail);image.onerror=()=>image.remove();card.append(image);}
+   const tag=document.createElement("span");tag.className="customer-pick-tag";tag.textContent=categoryScores.size&&Number(customerPreferences.personalised_recommendations)!==0?"Picked from your interests":"Popular in the shop";
    const category=document.createElement("span");category.className="customer-pick-category";category.textContent=String(item.category_title||item.category||"Recommended");
    const price=document.createElement("strong");price.className="customer-pick-price";price.textContent=money(item.price);
-   const link=document.createElement("a");link.className="customer-pick-link";link.href=title.href;link.textContent="Explore product →";
-   card.append(title,category,price,link);host.append(card);
+   const link=document.createElement("a");link.className="customer-pick-link";link.href=title.href;link.textContent="View product →";
+   card.append(tag,title,category,price,link);host.append(card);
   });
  }catch(_){host.replaceChildren();const empty=document.createElement("div");empty.className="empty";empty.textContent="Product recommendations are temporarily unavailable.";host.append(empty);}
 }
@@ -1393,7 +1429,7 @@ function updateCustomerMotivation(orders){
  if(done)done.textContent=String(delivered);
  if(message){
   if(!total)message.textContent="Your first delivered order starts your rewards journey. Explore accessories picked for you and enjoy shopping with PhoneYa2.";
-  else if(!delivered)message.textContent="You’ve placed "+total+" order"+(total===1?"":"s")+" — once your first order is delivered, you’ll start earning reward points.";
+  else if(!delivered)message.textContent="Your "+total+" order"+(total===1?" is":"s are")+" on the way through the PhoneYa2 process. Once delivered, eligible spend earns points automatically. Explore accessories that make your setup even better.";
   else message.textContent="You’ve had "+delivered+" order"+(delivered===1?"":"s")+" delivered. Keep discovering useful accessories and earn 1 point for every K10 spent on delivered orders.";
  }
 }
