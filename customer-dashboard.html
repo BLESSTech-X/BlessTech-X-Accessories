@@ -1872,7 +1872,7 @@ if(recoveryToken)restoreOrdersFromEmailLink(recoveryToken);
  function syncBars(){
   readPoints();
   const progress=points%100,remaining=100-progress;
-  host.querySelectorAll(".py2-dashboard-screen").forEach(screen=>{
+  [...host.children].filter(el=>el.matches("section,div")).forEach(screen=>{
    let bar=screen.querySelector(":scope > .py2-section-reward-milestone");
    if(!bar){
     bar=document.createElement("div");bar.className="py2-section-reward-milestone";
