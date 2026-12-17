@@ -1656,13 +1656,18 @@ document.getElementById('sort-sel').addEventListener('change', renderGrid);
 
 const searchInput = document.getElementById('search-input');
 if (initialProductQuery) searchInput.value = initialProductQuery;
+if (initialProductQuery.length >= 2) setTimeout(() => { if (window.PhoneYa2Funnel) window.PhoneYa2Funnel.track("search", {query:initialProductQuery}); }, 900);
 const searchClear = document.getElementById('search-clear');
 let searchTimer;
 searchInput.addEventListener('input', () => {
   searchQuery = searchInput.value;
   searchClear.classList.toggle('visible', searchQuery.length > 0);
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(renderGrid, 200);
+  searchTimer = setTimeout(() => {
+    renderGrid();
+    const query = searchQuery.trim();
+    if (query.length >= 2 && window.PhoneYa2Funnel) window.PhoneYa2Funnel.track("search", {query});
+  }, 200);
 });
 searchClear.addEventListener('click', () => {
   searchInput.value = ''; searchQuery = '';
@@ -2166,5 +2171,6 @@ s0.parentNode.insertBefore(s1,s0);
   <script src="/seasonal-experience.js?v=20261215-header-independent1" defer></script>
 <script src="/share-media.js?v=20261210-1" defer></script>\n<script src="/customer-nav.js?v=20261215-nav-edge1" defer></script>
 <script src="/store-notifications.js?v=20261215-throttled2" defer></script>
+<script src="/store-funnel-tracking.js?v=20261217-funnel1" defer></script>
 </body>
 </html>

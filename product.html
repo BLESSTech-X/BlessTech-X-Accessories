@@ -1286,6 +1286,7 @@ body:not(.py2-blog-page) .py2-global-blog-button span:first-child{font-size:15px
   </div>
 </div>
 
+<script src="/store-funnel-tracking.js?v=20261217-funnel1"></script>
 <script>
 const WA         = '260979603741';
 (function captureAgentReferral(){
@@ -2033,6 +2034,7 @@ async function loadProductPage() {
   renderProduct(product);
   trackRecentlyViewed(slug);
   syncRecentlyViewedWithAccount();
+  if (window.PhoneYa2Funnel) window.PhoneYa2Funnel.track("product_view", {slug, quantity:1, value_minor:(Number(product.price)||0)*100});
   gtag('event', 'view_product', {
   product_name: product.name || slug,
   product_price: product.price || 0,

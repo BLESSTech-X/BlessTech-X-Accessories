@@ -289,6 +289,7 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
     </div>
   </div>
 
+<script src="/store-funnel-tracking.js?v=20261217-funnel1"></script>
 <script>
 (function(){
   "use strict";
@@ -458,7 +459,9 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
   function trackBeginCheckout(){
     if(checkoutStartedTracked || !cart.size) return;
     checkoutStartedTracked = true;
-    trackEvent("begin_checkout", {currency:"ZMW", value:[...cart.entries()].reduce((sum,[slug,qty])=>sum+(products.get(slug)?.price||0)*qty,0), items:analyticsItems()});
+    const checkoutValue=[...cart.entries()].reduce((sum,[slug,qty])=>sum+(products.get(slug)?.price||0)*qty,0);
+    trackEvent("begin_checkout", {currency:"ZMW", value:checkoutValue, items:analyticsItems()});
+    if(window.PhoneYa2Funnel)window.PhoneYa2Funnel.track("checkout_start",{slug:cart.keys().next().value||"",quantity:[...cart.values()].reduce((sum,n)=>sum+n,0),item_count:cart.size,value_minor:checkoutValue*100});
   }
   function addProduct(slug,qty){
     const p=products.get(slug);if(!p||p.stock<1){notice("That product is currently unavailable.","error");return;}
@@ -585,6 +588,7 @@ body.py2-blog-header-standard>.top-header .hamburger{display:none!important;back
         currency:"ZMW",
         items:analyticsItems()
       });
+      if(window.PhoneYa2Funnel)window.PhoneYa2Funnel.track("purchase",{order_number:String(result.order_number||""),value_minor:(Number(result.total_amount)||0)*100,item_count:body.items.length,quantity:body.items.reduce((sum,item)=>sum+(Number(item.quantity)||0),0),event_key:String(result.order_number||"")});
       $("order-form").innerHTML='<div class="receipt"><i class="fa-solid fa-circle-check" style="color:#128c7e;font-size:30px"></i><h2>Order received</h2><p>Order number: <strong>'+String(result.order_number).replace(/[&<>"']/g,"")+'</strong></p><p>Total: <strong>'+money(result.total_amount)+'</strong></p><p>Your order is pending confirmation. PhoneYa2 will contact you using the details provided.</p><p class="small">Delivery is usually within 24 hours. In some circumstances, please allow up to 3 days.</p>'+'<p class="small">PhoneYa2 will remember this order on this device, so your My PhoneYa2 space can recognise you automatically. <a href="/customer-dashboard.html" style="color:#ff6000;text-decoration:underline">Open My PhoneYa2</a>.</p>'+(result.notification_sent?"<p class=\"small\">The store has been notified.</p>":"<p class=\"small\">Your order was saved. Store email notification may be delayed; keep your order number.</p>")+'<a class="btn primary" href="/shop.html">Continue shopping</a></div>';
       cart.clear();renderCart();
     }catch(error){orderReviewed=false;orderSubmitting=false;notice(error.message||"Something went wrong. Please try again.","error");button.disabled=false;button.innerHTML='<i class="fa-solid fa-lock"></i> Place order';}

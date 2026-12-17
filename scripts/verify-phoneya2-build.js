@@ -117,6 +117,27 @@ try {
   fail('Store notification API could not be validated: ' + error.message);
 }
 
+const funnelTrackingPath = path.join(root, 'store-funnel-tracking.js');
+try {
+  const tracker = fs.readFileSync(funnelTrackingPath, 'utf8');
+  const notificationApi = fs.readFileSync(path.join(root, 'functions', 'api', 'store-notifications.js'), 'utf8');
+  for (const [label, pattern] of [
+    ['visitor identity', /py2_store_visitor_v1/],
+    ['product view, search, checkout and purchase event tracking', /"product_view","search","checkout_start","purchase"/]
+  ]) {
+    if (!pattern.test(tracker)) fail('Funnel tracking is missing ' + label + '.');
+  }
+  if (!notificationApi.includes('"cart_recovered","purchase"')) fail('Store event API must accept purchase conversion events.');
+  if (/(?:email|phone|address)\s*:/i.test(tracker)) fail('Funnel tracking must not transmit customer contact details.');
+  for (const page of ['shop.html','product.html','checkout.html']) {
+    if (!fs.readFileSync(path.join(root, page), 'utf8').includes('/store-funnel-tracking.js?v=20261217-funnel1')) fail(page + ' must load the shared funnel tracker.');
+  }
+  new Function(tracker);
+  pass('Store funnel tracking covers product views, searches, checkout starts and purchases with privacy-minimal events.');
+} catch (error) {
+  fail('Store funnel tracking validation failed: ' + error.message);
+}
+
 const migrationPath = path.join(root, 'd1', 'migrations', '0023_store_notification_engine.sql');
 try {
   const migration = fs.readFileSync(migrationPath, 'utf8');
