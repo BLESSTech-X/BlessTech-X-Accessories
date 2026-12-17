@@ -187,3 +187,21 @@ body.py2-customer-drawer-mode>main{padding-bottom:0!important}
  #customer-dashboard-screen-host .filter-chip{padding:7px 9px;font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){#customer-dashboard-screen-host .stat-card,#customer-dashboard-screen-host .order,#customer-dashboard-screen-host .btn,.py2-menu-item{transition:none!important}}
+
+
+/* Recent orders preview on the customer landing screen. */
+#py2-recent-orders-preview{margin:18px 0 4px;padding:19px;border:1px solid #e2eaf5;border-radius:18px;background:#fff;box-shadow:0 5px 18px rgba(18,48,86,.035)}
+.py2-recent-orders-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.py2-recent-orders-kicker{color:#1769d2;font-size:9px;font-weight:950;letter-spacing:.15em}
+.py2-recent-orders-head h3{margin:4px 0;color:#17365f;font-size:17px;font-weight:950;letter-spacing:-.03em}
+.py2-recent-orders-head p{margin:0;color:#7a8ba1;font-size:11px}
+.py2-recent-orders-all{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;min-height:36px;padding:0 12px;border:1px solid #d7e7fa;border-radius:10px;background:#f1f7ff;color:#1459b8;font:850 11px/1 system-ui,sans-serif;cursor:pointer}
+.py2-recent-orders-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#py2-recent-orders-preview .py2-recent-order-card{min-width:0;margin:0;padding:12px;border:1px solid #e8eef6;border-radius:13px;background:#fbfdff;box-shadow:none}
+#py2-recent-orders-preview .py2-recent-order-card .items{margin:8px 0}
+#py2-recent-orders-preview .py2-recent-order-card .item-thumb{width:38px;height:38px;flex-basis:38px}
+#py2-recent-orders-preview .py2-recent-order-card .order-bottom{gap:8px}
+#py2-recent-orders-preview .py2-recent-order-card .order-bottom .btn{display:none!important}
+.py2-recent-orders-empty{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:13px;border:1px dashed #d7e3f1;border-radius:12px;background:#f8fbff;color:#71839a;font-size:12px}
+.py2-recent-orders-shop{flex:0 0 auto;color:#1769d2;font-weight:900}
+@media(max-width:700px){#py2-recent-orders-preview{padding:14px}.py2-recent-orders-list{grid-template-columns:1fr}.py2-recent-orders-head{align-items:flex-start}.py2-recent-orders-head p{max-width:220px}.py2-recent-orders-all{padding:0 9px;font-size:10px}}
