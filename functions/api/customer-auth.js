@@ -248,6 +248,19 @@ export async function onRequest({ request, env }) {
     if (action === "rewards-summary") {
       const customer = await currentCustomer(request, env);
       if (!customer) return fail("Sign in to view your PhoneYa2 rewards.", 401);
+      // Award points for delivered orders before reading the ledger. The unique
+      // order reference index makes this safe to run on every rewards refresh.
+      // 1 point per K10 (1,000 ngwee); cancelled and undelivered orders are excluded.
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO customer_reward_ledger " +
+        "(id,customer_id,entry_type,points,reference_type,reference_id,description,created_at) " +
+        "SELECT lower(hex(randomblob(16))),?, 'earn', CAST(o.total_amount_minor / 1000 AS INTEGER), " +
+        "'order',o.id,'Points earned from delivered order ' || o.order_number,COALESCE(o.updated_at,o.created_at) " +
+        "FROM orders o WHERE lower(trim(o.customer_email))=lower(trim(?)) " +
+        "AND lower(trim(o.status))='delivered' AND o.total_amount_minor>=1000 " +
+        "AND NOT EXISTS (SELECT 1 FROM customer_reward_ledger l WHERE l.entry_type='earn' " +
+        "AND l.reference_type='order' AND l.reference_id=o.id)"
+      ).bind(customer.id, customer.email).run();
       const balance = await env.DB.prepare("SELECT COALESCE(SUM(points),0) AS points FROM customer_reward_ledger WHERE customer_id=?")
         .bind(customer.id).first();
       const rows = await env.DB.prepare(
