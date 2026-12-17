@@ -6,6 +6,12 @@ document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;co
 // Do not prefetch on touchstart: scroll gestures often begin over links on mobile.
 
 const root=document.documentElement,body=document.body;
+(function removeLegacyPageHeaderRules(){
+ const owned=/(?:^|[\s>+~.#:(])(?:top-header|top-header-inner|logo-wrap|logo-img|logo-brand-name|brand-phone-word|brand-phone-ya|brand-phone-two|logo-brand-sub|header-search|search-box|header-cart-cta|cart-emoji|cart-word|cart-count|hamburger|desk-nav|desktop-header-menu|header-inner|py2-shared-desktop-nav|py2-global-blog-button)\b|:has\(\s*\.top-header\s*\)/i;
+ const splitSelectors=value=>{const out=[];let part='',depth=0,quote='';for(const ch of value){if(quote){part+=ch;if(ch===quote)quote='';continue;}if(ch==='"'||ch==="'"){quote=ch;part+=ch;continue;}if(ch==='('||ch==='[')depth++;if(ch===')'||ch===']')depth=Math.max(0,depth-1);if(ch===','&&depth===0){out.push(part.trim());part='';}else part+=ch;}if(part.trim())out.push(part.trim());return out;};
+ const cleanRules=rules=>{for(let i=rules.length-1;i>=0;i--){const rule=rules[i];if(typeof rule.selectorText==='string'&&rule.style){const selectors=splitSelectors(rule.selectorText);const kept=selectors.filter(s=>!owned.test(s));if(!kept.length){rules.deleteRule(i);continue;}if(kept.length!==selectors.length){try{rule.selectorText=kept.join(', ');}catch(_){rules.deleteRule(i);continue;}}if(kept.some(s=>/^\s*(?:html|body)(?:\s|$|[.#:[>+~])?/i.test(s))){rule.style.removeProperty('padding-top');rule.style.removeProperty('margin-top');rule.style.removeProperty('scroll-padding-top');}}else if(rule.cssRules){try{cleanRules(rule.cssRules);if(!rule.cssRules.length)rules.deleteRule(i);}catch(_){}}}};
+ document.querySelectorAll('style').forEach(node=>{try{if(node.sheet)cleanRules(node.sheet.cssRules);}catch(_){}});
+})();
 const header=document.querySelector('body>.top-header');
 const tabs=location.pathname.startsWith('/community')?document.querySelector('body>nav.py2-quick-tabs'):null;
 if(tabs)tabs.remove();
