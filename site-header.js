@@ -11,6 +11,22 @@ const tabs=location.pathname.startsWith('/community')?document.querySelector('bo
 if(tabs)tabs.remove();
 const cats=document.querySelector('body>.cat-nav');
 
+/* Canonical storefront header DOM: reuse working controls, standardise order and navigation. */
+(function normalizeStoreHeader(){
+ const bar=document.querySelector('body>.top-header'),inner=bar&&bar.querySelector(':scope > .top-header-inner');if(!inner)return;
+ const pick=s=>inner.querySelector(s);
+ let logo=pick('.logo-wrap');if(!logo){logo=document.createElement('a');logo.className='logo-wrap';logo.href='/';logo.setAttribute('aria-label','PhoneYa2 Accessories home');logo.innerHTML='<img class="logo-img" src="https://i.ibb.co/s9CG52wV/file-0000000059948211a0bdd52c4d236852-1.jpg" alt="PhoneYa2 Accessories"><span class="logo-text-block"><span class="logo-brand-name">PhoneYa2</span><span class="logo-brand-sub">Accessories</span></span>';}
+ let search=pick('.header-search');if(!search){search=document.createElement('div');search.className='header-search';search.innerHTML='<form class="search-box" role="search"><input type="search" id="main-search" placeholder="Search cases, chargers, cables, earphones…" autocomplete="off" aria-label="Search products"><button type="submit" aria-label="Search products"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button></form>';}
+ else{let input=search.querySelector('input');if(!input){input=document.createElement('input');input.type='search';input.placeholder='Search products…';input.setAttribute('aria-label','Search products');search.append(input);}if(!input.id)input.id='main-search';let form=search.querySelector('form');if(!form){form=document.createElement('form');form.className='search-box';form.setAttribute('role','search');const button=search.querySelector('button')||document.createElement('button');button.type='submit';button.innerHTML=button.innerHTML||'<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>';form.append(input,button);search.replaceChildren(form);}}
+ let cart=pick('.header-cart-cta');if(!cart){cart=document.createElement('a');cart.className='header-cart-cta';cart.href='/cart.html';cart.setAttribute('aria-label','View your cart');cart.innerHTML='<span class="cart-emoji">🛒</span><span class="cart-word">View Your Cart</span>';}
+ if(!cart.querySelector('[data-cart-count]')){const count=document.createElement('span');count.className='cart-count';count.setAttribute('data-cart-count','');count.textContent='0';cart.append(count);}
+ let menu=pick('.hamburger');if(!menu){menu=document.createElement('button');menu.type='button';menu.className='hamburger';menu.innerHTML='<i class="fa-solid fa-bars" aria-hidden="true"></i>';}
+ menu.id='hamburger';menu.type='button';menu.setAttribute('aria-label','Open menu');menu.setAttribute('aria-controls','mob-nav');menu.setAttribute('aria-expanded','false');
+ const nav=document.createElement('nav');nav.className='py2-shared-desktop-nav';nav.setAttribute('aria-label','Main navigation');nav.innerHTML='<a href="/">Home</a><a href="/shop.html">Shop</a><a href="/blog.html">Blog</a><a href="/about.html">About</a><a href="/contact.html">Contact</a>';
+ inner.replaceChildren(menu,logo,search,nav,cart);
+})();
+
+
 /* PhoneYa2 shared storefront header system.
    Keep page markup and existing cart/search actions intact; this file owns the
    common header geometry, brand treatment, controls, and responsive behaviour. */
@@ -19,6 +35,20 @@ const cats=document.querySelector('body>.cat-nav');
  const style=document.createElement('style');
  style.id='py2-shared-store-header-style';
  style.textContent=`
+  html,body{margin-top:0!important;padding-top:0!important}
+  body>.top-header{margin-top:0!important;top:0!important;position:sticky!important}
+  body>.top-header>.top-header-inner{display:flex!important;align-items:center!important;flex-wrap:nowrap!important;width:100%!important;max-width:1280px!important;min-height:68px!important;height:auto!important;margin:0 auto!important;padding:8px 18px!important;gap:clamp(8px,1.2vw,16px)!important;box-sizing:border-box!important}
+  body>.top-header .py2-shared-desktop-nav{display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;margin-left:auto!important;flex:0 1 auto!important;min-width:0!important}
+  body>.top-header .py2-shared-desktop-nav a{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:38px!important;padding:7px 10px!important;border-radius:9px!important;color:#526176!important;font:700 12px/1.2 'DM Sans',system-ui,sans-serif!important;text-decoration:none!important;white-space:nowrap!important}
+  body>.top-header .py2-shared-desktop-nav a:hover{background:#f1f6fc!important;color:#155fc0!important}
+  body>.top-header .header-search{display:block!important;flex:1 1 220px!important;min-width:100px!important;max-width:460px!important}
+  body>.top-header .header-search form,body>.top-header .header-search .search-box{display:flex!important;width:100%!important;height:42px!important;margin:0!important;border:1.5px solid #e16a2d!important;border-radius:11px!important;overflow:hidden!important}
+  body>.top-header .header-search input{flex:1 1 auto!important;width:100%!important;min-width:0!important;height:100%!important}
+  body>.top-header .header-search button{flex:0 0 44px!important;min-width:44px!important;background:#f06423!important;color:#fff!important}
+  body>.top-header .hamburger{display:none!important}
+  @media(max-width:980px){body>.top-header>.top-header-inner{gap:9px!important;padding:8px 12px!important}body>.top-header .py2-shared-desktop-nav{display:none!important}body>.top-header .hamburger{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important}body>.top-header .header-search{max-width:none!important}}
+  @media(max-width:620px){body>.top-header>.top-header-inner{min-height:60px!important;padding:7px 10px!important;gap:8px!important}body>.top-header .logo-img{width:39px!important;height:39px!important}body>.top-header .logo-brand-name{font-size:15px!important}body>.top-header .logo-brand-sub{font-size:8px!important}body>.top-header .header-search{display:none!important}body>.top-header .header-cart-cta{min-height:39px!important;padding:7px 9px!important}body>.top-header .hamburger{width:38px!important;height:38px!important;flex-basis:38px!important}}
+
   body>.top-header{
    position:sticky!important;top:0!important;z-index:1200!important;
    width:100%!important;background:#fff!important;
@@ -85,7 +115,7 @@ const cats=document.querySelector('body>.cat-nav');
 })();
 
 let measureFrame=0;
-function measure(){cancelAnimationFrame(measureFrame);measureFrame=requestAnimationFrame(()=>{const hh=header?Math.ceil(header.getBoundingClientRect().height):72;const th=tabs?Math.ceil(tabs.getBoundingClientRect().height):0;root.style.setProperty('--py2-header-height',hh+'px');root.style.setProperty('--py2-tabs-height',th+'px');body.style.setProperty('padding-top',(hh+th)+'px','important');if(cats)cats.style.setProperty('top',(hh+th)+'px','important')});}
+function measure(){cancelAnimationFrame(measureFrame);measureFrame=requestAnimationFrame(()=>{const hh=header?Math.ceil(header.getBoundingClientRect().height):72;const th=tabs?Math.ceil(tabs.getBoundingClientRect().height):0;root.style.setProperty('--py2-header-height',hh+'px');root.style.setProperty('--py2-tabs-height',th+'px');body.style.setProperty('padding-top','0px','important');if(cats)cats.style.setProperty('top',(hh+th)+'px','important')});}
 measure();window.addEventListener('resize',measure,{passive:true});window.addEventListener('load',measure,{once:true});if('ResizeObserver'in window){const ro=new ResizeObserver(measure);if(header)ro.observe(header);if(tabs)ro.observe(tabs);}
 
 const btn=document.getElementById('hamburger');
