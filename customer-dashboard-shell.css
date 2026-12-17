@@ -205,3 +205,72 @@ body.py2-customer-drawer-mode>main{padding-bottom:0!important}
 .py2-recent-orders-empty{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:13px;border:1px dashed #d7e3f1;border-radius:12px;background:#f8fbff;color:#71839a;font-size:12px}
 .py2-recent-orders-shop{flex:0 0 auto;color:#1769d2;font-weight:900}
 @media(max-width:700px){#py2-recent-orders-preview{padding:14px}.py2-recent-orders-list{grid-template-columns:1fr}.py2-recent-orders-head{align-items:flex-start}.py2-recent-orders-head p{max-width:220px}.py2-recent-orders-all{padding:0 9px;font-size:10px}}
+
+
+/* Scroll and spacing correction — the content host owns the only dashboard scroll. */
+html.py2-customer-drawer-mode,
+html.py2-customer-drawer-mode body{
+ height:100%!important;
+ min-height:0!important;
+ overflow:hidden!important;
+}
+body.py2-customer-drawer-mode{
+ display:flex!important;
+ flex-direction:column!important;
+ height:100dvh!important;
+ min-height:0!important;
+}
+body.py2-customer-drawer-mode>main{
+ display:flex!important;
+ flex:1 1 0!important;
+ flex-direction:column!important;
+ width:100%!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:none!important;
+ margin:0!important;
+ padding:12px clamp(10px,2.5vw,30px) 0!important;
+ overflow:hidden!important;
+ box-sizing:border-box!important;
+}
+body.py2-customer-drawer-mode #customer-dashboard-screen-host{
+ display:block!important;
+ flex:1 1 0!important;
+ width:min(1280px,100%)!important;
+ height:auto!important;
+ min-height:0!important;
+ max-height:none!important;
+ margin:0 auto!important;
+ padding:0 2px 18px!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;
+ overscroll-behavior-y:contain!important;
+ touch-action:pan-y!important;
+ scrollbar-gutter:stable!important;
+}
+#customer-dashboard-screen-host>.py2-dashboard-screen{
+ margin-bottom:12px!important;
+ padding:clamp(16px,2.2vw,25px)!important;
+}
+#customer-dashboard-screen-host .py2-screen-heading{
+ margin-bottom:15px!important;
+ padding-bottom:12px!important;
+}
+#customer-dashboard-screen-host .py2-screen-heading h2{margin:3px 0!important}
+#customer-dashboard-screen-host #account-panel>.panel:first-child{
+ padding:clamp(15px,2vw,22px)!important;
+}
+#customer-dashboard-screen-host #account-panel>#orders{margin-top:10px!important}
+#customer-dashboard-screen-host .order{margin-top:9px!important;padding:14px!important}
+#customer-dashboard-screen-host .account-filters{margin:12px 0!important}
+#py2-recent-orders-preview{margin:12px 0 2px!important;padding:15px!important}
+@media(max-width:600px){
+ body.py2-customer-drawer-mode>main{padding:9px 7px 0!important}
+ #customer-dashboard-screen-host{padding:0 1px 14px!important}
+ #customer-dashboard-screen-host>.py2-dashboard-screen{margin-bottom:9px!important;padding:14px 11px!important}
+ #customer-dashboard-screen-host .py2-screen-heading{margin-bottom:12px!important;padding-bottom:10px!important}
+ #customer-dashboard-screen-host #account-panel>.panel:first-child{padding:13px!important}
+ #customer-dashboard-screen-host .order{padding:11px!important}
+ #py2-recent-orders-preview{padding:12px!important}
+}
