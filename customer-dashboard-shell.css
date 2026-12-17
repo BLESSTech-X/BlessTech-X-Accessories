@@ -245,3 +245,42 @@ body.py2-customer-drawer-mode #customer-dashboard-screen-host>.py2-dashboard-scr
 #py2-recent-orders-preview .order-expanded:not([hidden]){display:block!important}
 #customer-dashboard-screen-host .order-list-summary .view-full-label,
 #py2-recent-orders-preview .order-list-summary .view-full-label{pointer-events:none}
+
+
+/* Authoritative Customer Centre layout: one scroll owner, no nested scroll panes.
+   Kept last so older compatibility rules above cannot re-enable host scrolling. */
+html.py2-customer-drawer-mode,
+html.py2-customer-drawer-mode body{
+ width:100%!important;height:100%!important;min-height:0!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;
+}
+body.py2-customer-drawer-mode{
+ display:flex!important;flex-direction:column!important;
+ height:100dvh!important;min-height:0!important;
+}
+body.py2-customer-drawer-mode>main{
+ position:relative!important;display:block!important;
+ flex:1 1 0!important;width:100%!important;height:0!important;
+ min-height:0!important;max-height:none!important;max-width:none!important;
+ margin:0!important;padding:8px clamp(8px,2vw,22px) 0!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;
+ overscroll-behavior-y:contain!important;touch-action:pan-y!important;
+ box-sizing:border-box!important;
+}
+body.py2-customer-drawer-mode #customer-dashboard-screen-host{
+ display:block!important;width:min(1280px,100%)!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0 auto!important;padding:0 2px 12px!important;
+ overflow:visible!important;scrollbar-gutter:auto!important;
+}
+body.py2-customer-drawer-mode #customer-dashboard-screen-host>.py2-dashboard-screen{
+ margin:0 auto 10px!important;
+}
+@media(max-width:600px){
+ body.py2-customer-drawer-mode>main{padding:6px 6px 0!important}
+ body.py2-customer-drawer-mode #customer-dashboard-screen-host{padding:0 1px 10px!important}
+ body.py2-customer-drawer-mode #customer-dashboard-screen-host>.py2-dashboard-screen{
+  margin-bottom:7px!important;padding:11px 9px!important;
+ }
+}
