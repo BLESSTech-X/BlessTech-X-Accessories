@@ -167,4 +167,38 @@ if(query){document.querySelectorAll('body>.top-header .header-search input, #mai
 })();
 /* Contextual, dismissible smart help is shared across public site pages. */
 (function(){if(document.querySelector('link[data-py2-smart-guide]'))return;var css=document.createElement('link');css.rel='stylesheet';css.href='/smart-guide.css?v=20261015-center2';css.setAttribute('data-py2-smart-guide','');document.head.appendChild(css);var js=document.createElement('script');js.src='/smart-guide.js?v=20261015-glow3';js.defer=true;document.body.appendChild(js)})();
+
+/* Final authority layer: page styles and legacy header rules must never override this shared header. */
+(function enforceSharedHeader(){
+ const bar=document.querySelector('body>.top-header'),inner=bar&&bar.querySelector('.top-header-inner');
+ if(!bar||!inner)return;
+ const apply=()=>{
+  bar.style.setProperty('position','fixed','important');
+  bar.style.setProperty('top','0','important');
+  bar.style.setProperty('left','0','important');
+  bar.style.setProperty('right','0','important');
+  bar.style.setProperty('width','100%','important');
+  bar.style.setProperty('z-index','5000','important');
+  bar.style.setProperty('transform','none','important');
+  bar.style.setProperty('margin-top','0','important');
+  const h=Math.ceil(bar.getBoundingClientRect().height)||68;
+  document.body.style.setProperty('padding-top',h+'px','important');
+  document.documentElement.style.setProperty('--py2-header-height',h+'px');
+  const bell=inner.querySelector('.py2-notify-wrap');
+  if(bell){
+   bell.style.setProperty('display','flex','important');
+   bell.style.setProperty('visibility','visible','important');
+   bell.style.setProperty('opacity','1','important');
+   bell.style.setProperty('order','5','important');
+   bell.style.setProperty('flex','0 0 42px','important');
+  }
+ };
+ const style=document.createElement('style');
+ style.id='py2-shared-header-final-authority';
+ style.textContent='body>div.top-header,body>.top-header{position:fixed!important;top:0!important;left:0!important;right:0!important;inset:0 0 auto 0!important;width:100%!important;z-index:5000!important;transform:none!important;margin:0!important}body>.top-header>.top-header-inner{display:flex!important;align-items:center!important;flex-wrap:nowrap!important}body>.top-header .py2-notify-wrap{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;flex:0 0 42px!important;width:42px!important;min-width:42px!important;order:5!important;z-index:5002!important}body>.top-header .py2-notify-bell{display:inline-flex!important;visibility:visible!important;opacity:1!important;width:42px!important;height:42px!important;align-items:center!important;justify-content:center!important}body>.top-header .py2-notify-panel{z-index:6000!important}@media(max-width:620px){body>.top-header .py2-notify-wrap{flex-basis:36px!important;width:36px!important;min-width:36px!important}body>.top-header .py2-notify-bell{width:36px!important;height:36px!important}}';
+ document.head.appendChild(style);
+ apply();
+ window.addEventListener('resize',apply,{passive:true});
+ if('ResizeObserver'in window){const ro=new ResizeObserver(apply);ro.observe(bar);ro.observe(inner);}
+})();
 })();
