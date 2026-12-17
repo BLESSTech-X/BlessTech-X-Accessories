@@ -966,7 +966,19 @@ body>main{width:100%!important;max-width:none!important;min-height:100dvh!import
 </section>
 <section id="customer-rewards-section" class="panel" aria-labelledby="customer-rewards-title">
   <div class="toolbar"><div><h2 id="customer-rewards-title"><span class="py2-section-illustration" aria-hidden="true"><i class="fa-solid fa-gift"></i></span>Rewards & loyalty</h2><p class="muted" style="margin:0">Turn delivered orders into points and track the value you are building.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary py2-dashboard-shop-link" href="/shop.html">Earn more points — shop →</a><button class="btn secondary" id="refresh-rewards" type="button">↻ Refresh</button></div></div>
+  <div class="customer-rewards-welcome" aria-label="Your rewards journey">
+    <div class="customer-rewards-welcome-art" aria-hidden="true"><span class="reward-art-orbit reward-art-orbit-one"></span><span class="reward-art-orbit reward-art-orbit-two"></span><span class="reward-art-gift">🎁</span><span class="reward-art-spark reward-art-spark-one">✦</span><span class="reward-art-spark reward-art-spark-two">✧</span></div>
+    <div class="customer-rewards-welcome-copy"><span class="customer-rewards-eyebrow">A LITTLE EXTRA WITH EVERY DELIVERY</span><strong>Every delivered order brings you closer to a reward.</strong><p>Shop what you need, receive your order, and watch your points grow. Your progress is always here.</p></div>
+  </div>
   <div class="customer-rewards-balance"><span>Available points</span><strong id="customer-reward-points">0</strong><small id="customer-reward-status">Earn 1 point for every K10 spent on an order once it is delivered. 100 points are worth K10.</small></div>
+  <div class="customer-reward-how">
+    <div class="customer-reward-how-heading"><span>YOUR REWARDS JOURNEY</span><strong>Three simple steps</strong></div>
+    <div class="customer-reward-steps">
+      <article><span class="customer-reward-step-icon reward-step-shop" aria-hidden="true"><i class="fa-solid fa-bag-shopping"></i></span><strong>1. Shop</strong><p>Choose accessories you love and place your order.</p></article>
+      <article><span class="customer-reward-step-icon reward-step-delivery" aria-hidden="true"><i class="fa-solid fa-truck-fast"></i></span><strong>2. Get delivered</strong><p>Your eligible order earns points after it is delivered.</p></article>
+      <article><span class="customer-reward-step-icon reward-step-gift" aria-hidden="true"><i class="fa-solid fa-gift"></i></span><strong>3. Build rewards</strong><p>Every 100 points are worth K10 in reward value.</p></article>
+    </div>
+  </div>
   <div class="py2-reward-progress" aria-live="polite">
     <div class="py2-reward-progress-head"><div><strong id="py2-reward-progress-title">Your next reward milestone</strong><span id="py2-reward-progress-copy">Every delivered order moves your points balance forward.</span></div><strong id="py2-reward-progress-count">0 / 100 pts</strong></div>
     <div class="py2-reward-track" role="progressbar" aria-label="Progress to next 100-point reward milestone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="py2-reward-progress-bar"><span id="py2-reward-progress-fill"></span></div>
@@ -1892,7 +1904,7 @@ if(recoveryToken)restoreOrdersFromEmailLink(recoveryToken);
    if(!bar){
     bar=document.createElement("div");bar.className="py2-section-reward-milestone";
     bar.setAttribute("role","group");bar.setAttribute("aria-label","Your rewards milestone progress");
-    bar.innerHTML='<span class="py2-srm-label">YOUR REWARDS</span><span class="py2-srm-track" role="progressbar" aria-label="Progress to next 100 points" aria-valuemin="0" aria-valuemax="100"><span class="py2-srm-fill"></span></span><span class="py2-srm-count"></span>';
+    bar.innerHTML='<span class="py2-srm-label"><span aria-hidden="true">🎁</span> YOUR REWARDS</span><span class="py2-srm-track" role="progressbar" aria-label="Progress to next 100 points" aria-valuemin="0" aria-valuemax="100"><span class="py2-srm-fill"></span></span><span class="py2-srm-count"></span><button type="button" class="py2-srm-view" data-reward-jump>View rewards <span aria-hidden="true">→</span></button>';
     screen.insertBefore(bar,screen.firstChild);
    }
    const fill=bar.querySelector(".py2-srm-fill"),track=bar.querySelector(".py2-srm-track"),count=bar.querySelector(".py2-srm-count");
@@ -1909,6 +1921,13 @@ if(recoveryToken)restoreOrdersFromEmailLink(recoveryToken);
  if(pointsEl)new MutationObserver(syncBars).observe(pointsEl,{childList:true,characterData:true,subtree:true});
  syncBars();
  document.addEventListener("py2:rewards-updated",syncBars);
+ document.addEventListener("click",event=>{
+  const target=event.target instanceof Element?event.target:null;
+  const button=target&&target.closest("[data-reward-jump]");
+  if(!button)return;
+  const menuItem=document.querySelector('.py2-menu-item[data-screen="customer-rewards-section"]');
+  if(menuItem)menuItem.click();
+ });
 })();
 </script>
 <script src="/password-visibility.js" defer></script>
