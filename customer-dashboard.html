@@ -787,7 +787,49 @@ body>main{width:100%!important;max-width:none!important;min-height:100dvh!import
 #notice{width:min(1240px,100%);margin:0 auto 12px}
 #customer-dashboard-screen-host{width:min(1240px,100%);margin:0 auto}
 #customer-dashboard-screen-host>.py2-dashboard-screen{min-height:220px}
-@media(max-width:600px){body>main{padding:72px 10px 30px!important}}
+#customer-dashboard-screen-host>.py2-dashboard-screen{
+ border:1px solid #e3eaf3!important;border-radius:22px!important;
+ padding:clamp(18px,2.6vw,30px)!important;
+ background:linear-gradient(145deg,#fff 0%,#fbfdff 100%)!important;
+ box-shadow:0 14px 38px rgba(22,48,82,.07)!important;
+}
+#customer-dashboard-screen-host .py2-screen-heading{margin:0 0 22px;padding:0 0 17px;border-bottom:1px solid #edf1f6}
+#customer-dashboard-screen-host .py2-screen-kicker{display:inline-block;margin-bottom:7px;color:#16834b;font-size:10px;font-weight:900;letter-spacing:1.5px}
+#customer-dashboard-screen-host .py2-screen-heading h2{margin:0;color:#142b45;font-size:clamp(23px,3vw,30px);font-weight:900;letter-spacing:-.7px}
+#customer-dashboard-screen-host .py2-screen-heading p{margin:7px 0 0;color:#718096;font-size:13px;line-height:1.6}
+#customer-dashboard-screen-host #account-panel .order{
+ margin:14px 0 0;padding:18px;border:1px solid #e5ebf2;border-radius:17px;
+ background:#fff;box-shadow:0 5px 18px rgba(22,48,82,.045);
+ transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+#customer-dashboard-screen-host #account-panel .order:hover{border-color:#cbdced;box-shadow:0 10px 24px rgba(22,48,82,.08);transform:translateY(-1px)}
+#customer-dashboard-screen-host #account-panel .order-top{align-items:center}
+#customer-dashboard-screen-host #account-panel .number{color:#172f4d;font-size:16px;font-weight:900}
+#customer-dashboard-screen-host #account-panel .pill{
+ padding:6px 11px;border:1px solid #d9e9df;border-radius:99px;
+ background:#edf8f0;color:#167342;font-size:11px;font-weight:900;letter-spacing:.2px;
+}
+#customer-dashboard-screen-host #account-panel .item{padding:10px 0;border-bottom:1px solid #f0f3f7}
+#customer-dashboard-screen-host #account-panel .item:last-child{border-bottom:0}
+#customer-dashboard-screen-host #account-panel .item-thumb{width:58px;height:58px;flex-basis:58px;border-radius:12px;background:#f8fafc}
+#customer-dashboard-screen-host #account-panel .item-name{color:#263b54;font-size:13px}
+#customer-dashboard-screen-host #account-panel .order-bottom{padding-top:12px;border-top:1px solid #edf1f6}
+#customer-dashboard-screen-host #account-panel .total{color:#142b45;font-size:20px}
+#customer-dashboard-screen-host #account-panel .toolbar{gap:10px}
+#customer-dashboard-screen-host #account-panel [data-order-filter]{
+ border:1px solid #e0e7ef;border-radius:99px;padding:8px 13px;
+ background:#fff;color:#52657b;font-size:12px;font-weight:800;
+}
+#customer-dashboard-screen-host #account-panel [data-order-filter].active,
+#customer-dashboard-screen-host #account-panel [data-order-filter][aria-pressed="true"]{
+ border-color:#1769d2;background:#edf4ff;color:#1459b8;
+}
+#customer-dashboard-screen-host .empty{padding:44px 18px;border:1px dashed #d8e2ed;border-radius:16px;background:#f9fbfe}
+@media(max-width:600px){
+ body>main{padding:72px 10px 30px!important}
+ #customer-dashboard-screen-host>.py2-dashboard-screen{padding:17px!important;border-radius:17px!important}
+ #customer-dashboard-screen-host #account-panel .order{padding:14px}
+}
 </style><link rel="stylesheet" href="/customer-dashboard-shell.css?v=20261215-live-storefront-nav1">
 </head>
 <body>
@@ -1517,8 +1559,8 @@ function initDashboardSectionNavigation(){
   const node=document.getElementById(id);if(node){node.hidden=true;node.setAttribute("aria-hidden","true");}
  });
  const screens=[
-  ["account-analytics","Overview","▦"],
   ["account-panel","My orders","▤"],
+  ["account-analytics","Overview","▦"],
   ["customer-wishlist-section","Wishlist","♡"],
   ["customer-addresses-section","Delivery addresses","⌖"],
   ["customer-notifications-section","Notifications","♧"],
@@ -1594,11 +1636,11 @@ function initDashboardSectionNavigation(){
   activate("customer-profile-security-section");
   document.getElementById("customer-security-section")?.setAttribute("hidden","");
   document.getElementById("customer-preferences-section")?.setAttribute("hidden","");
- }else activate(screens.some(item=>item[0]===requested)?requested:"account-analytics");
+ }else activate(screens.some(item=>item[0]===requested)?requested:"account-panel");
  window.addEventListener("phoneya2:customer-authenticated",()=>{
   document.getElementById("customer-security-section")?.removeAttribute("hidden");
   document.getElementById("customer-preferences-section")?.removeAttribute("hidden");
-  activate("account-analytics");
+  activate("account-panel");
  },{once:true});
  document.documentElement.classList.remove("py2-customer-dashboard-booting");
  document.documentElement.classList.add("py2-customer-dashboard-ready");
