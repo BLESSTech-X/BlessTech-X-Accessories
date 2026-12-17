@@ -924,9 +924,9 @@ body>main{width:100%!important;max-width:none!important;min-height:100dvh!import
 </section>
 </section>
 <section id="customer-rewards-section" class="panel" aria-labelledby="customer-rewards-title">
-  <div class="toolbar"><div><h2 id="customer-rewards-title">Rewards & loyalty</h2><p class="muted" style="margin:0">Your future PhoneYa2 rewards will be tracked here.</p></div><button class="btn secondary" id="refresh-rewards" type="button">↻ Refresh</button></div>
-  <div class="customer-rewards-balance"><span>Available points</span><strong id="customer-reward-points">0</strong><small id="customer-reward-status">Rewards programme is being prepared. Points will only be issued under published earning rules.</small></div>
-  <div id="customer-reward-history" class="customer-notification-list"><div class="empty">Your rewards activity will appear here when the programme launches.</div></div>
+  <div class="toolbar"><div><h2 id="customer-rewards-title">Rewards & loyalty</h2><p class="muted" style="margin:0">Turn delivered orders into points and track the value you are building.</p></div><button class="btn secondary" id="refresh-rewards" type="button">↻ Refresh</button></div>
+  <div class="customer-rewards-balance"><span>Available points</span><strong id="customer-reward-points">0</strong><small id="customer-reward-status">Earn 1 point for every K10 spent on an order once it is delivered. 100 points are worth K10.</small></div>
+  <div id="customer-reward-history" class="customer-notification-list"><div class="empty">Your rewards activity will appear here as your orders are delivered. Your next delivered order can add to your points.</div></div>
 </section>
 <section id="customer-help-security-section" class="panel" aria-labelledby="customer-help-security-title">
   <h2 id="customer-help-security-title">Help, privacy & security</h2>
@@ -986,7 +986,7 @@ function readAccountWishlist(){
 function renderAccountWishlist(slugs){
  const host=$("customer-wishlist");if(!host)return;host.replaceChildren();
  const clearButton=$("clear-wishlist");if(clearButton)clearButton.disabled=!slugs.length;
- if(!slugs.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Your wishlist is empty. Save products from the shop and they’ll appear here.";const link=document.createElement("a");link.className="btn primary";link.href="/shop.html";link.textContent="Explore the shop";empty.append(document.createElement("br"),link);host.append(empty);return;}
+ if(!slugs.length){const empty=document.createElement("div");empty.className="empty";const title=document.createElement("strong");title.textContent="Start your personal shortlist";const copy=document.createElement("p");copy.textContent="Save accessories you like and compare them here whenever you are ready to buy.";const link=document.createElement("a");link.className="btn primary";link.href="/shop.html";link.textContent="Find something you’ll love";empty.append(title,copy,link);host.append(empty);return;}
  slugs.forEach(slug=>{
   const card=document.createElement("article");card.className="customer-wishlist-card";
   const href="/product.html?id="+encodeURIComponent(slug);
