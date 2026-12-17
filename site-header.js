@@ -109,6 +109,10 @@ const cats=document.querySelector('body>.cat-nav');
    .top-header .header-cart-cta .cart-word{font-size:11px!important}
    .top-header .hamburger{width:38px!important;height:38px!important;flex-basis:38px!important}
   }
+  .top-header-inner>.py2-notify-wrap{flex:0 0 42px!important;width:42px!important;min-width:42px!important;margin:0!important;position:relative!important;z-index:5002!important}
+  .top-header-inner>.py2-notify-wrap>.py2-notify-bell{width:42px!important;height:42px!important;min-width:42px!important;border-radius:11px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+  .top-header-inner>.py2-notify-wrap>.py2-notify-panel{z-index:6000!important}
+  @media(max-width:620px){.top-header-inner>.py2-notify-wrap{flex-basis:36px!important;width:36px!important;min-width:36px!important}.top-header-inner>.py2-notify-wrap>.py2-notify-bell{width:36px!important;height:36px!important;min-width:36px!important}}
   @media(max-width:370px){.top-header .header-cart-cta .cart-word{display:none!important}}
  `;
  document.head.appendChild(style);
