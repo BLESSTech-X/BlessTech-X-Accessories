@@ -1,0 +1,20 @@
+const HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"};
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:HEADERS});
+async function authorized(request,env){const {getAdminSession,sameOrigin}=await import("../_auth.js");return sameOrigin(request)&&!!(await getAdminSession(request,env));}
+const number=v=>Number(v||0);
+export async function onRequest({request,env}){
+ if(request.method!=="GET")return json({error:"Method not allowed."},405);
+ if(!await authorized(request,env))return json({error:"Administrator sign-in required."},401);
+ if(!env.DB)return json({error:"Cloudflare D1 database binding DB is not configured."},503);
+ const url=new URL(request.url),raw=Number(url.searchParams.get("days")||30),days=[7,30,90].includes(raw)?raw:30,modifier="-"+days+" days";
+ try{
+  const [summary,funnel,daily,products,searches]=await Promise.all([
+   env.DB.prepare("SELECT COUNT(*) AS events,COUNT(DISTINCT visitor_id) AS visitors,SUM(CASE WHEN event_type='purchase' THEN 1 ELSE 0 END) AS purchases FROM store_visitor_events WHERE datetime(created_at)>=datetime('now',?)").bind(modifier).first(),
+   env.DB.prepare("SELECT COUNT(DISTINCT CASE WHEN event_type IN ('product_view','search','cart_add','checkout_start','purchase') THEN visitor_id END) AS visitors,COUNT(DISTINCT CASE WHEN event_type='product_view' THEN visitor_id END) AS product_viewers,COUNT(DISTINCT CASE WHEN event_type='cart_add' THEN visitor_id END) AS cart_adders,COUNT(DISTINCT CASE WHEN event_type='checkout_start' THEN visitor_id END) AS checkout_visitors,COUNT(DISTINCT CASE WHEN event_type='purchase' THEN visitor_id END) AS purchasers,COUNT(CASE WHEN event_type='product_view' THEN 1 END) AS product_views,COUNT(CASE WHEN event_type='cart_add' THEN 1 END) AS cart_adds,COUNT(CASE WHEN event_type='checkout_start' THEN 1 END) AS checkout_starts FROM store_visitor_events WHERE datetime(created_at)>=datetime('now',?)").bind(modifier).first(),
+   env.DB.prepare("SELECT date(created_at) AS day,COUNT(*) AS events,COUNT(DISTINCT visitor_id) AS visitors,SUM(CASE WHEN event_type='purchase' THEN 1 ELSE 0 END) AS purchases FROM store_visitor_events WHERE datetime(created_at)>=datetime('now',?) GROUP BY date(created_at) ORDER BY day ASC").bind(modifier).all(),
+   env.DB.prepare("SELECT json_extract(payload_json,'$.slug') AS slug,SUM(CASE WHEN event_type='product_view' THEN 1 ELSE 0 END) AS views,SUM(CASE WHEN event_type='cart_add' THEN 1 ELSE 0 END) AS adds,COUNT(DISTINCT CASE WHEN event_type='product_view' THEN visitor_id END) AS interested_visitors FROM store_visitor_events WHERE datetime(created_at)>=datetime('now',?) AND event_type IN ('product_view','cart_add') AND json_valid(payload_json) AND COALESCE(json_extract(payload_json,'$.slug'),'')<>'' GROUP BY json_extract(payload_json,'$.slug') ORDER BY views DESC,adds DESC LIMIT 8").bind(modifier).all(),
+   env.DB.prepare("SELECT lower(trim(json_extract(payload_json,'$.query'))) AS query,COUNT(*) AS searches,COUNT(DISTINCT visitor_id) AS visitors FROM store_visitor_events WHERE datetime(created_at)>=datetime('now',?) AND event_type='search' AND json_valid(payload_json) AND COALESCE(trim(json_extract(payload_json,'$.query')),'')<>'' GROUP BY lower(trim(json_extract(payload_json,'$.query'))) ORDER BY searches DESC LIMIT 8").bind(modifier).all()
+  ]);
+  return json({success:true,days,generated_at:new Date().toISOString(),summary:{events:number(summary?.events),visitors:number(summary?.visitors),purchases:number(summary?.purchases)},funnel:Object.fromEntries(["visitors","product_viewers","cart_adders","checkout_visitors","purchasers","product_views","cart_adds","checkout_starts"].map(k=>[k,number(funnel?.[k])])),daily:daily.results||[],products:products.results||[],searches:searches.results||[]});
+ }catch(error){console.error("Conversion intelligence query failed:",String(error).slice(0,260));return json({error:"Conversion data could not be loaded. Confirm the storefront event table is available."},503);}
+}

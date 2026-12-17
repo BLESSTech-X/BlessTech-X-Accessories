@@ -473,4 +473,31 @@ try {
   fail('Customer identity validation failed: ' + error.message);
 }
 
+
+const conversionApi = fs.readFileSync(path.join(root, 'functions', 'api', 'admin-conversion-intelligence.js'), 'utf8');
+const conversionUi = fs.readFileSync(path.join(root, 'admin', 'command-center-conversion.js'), 'utf8');
+const commandCentre = fs.readFileSync(path.join(root, 'admin', 'command-center.html'), 'utf8');
+if (!conversionApi.includes('getAdminSession') || !conversionApi.includes('sameOrigin') ||
+    !conversionApi.includes('store_visitor_events') || !conversionApi.includes('COUNT(DISTINCT visitor_id)')) {
+  fail('Conversion Intelligence API must use admin authentication and aggregate privacy-safe visitor events.');
+}
+if (conversionApi.includes('customer_email') || conversionApi.includes('phone_number') || conversionApi.includes('delivery_address')) {
+  fail('Conversion Intelligence API must not retrieve customer contact or delivery details.');
+}
+if (!conversionUi.includes('window.PY2NativeConversion={mount}') ||
+    !conversionUi.includes('/api/admin-conversion-intelligence') ||
+    !conversionUi.includes('data-funnel') || !conversionUi.includes('data-searches')) {
+  fail('Conversion Intelligence module must register, load aggregate funnel data and show search insights.');
+}
+if (!commandCentre.includes("['conversion','Conversion','⌁']") ||
+    !commandCentre.includes('command-center-conversion.js') ||
+    !commandCentre.includes('targets.conversion')) {
+  fail('Conversion Intelligence must be registered inside the existing Command Centre workspace.');
+}
+try { new vm.Script(conversionUi, { filename: 'command-center-conversion.js' }); }
+catch (error) { fail('Conversion Intelligence JavaScript syntax failed: ' + error.message); }
+try { new vm.Script(conversionApi, { filename: 'admin-conversion-intelligence.js' }); }
+catch (error) { fail('Conversion Intelligence API JavaScript syntax failed: ' + error.message); }
+pass('Conversion Intelligence API authentication, aggregate privacy safeguards, dashboard module and Command Centre integration are present.');
+
 if (!process.exitCode) console.log('PhoneYa2 repository integrity checks passed.');
