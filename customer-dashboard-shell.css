@@ -230,3 +230,18 @@ body.py2-customer-drawer-mode #customer-dashboard-screen-host>.py2-dashboard-scr
  #customer-dashboard-screen-host .order{padding:9px!important}
  #py2-recent-orders-preview{padding:10px!important}
 }
+
+/* Order rows use explicit buttons instead of native details toggles for reliable iframe interaction. */
+#customer-dashboard-screen-host .order-list-card{display:block!important}
+#customer-dashboard-screen-host .order-list-summary,
+#py2-recent-orders-preview .order-list-summary{appearance:none!important;-webkit-appearance:none!important;width:100%!important;margin:0!important;border:0!important;background:transparent!important;color:inherit!important;font:inherit!important;text-align:left!important;cursor:pointer!important;touch-action:manipulation!important}
+#customer-dashboard-screen-host .order-list-summary:focus-visible,
+#py2-recent-orders-preview .order-list-summary:focus-visible{outline:3px solid #9bc8ff!important;outline-offset:-3px!important}
+#customer-dashboard-screen-host .order-list-card.is-open>.order-list-summary,
+#py2-recent-orders-preview .order-list-card.is-open>.order-list-summary{background:#f5f9ff!important;border-bottom:1px solid #e8eef6!important}
+#customer-dashboard-screen-host .order-expanded[hidden],
+#py2-recent-orders-preview .order-expanded[hidden]{display:none!important}
+#customer-dashboard-screen-host .order-expanded:not([hidden]),
+#py2-recent-orders-preview .order-expanded:not([hidden]){display:block!important}
+#customer-dashboard-screen-host .order-list-summary .view-full-label,
+#py2-recent-orders-preview .order-list-summary .view-full-label{pointer-events:none}
