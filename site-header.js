@@ -23,6 +23,7 @@ const cats=document.querySelector('body>.cat-nav');
 (function normalizeStoreHeader(){
  const bar=document.querySelector('body>.top-header');
  if(!bar)return;
+ bar.id='py2-store-header';
  let inner=bar.querySelector(':scope > .top-header-inner');
  if(!inner){inner=document.createElement('div');inner.className='top-header-inner';bar.replaceChildren(inner);}
  inner.innerHTML=`
