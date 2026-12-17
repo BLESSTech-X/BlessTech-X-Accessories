@@ -241,7 +241,7 @@ function ensureDesktopHeaderLogin(){
  login.dataset.customerNavDesktop="1";
  login.setAttribute("aria-label","Log in to your PhoneYa2 customer dashboard");
  login.innerHTML='<i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span data-customer-nav-label>LOGIN</span>';
- const anchor=header.querySelector(".header-cart-cta, .hamburger, .community-notification-button, .community-menu-wrap");
+ const anchor=header.querySelector(".header-cart-cta")||header.querySelector(".hamburger, .community-notification-button, .community-menu-wrap");
  if(anchor)header.insertBefore(login,anchor);
  else header.appendChild(login);
 }
