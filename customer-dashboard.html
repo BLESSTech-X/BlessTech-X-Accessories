@@ -1635,7 +1635,10 @@ function initDashboardSectionNavigation(){
   activate("customer-profile-security-section");
   document.getElementById("customer-security-section")?.setAttribute("hidden","");
   document.getElementById("customer-preferences-section")?.setAttribute("hidden","");
- }else activate(screens.some(item=>item[0]===requested)?requested:"account-panel");
+ }else {
+  // Always open the customer dashboard on My Orders, even if an older link or saved URL points to Overview.
+  activate("account-panel");
+ }
  window.addEventListener("phoneya2:customer-authenticated",()=>{
   document.getElementById("customer-security-section")?.removeAttribute("hidden");
   document.getElementById("customer-preferences-section")?.removeAttribute("hidden");
