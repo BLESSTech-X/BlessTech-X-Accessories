@@ -105,4 +105,17 @@
   window.addEventListener("phoneya2:cart-updated", () => { refresh(); syncRemoteCart(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", refresh);
   else refresh();
+  window.addEventListener("load", refresh, { once: true });
+  // The shared header is normalized after this script on several pages.
+  // Observe its mount so newly-created badge nodes always receive the real cart total.
+  const headerMount = document.querySelector("body>.top-header");
+  if (headerMount && "MutationObserver" in window) {
+    let queued = false;
+    const observer = new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; refresh(); });
+    });
+    observer.observe(headerMount, { childList: true, subtree: true });
+  }
 })();
