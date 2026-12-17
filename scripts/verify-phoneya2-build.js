@@ -500,4 +500,20 @@ try { new vm.Script(conversionApi.replace(/^export\s+/m, ''), { filename: 'admin
 catch (error) { fail('Conversion Intelligence API JavaScript syntax failed: ' + error.message); }
 pass('Conversion Intelligence API authentication, aggregate privacy safeguards, dashboard module and Command Centre integration are present.');
 
+
+const checkoutTrust = fs.readFileSync(path.join(root, 'checkout.html'), 'utf8');
+const contactTrust = fs.readFileSync(path.join(root, 'contact.html'), 'utf8');
+if (!checkoutTrust.includes('checkout-confidence') ||
+    !checkoutTrust.includes('No payment is taken on this page') ||
+    !checkoutTrust.includes('MTN or Airtel Money, bank transfer, or cash on delivery within Lusaka') ||
+    !checkoutTrust.includes('/return-policy.html')) {
+  fail('Checkout must clearly explain pending-order confirmation, accepted payment options and the published return policy.');
+}
+if (contactTrust.includes('same-day delivery within Lusaka') ||
+    contactTrust.includes('no questions asked') ||
+    !contactTrust.includes('eligible under our <a href="/return-policy.html">Return & Refund Policy</a>')) {
+  fail('Contact FAQs must not promise unsupported same-day delivery or unconditional refunds, and must link to the actual return policy.');
+}
+pass('Checkout reassurance and customer FAQs align with the published payment, delivery and return terms.');
+
 if (!process.exitCode) console.log('PhoneYa2 repository integrity checks passed.');
