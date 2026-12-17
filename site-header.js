@@ -10,6 +10,80 @@ const header=document.querySelector('body>.top-header');
 const tabs=location.pathname.startsWith('/community')?document.querySelector('body>nav.py2-quick-tabs'):null;
 if(tabs)tabs.remove();
 const cats=document.querySelector('body>.cat-nav');
+
+/* PhoneYa2 shared storefront header system.
+   Keep page markup and existing cart/search actions intact; this file owns the
+   common header geometry, brand treatment, controls, and responsive behaviour. */
+(function installSharedStoreHeader(){
+ if(document.getElementById('py2-shared-store-header-style'))return;
+ const style=document.createElement('style');
+ style.id='py2-shared-store-header-style';
+ style.textContent=`
+  body>.top-header{
+   position:sticky!important;top:0!important;z-index:1200!important;
+   width:100%!important;background:#fff!important;
+   border-bottom:1px solid #e5eaf1!important;
+   box-shadow:0 3px 18px rgba(16,35,62,.075)!important;
+  }
+  body>.top-header>.top-header-inner{
+   width:min(100%,1280px)!important;min-height:68px!important;height:auto!important;
+   margin:0 auto!important;padding:8px 18px!important;box-sizing:border-box!important;
+   display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+   gap:clamp(8px,1.35vw,18px)!important;
+  }
+  .top-header .logo-wrap{
+   display:flex!important;align-items:center!important;gap:9px!important;
+   flex:0 0 auto!important;min-width:0!important;text-decoration:none!important;
+  }
+  .top-header .logo-img{width:44px!important;height:44px!important;object-fit:contain!important;border-radius:10px!important}
+  .top-header .logo-brand-name{font:800 17px/1.05 Syne,system-ui,sans-serif!important;color:#172033!important;white-space:nowrap!important}
+  .top-header .logo-brand-sub{font:750 9px/1.2 system-ui,sans-serif!important;letter-spacing:1.25px!important;color:#718096!important;margin-top:4px!important}
+  .top-header .header-search{flex:1 1 220px!important;min-width:100px!important;max-width:520px!important}
+  .top-header .header-search .search-box{height:42px!important;border:1.5px solid #e16a2d!important;border-radius:11px!important;overflow:hidden!important}
+  .top-header .header-search input{min-width:0!important;height:100%!important;font:500 13px/1.2 'DM Sans',system-ui,sans-serif!important}
+  .top-header .header-search button{min-width:44px!important;background:#f06423!important;color:#fff!important}
+  .top-header .desktop-header-menu,.top-header .desk-nav{
+   display:flex!important;align-items:center!important;justify-content:center!important;
+   gap:clamp(2px,.5vw,8px)!important;flex:0 1 auto!important;margin-left:auto!important;min-width:0!important
+  }
+  .top-header .desktop-header-menu a,.top-header .desk-nav a,.top-header .dnav-link{
+   display:inline-flex!important;align-items:center!important;justify-content:center!important;
+   gap:7px!important;min-height:38px!important;padding:7px 10px!important;
+   border-radius:9px!important;color:#526176!important;font:700 12px/1.2 'DM Sans',system-ui,sans-serif!important;
+   text-decoration:none!important;white-space:nowrap!important;transition:background .16s,color .16s!important
+  }
+  .top-header .desktop-header-menu a:hover,.top-header .desk-nav a:hover,.top-header .dnav-link:hover,
+  .top-header .dnav-link.active{background:#f1f6fc!important;color:#155fc0!important}
+  .top-header .header-cart-cta{
+   display:inline-flex!important;align-items:center!important;justify-content:center!important;
+   gap:7px!important;min-height:42px!important;padding:8px 12px!important;flex:0 0 auto!important;
+   border:1px solid #ffd3bd!important;border-radius:11px!important;background:#fff5ef!important;
+   color:#b84412!important;font:800 12px/1.1 'DM Sans',system-ui,sans-serif!important;text-decoration:none!important;
+   white-space:nowrap!important
+  }
+  .top-header .cart-count{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:19px!important;height:19px!important;padding:0 5px!important;border-radius:20px!important;background:#f06423!important;color:#fff!important;font:850 10px/1 system-ui,sans-serif!important}
+  .top-header .hamburger{display:none!important;flex:0 0 40px!important;width:40px!important;height:40px!important;align-items:center!important;justify-content:center!important;border:1px solid #e2e8f0!important;border-radius:10px!important;background:#fff!important;color:#1c3556!important;font-size:19px!important}
+  @media(max-width:980px){
+   body>.top-header>.top-header-inner{gap:9px!important;padding:8px 12px!important}
+   .top-header .desktop-header-menu,.top-header .desk-nav{display:none!important}
+   .top-header .hamburger{display:inline-flex!important}
+   .top-header .header-search{max-width:none!important}
+  }
+  @media(max-width:620px){
+   body>.top-header>.top-header-inner{min-height:60px!important;padding:7px 10px!important;gap:8px!important}
+   .top-header .logo-img{width:39px!important;height:39px!important}
+   .top-header .logo-brand-name{font-size:15px!important}
+   .top-header .logo-brand-sub{font-size:8px!important;letter-spacing:1px!important}
+   .top-header .header-search{display:none!important}
+   .top-header .header-cart-cta{min-height:39px!important;padding:7px 9px!important;gap:5px!important}
+   .top-header .header-cart-cta .cart-word{font-size:11px!important}
+   .top-header .hamburger{width:38px!important;height:38px!important;flex-basis:38px!important}
+  }
+  @media(max-width:370px){.top-header .header-cart-cta .cart-word{display:none!important}}
+ `;
+ document.head.appendChild(style);
+})();
+
 let measureFrame=0;
 function measure(){cancelAnimationFrame(measureFrame);measureFrame=requestAnimationFrame(()=>{const hh=header?Math.ceil(header.getBoundingClientRect().height):72;const th=tabs?Math.ceil(tabs.getBoundingClientRect().height):0;root.style.setProperty('--py2-header-height',hh+'px');root.style.setProperty('--py2-tabs-height',th+'px');body.style.setProperty('padding-top',(hh+th)+'px','important');if(cats)cats.style.setProperty('top',(hh+th)+'px','important')});}
 measure();window.addEventListener('resize',measure,{passive:true});window.addEventListener('load',measure,{once:true});if('ResizeObserver'in window){const ro=new ResizeObserver(measure);if(header)ro.observe(header);if(tabs)ro.observe(tabs);}
