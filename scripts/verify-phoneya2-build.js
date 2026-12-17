@@ -244,8 +244,8 @@ try {
   };
   try {
     const activate = vm.runInNewContext('(' + activation + ')', activationContext);
-    for (const id of ['overview','actions','money','analytics','orders','inventory','network','agents','health','resources','notifications','communications','comments','content','campaigns']) activate(id, false);
-    pass('All 15 visible Command Centre tabs activate without scope errors.');
+    for (const id of ['overview','actions','money','analytics','conversion','orders','inventory','network','agents','health','resources','notifications','communications','comments','content','campaigns']) activate(id, false);
+    pass('All 16 visible Command Centre tabs activate without scope errors.');
   } catch (error) {
     fail('Command Centre tab activation runtime smoke test failed: ' + error.message);
   }
@@ -496,7 +496,7 @@ if (!commandCentre.includes("['conversion','Conversion','⌁']") ||
 }
 try { new vm.Script(conversionUi, { filename: 'command-center-conversion.js' }); }
 catch (error) { fail('Conversion Intelligence JavaScript syntax failed: ' + error.message); }
-try { new vm.Script(conversionApi, { filename: 'admin-conversion-intelligence.js' }); }
+try { new vm.Script(conversionApi.replace(/^export\\s+/m, ''), { filename: 'admin-conversion-intelligence.js' }); }
 catch (error) { fail('Conversion Intelligence API JavaScript syntax failed: ' + error.message); }
 pass('Conversion Intelligence API authentication, aggregate privacy safeguards, dashboard module and Command Centre integration are present.');
 
