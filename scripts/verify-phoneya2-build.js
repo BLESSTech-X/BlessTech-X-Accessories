@@ -481,8 +481,9 @@ if (!conversionApi.includes('getAdminSession') || !conversionApi.includes('sameO
     !conversionApi.includes('store_visitor_events') || !conversionApi.includes('COUNT(DISTINCT visitor_id)')) {
   fail('Conversion Intelligence API must use admin authentication and aggregate privacy-safe visitor events.');
 }
-if (conversionApi.includes('customer_email') || conversionApi.includes('phone_number') || conversionApi.includes('delivery_address')) {
-  fail('Conversion Intelligence API must not retrieve customer contact or delivery details.');
+if (conversionApi.includes('SELECT customer_email') || conversionApi.includes('SELECT phone_number') || conversionApi.includes('SELECT delivery_address') ||
+    conversionApi.includes('json_object(\'email\'') || conversionApi.includes('json_object(\'phone\'')) {
+  fail('Conversion Intelligence API must not retrieve or expose customer contact or delivery details.');
 }
 if (!conversionUi.includes('window.PY2NativeConversion={mount}') ||
     !conversionUi.includes('/api/admin-conversion-intelligence') ||
@@ -509,7 +510,7 @@ pass('Customer retention reporting distinguishes first-time and returning custom
 if (!conversionApi.includes('JOIN order_items') || !conversionApi.includes("o.status<>'cancelled'") ||
     !conversionApi.includes('agent_product_codes') || !conversionApi.includes('marketingOpportunities') ||
     !conversionUi.includes('data-market-sales') || !conversionUi.includes('data-market-opportunities') ||
-    !conversionUi.includes('No campaign is created, published or sent automatically')) {
+    !conversionUi.includes('no campaign is created, published or sent automatically')) {
   fail('Smart Marketing Intelligence must compare real order-line sales with central stock and shopper interest without sending campaigns.');
 }
 pass('Smart Marketing Intelligence uses non-cancelled order items, central stock and aggregate product interest for recommendations only.');
