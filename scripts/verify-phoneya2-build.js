@@ -501,6 +501,18 @@ catch (error) { fail('Conversion Intelligence API JavaScript syntax failed: ' + 
 pass('Conversion Intelligence API authentication, aggregate privacy safeguards, dashboard module and Command Centre integration are present.');
 
 
+
+if (!conversionApi.includes('store_cart_sessions') || !conversionApi.includes('checkoutDrops') ||
+    !conversionApi.includes('stale_products') || !conversionApi.includes("datetime(updated_at)<datetime('now','-24 hours')")) {
+  fail('Cart recovery reporting must aggregate active/stale saved carts and mature checkout drop-offs.');
+}
+if (!conversionUi.includes('data-saved-carts') || !conversionUi.includes('data-stale-carts') ||
+    !conversionUi.includes('data-checkout-drops') || !conversionUi.includes('data-stale-products') ||
+    !conversionUi.includes('No email or SMS is sent from this report')) {
+  fail('Conversion Intelligence must show transparent, privacy-safe cart recovery insights without sending reminders.');
+}
+pass('Cart abandonment reporting uses saved cart snapshots, 24-hour inactivity and aggregate checkout drop-offs.');
+
 const checkoutTrust = fs.readFileSync(path.join(root, 'checkout.html'), 'utf8');
 const contactTrust = fs.readFileSync(path.join(root, 'contact.html'), 'utf8');
 if (!checkoutTrust.includes('checkout-confidence') ||
