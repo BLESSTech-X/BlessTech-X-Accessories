@@ -91,12 +91,14 @@ for (const [label, file, tokens] of [
   if (tokens.every(token => source.includes(token))) console.log('PASS', label);
 }
 const nativeModule = fs.readFileSync(path.join(root, 'admin/command-center-agents.js'), 'utf8');
-const runnerMatch = nativeModule.match(/const runnerCode=("(?:\\\\.|[^"\\\\])*");/s);
-if (!runnerMatch) {
+const runnerStart = nativeModule.indexOf('const runnerCode=');
+const runnerEnd = runnerStart < 0 ? -1 : nativeModule.indexOf('";\\nfunction mount', runnerStart);
+if (runnerStart < 0 || runnerEnd < 0) {
   console.error('FAIL Command Centre Agent Network runner source is missing.');
   failed = true;
 } else {
-  const runnerSource = JSON.parse(runnerMatch[1]);
+  const runnerLiteral = nativeModule.slice(runnerStart + 'const runnerCode='.length, runnerEnd + 1);
+  const runnerSource = JSON.parse(runnerLiteral);
   const syntax = spawnSync(process.execPath, ['--input-type=module', '--check'], {
     input: runnerSource,
     encoding: 'utf8'
