@@ -45,7 +45,7 @@ for (const [label, token] of [
   ['leaderboard loader retries after an authentication or network failure', 'id="retryAgentLeaderboard"'],
   ['private agents are anonymised in activity notifications', "ELSE 'Private agent' END display_name"]
 ]) {
-  const source = label.startsWith('leaderboard') ? fs.readFileSync(path.join(root, 'agents/network.html'), 'utf8') : api;
+  const source = label === 'leaderboard includes active agents without profile rows' || label === 'private agents are anonymised in activity notifications' ? api : fs.readFileSync(path.join(root, 'agents/network.html'), 'utf8');
   if (!source.includes(token)) {
     console.error('FAIL', label);
     failed = true;
