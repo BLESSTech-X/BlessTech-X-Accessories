@@ -71,7 +71,7 @@ for (const [label, file, tokens] of [
   ['agent network wallet interface', 'agents/network.html', ['networkWithdrawalForm', 'networkWalletAvailable', 'networkRewardHistory']],
   ['network recovery is applied before withdrawal reservation', 'functions/api/agent-network.js', ['await applyAgentNetworkRecoveries(db,agentId)', 'await applyAgentNetworkRecoveries(db,agent.agent_id)']],
   ['admin network rewards interface', 'agents/admin-network.html', ['network-rewards', 'saveNetworkRewards', 'data-network-payout']],
-  ['agent applications require admin approval', 'functions/api/agent-network.js', ['referrers===\\"1\\"', "'pending',NULL,'',", 'if(a.status==="pending")return fail', 'agent-recruit-applied:']],
+  ['agent applications require admin approval', 'functions/api/agent-network.js', ['url.searchParams.get("referrers")', "'pending',NULL,'',", 'if(a.status==="pending")return fail', 'agent-recruit-applied:']],
   ['referral ownership is created only after approval', 'functions/api/agent-network-admin.js', ['referred_by_agent_id', 'INSERT OR IGNORE INTO agent_network_relationships', 'agent-recruit-approved:', 'agent-recruit-rejected:']],
   ['agent signup offers an active-agent referral selector', 'agents/network.html', ['id="invitedBy"', 'loadAgentReferrers()', 'invited_by:$("invitedBy").value', 'Your application has been submitted']],
   ['agent notifications are acknowledged and refreshed', 'agents/network.html', ['acknowledgeAgentNotice', 'notification.read', 'showRecentAgentNotifications();}catch{}finally', 'py2-agent-seen-store-']],
