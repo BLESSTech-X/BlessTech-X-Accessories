@@ -1554,10 +1554,11 @@ async function showRecentAgentNotifications(){
  }catch{}finally{agentSpotlightLoading=false;}
 }
 $("agentActivityToast").onclick=e=>{if(e.target.closest("#agentActivityDismiss"))return;tab("notifications");const item=window.py2ToastItem||(window.py2AgentNotifications||[]).find(x=>String(x.id||x.event_key)===String(e.currentTarget.dataset.eventId));if(item)window.py2OpenNotification(item);};
-let lastWorkspaceRefresh=Date.now(),workspaceRefreshBusy=false;
-async function refreshWorkspaceQuietly(){if(workspaceRefreshBusy||document.hidden||!data)return;const tag=document.activeElement?.tagName;if(["INPUT","TEXTAREA","SELECT"].includes(tag))return;workspaceRefreshBusy=true;try{agentNetworkRankPromise=null;await load();await loadNetworkDashboard(true);lastWorkspaceRefresh=Date.now();showRecentAgentNotifications();}catch{}finally{workspaceRefreshBusy=false;}}
-setInterval(()=>{if(Date.now()-lastWorkspaceRefresh>=30000)refreshWorkspaceQuietly();},10000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&data&&Date.now()-lastWorkspaceRefresh>30000)refreshWorkspaceQuietly();});
+/* Activity checks must never reload the workspace or interrupt section rendering. */
+let agentActivityPoll=null;
+function startAgentActivityPolling(){if(agentActivityPoll)clearInterval(agentActivityPoll);agentActivityPoll=setInterval(()=>{if(!document.hidden&&data)showRecentAgentNotifications();},60000);}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&data)showRecentAgentNotifications();});
+
 function commissionRulesMarkup(){const bands=Array.isArray(data?.commission?.bands)?[...data.commission.bands].sort((a,b)=>Number(a.up_from_minor||0)-Number(b.up_from_minor||0)):[];if(!bands.length)return '<p class="muted">Commission rates are not configured yet. Please contact PhoneYa2 support.</p>';return '<div class="commission-rules">'+bands.map((x,i)=>'<div class="commission-rule"><span><b>Price from '+money(Number(x.up_from_minor||0))+'</b><small>'+(i===0?'Starting price level':'Applies until the next price level')+'</small></span><strong>'+Number(x.rate||0).toLocaleString("en-ZM",{maximumFractionDigits:2})+'%</strong></div>').join("")+'</div><p class="muted commission-note">A product’s selling price determines which price level applies. The displayed percentage is applied to the eligible sale amount. Higher price levels cannot have a higher commission rate. These rules refresh from the administrator’s saved settings.</p>';}
 function commissionExplanation(){const bands=Array.isArray(data?.commission?.bands)?[...data.commission.bands].sort((a,b)=>Number(a.up_from_minor||0)-Number(b.up_from_minor||0)):[];let band=bands[0];for(const item of bands){if(30000>=Number(item.up_from_minor||0))band=item;else break;}const rate=band?Number(band.rate||0):0;const estimate=Math.round(30000*rate/100);return 'Your product’s selling price selects its commission price level. The matching percentage is applied to the eligible sale amount, with no product-cost deduction. Example: a K300 product at '+rate.toLocaleString("en-ZM",{maximumFractionDigits:2})+'% earns an estimated '+money(estimate)+' commission per unit. Your estimated commission is credited to your earnings after PhoneYa2 approves your submitted sale.';}
 let networkLoadInProgress=false,networkLoaded=false;
@@ -1711,6 +1712,7 @@ function openAgentNotification(item){
 }
 function closeAgentDetail(){$("agentDetailOverlay").classList.add("hidden");}
 window.py2OpenNotification=openAgentNotification;
+startAgentActivityPolling();
 
 const activeNotificationFilter=window.py2NotificationFilter||"all";renderNotificationFilter(activeNotificationFilter);$("notificationFilters").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x.dataset.notificationFilter===activeNotificationFilter));renderNetworkDashboard();renderAgentMomentum();
 
