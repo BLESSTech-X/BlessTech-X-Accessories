@@ -92,7 +92,7 @@ for (const [label, file, tokens] of [
 }
 const nativeModule = fs.readFileSync(path.join(root, 'admin/command-center-agents.js'), 'utf8');
 const runnerStart = nativeModule.indexOf('const runnerCode=');
-const runnerEnd = runnerStart < 0 ? -1 : nativeModule.indexOf('";\\nfunction mount', runnerStart);
+const runnerEnd = runnerStart < 0 ? -1 : nativeModule.indexOf('";' + String.fromCharCode(10) + 'function mount', runnerStart);
 if (runnerStart < 0 || runnerEnd < 0) {
   console.error('FAIL Command Centre Agent Network runner source is missing.');
   failed = true;
