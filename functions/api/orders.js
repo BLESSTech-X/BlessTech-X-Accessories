@@ -240,6 +240,12 @@ async function createD1Order(env, customer, items, attribution = {}, rewards = {
     await env.DB.prepare("INSERT OR IGNORE INTO admin_notifications (id,event_key,category,event_type,title,message,priority,destination,related_id,related_label) VALUES (?,?,?,?,?,?,?,?,?,?)")
       .bind(crypto.randomUUID(),"order:"+id,"orders","new_order","New order received","Order "+orderNumber+" is awaiting review. Total: ZMW "+minorToMoney(totalMinor).toFixed(2)+".","high","/admin/orders.html",id,orderNumber).run();
   }catch(error){console.error("PhoneYa2 order notification could not be recorded:",String(error).slice(0,220));}
+  if(attribution.agent_code){
+    try{
+      await env.DB.prepare("INSERT OR IGNORE INTO agent_notifications(id,agent_id,event_key,title,message,destination) VALUES(?,?,?,?,?,?)")
+        .bind(crypto.randomUUID(),attribution.agent_code,"agent-order-attributed:"+id,"A customer ordered through your link","Order "+orderNumber+" was placed through your PhoneYa2 referral. Track its progress in My Sales. Commission becomes eligible only after delivery and PhoneYa2 review.","/agents/network.html?open=sales").run();
+    }catch(error){console.error("PhoneYa2 agent order notification could not be recorded:",String(error).slice(0,220));}
+  }
   return{id,order_number:orderNumber,total_amount:minorToMoney(totalMinor),subtotal_amount:minorToMoney(subtotalMinor),rewards_discount:minorToMoney(rewardDiscountMinor),rewards_points_redeemed:rewardPoints,currency:"ZMW",item_count:items.length,fulfilment_source:fulfilmentSource,fulfilment_agent_id:fulfilmentAgentId};
 }
 async function readD1Orders(env, options = {}) {
