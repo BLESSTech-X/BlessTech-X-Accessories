@@ -74,7 +74,7 @@ for (const [label, file, tokens] of [
   ['agent applications require admin approval', 'functions/api/agent-network.js', ['url.searchParams.get("referrers")', "'pending',NULL,'',", 'if(a.status==="pending")return fail', 'agent-recruit-applied:', 'agent-application:']],
   ['referral ownership is created only after approval', 'functions/api/agent-network-admin.js', ['referred_by_agent_id', 'INSERT OR IGNORE INTO agent_network_relationships', 'agent-recruit-approved:', 'agent-recruit-rejected:']],
   ['agent signup offers an active-agent referral selector', 'agents/network.html', ['id="invitedBy"', 'loadAgentReferrers()', 'invited_by:$("invitedBy").value', 'Your application has been submitted']],
-  ['agent notifications are acknowledged and refreshed', 'agents/network.html', ['acknowledgeAgentNotice', 'notification.read', 'showRecentAgentNotifications();}catch{}finally', 'py2-agent-seen-store-']],
+  ['agent notifications are acknowledged and refreshed', 'agents/network.html', ['acknowledgeAgentNotice', 'notification.read', 'startAgentActivityPolling', 'setInterval(()=>{if(!document.hidden&&data)showRecentAgentNotifications();},60000)', 'py2-agent-seen-store-']],
   ['admin application cards identify referral source', 'agents/admin-network.html', ['referred_by_name', 'Independent application', 'Referred by ']],
   ['Command Centre exposes agent communications', 'admin/command-center-agents.js', ['Agent communications', 'agent.broadcast', 'referred_by_name', 'broadcastAgentWrap', 'Send announcement']],
   ['agent growth calculator uses live reward settings', 'functions/api/agent-network.js', ['level1_rate_bps', 'level2_rate_bps', 'settings:{enabled:']],
