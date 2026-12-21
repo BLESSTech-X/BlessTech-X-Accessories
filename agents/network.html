@@ -1236,6 +1236,7 @@ function showRecentAgentNotifications(){
  if(agentNoticeQueue.length)showAgentNoticeAt(0);
 }
 $("agentNoticeNext").onclick=()=>{acknowledgeAgentNotice(agentNoticeQueue[agentNoticeIndex]);showAgentNoticeAt(agentNoticeIndex+1);};
+$("agentNoticeLink").onclick=()=>acknowledgeAgentNotice(agentNoticeQueue[agentNoticeIndex]);
 $("agentNoticeClose").onclick=closeAgentNoticePopup;
 $("agentNoticeOverlay").addEventListener("click",e=>{if(e.target===$("agentNoticeOverlay"))closeAgentNoticePopup();});
 let lastWorkspaceRefresh=Date.now(),workspaceRefreshBusy=false;
