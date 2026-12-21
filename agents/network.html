@@ -1227,6 +1227,72 @@ button:focus-visible,a:focus-visible{outline:3px solid #78aef0;outline-offset:3p
 .mn-footnote{padding:0 30px 22px!important;color:#8492a3!important;font-size:10px!important}
 @media(max-width:700px){.mn-intro{grid-template-columns:1fr;padding:25px 20px 18px}.mn-illustration{max-width:280px;margin-top:0}.mn-how,.mn-stats-area,.mn-team-area{padding:21px 18px}.mn-steps{gap:8px}.mn-step{padding:12px;min-height:170px}.mn-step-art{width:43px;height:43px}.mn-step-art svg{width:28px}.mn-step p{font-size:10px}.mn-summary{grid-template-columns:1fr}.mn-stat{padding:12px}.mn-stat strong{font-size:20px}.mn-next-step{align-items:flex-start;flex-wrap:wrap}.mn-next-step>div:nth-child(2){min-width:calc(100% - 58px)}.mn-next-step>.btn{margin-left:52px}.mn-invite-box{margin:15px 18px!important}.mn-calculator{margin:0 18px 17px}.mn-person-detail{grid-template-columns:repeat(2,minmax(0,1fr))}.mn-footnote{padding:0 18px 18px!important}}
 @media(max-width:420px){.mn-steps{grid-template-columns:1fr}.mn-step{min-height:0;display:grid;grid-template-columns:48px 1fr;column-gap:11px;align-items:center}.mn-step-art{grid-row:1/4;margin:0}.mn-step-no{top:12px;right:12px}.mn-step h4{align-self:end}.mn-step p{align-self:start;padding-right:20px}.mn-section-heading{align-items:flex-start;flex-direction:column}.mn-team-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.mn-team-filters button{font-size:10px;padding:8px 7px}}
+
+/* Agent Studio shared section polish + fixed-dock clearance */
+:root{--agent-radius:18px;--agent-border:#e4eaf3;--agent-ink:#203650;--agent-muted:#718198}
+body:has(#nav) main.wrap,
+body:has(#nav) .wrap{
+ padding-bottom:calc(116px + env(safe-area-inset-bottom))!important;
+}
+body:has(#nav){scroll-padding-bottom:calc(116px + env(safe-area-inset-bottom))}
+body:has(#nav) #app>section[id^="view-"]{
+ scroll-margin-bottom:calc(116px + env(safe-area-inset-bottom));
+}
+#view-products,#view-sale,#view-wallet,#view-sales,#view-leaderboard,#view-notifications{
+ border:1px solid var(--agent-border);
+ border-radius:var(--agent-radius);
+ background:#fff;
+ box-shadow:0 7px 24px rgba(28,52,82,.055);
+}
+#view-products,#view-sale,#view-wallet,#view-sales,#view-leaderboard,#view-notifications{
+ padding:clamp(17px,3vw,28px);
+}
+#view-products h2,#view-sale>h2,#view-wallet h2,#view-sales>h2,#view-leaderboard>h2,#view-notifications h2{
+ color:var(--agent-ink);
+ font-size:clamp(20px,2.4vw,25px);
+ line-height:1.2;
+ letter-spacing:-.45px;
+}
+#view-products .section-heading p,#view-sale>p,#view-sales>p,#view-leaderboard>p,#view-wallet .wallet-section-heading p,#view-notifications .notifications-heading p{
+ max-width:680px;
+ color:var(--agent-muted);
+ line-height:1.65;
+ font-size:13px;
+}
+#view-sale form,#view-profile form{max-width:820px}
+#view-products .product-tools input,
+#view-products .product-tools select,
+#view-sale input,#view-sale select,#view-sale textarea,
+#view-profile input,#view-profile select,#view-profile textarea{
+ border-radius:11px;
+ border-color:#dce5f0;
+ background:#fff;
+}
+#view-sale .field{margin:15px 0}
+#view-sale .field label,#view-profile .field label{color:#344d69;font-size:12px}
+#view-products .product-tools input:focus,
+#view-products .product-tools select:focus,
+#view-sale input:focus,#view-sale select:focus,#view-sale textarea:focus,
+#view-profile input:focus,#view-profile select:focus,#view-profile textarea:focus{
+ border-color:#8bb8f4;
+ box-shadow:0 0 0 3px #e8f1ff;
+ outline:0;
+}
+#view-sales #salesHistory:empty:after,
+#view-leaderboard #leaderboard:empty:after,
+#view-notifications #agentNotifications:empty:after{
+ content:"Nothing to show yet. Your activity will appear here.";
+ display:block;padding:22px;border:1px dashed #d8e3f0;border-radius:13px;
+ background:#f8fbff;color:#8291a4;text-align:center;font-size:12px;
+}
+@media(max-width:650px){
+ body:has(#nav) main.wrap,
+ body:has(#nav) .wrap{padding-bottom:calc(116px + env(safe-area-inset-bottom))!important}
+ #view-products,#view-sale,#view-wallet,#view-sales,#view-leaderboard,#view-notifications{
+  border-radius:15px;
+ }
+}
+
 </style></head><body><header class="top"><div class="top-main"><div class="brand"><img class="brand-logo" src="/icon-512x512.jpg" alt="PhoneYa2 logo"><div class="brand-copy"><b><span class="brand-name">PhoneYa2</span> <span class="brand-network">AGENT NETWORK</span></b><small>Sell smarter. Earn transparently.</small></div></div><div class="header-actions"><button id="logoutButton" class="logout-button" type="button">↪ Logout</button><div class="site-menu-wrap"><button id="siteMenuButton" class="site-menu-button" type="button" aria-expanded="false">☰ Menu</button><div id="siteMenu" class="site-menu hidden"><a href="/">PhoneYa2 Home</a><a href="/shop.html">Shop products</a><a href="/cart.html">Shopping cart</a><a href="/account.html">My account</a><a href="/blog.html">Blog</a><a href="/about.html">About PhoneYa2</a><a href="/contact.html">Contact us</a><a href="/partners/">Partner Network</a></div></div></div></div><nav class="header-nav" id="headerNav" aria-label="More agent tools"><button data-view="sales" aria-label="My sales"><span>▤</span>My Sales</button><button data-view="network" aria-label="My network"><span>◎</span>My Network</button><button data-view="leaderboard" aria-label="Leaderboard"><span>🏆</span>Ranks</button><button data-view="training" aria-label="Training"><span>📘</span>Learn</button><button data-view="notifications" class="alert-nav-button" aria-label="Notifications"><span>🔔</span>Alerts <b id="alertCount" class="alert-count" aria-live="polite">0</b></button></nav></header><main class="wrap">
 <section id="auth" class="auth-shell"><div class="auth-intro"><div class="auth-money-art" aria-hidden="true"><svg viewBox="0 0 760 340" role="presentation" focusable="false"><defs><linearGradient id="cashFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a7f3d0"/><stop offset="1" stop-color="#22c55e"/></linearGradient><linearGradient id="goldFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><g transform="translate(350 52) rotate(-12 130 75)"><rect x="0" y="0" width="250" height="145" rx="15" fill="url(#cashFill)" stroke="#d1fae5" stroke-width="5"/><rect x="17" y="16" width="216" height="113" rx="10" fill="none" stroke="#087f5b" stroke-width="4"/><circle cx="125" cy="72" r="38" fill="#087f5b" opacity=".9"/><text x="125" y="88" text-anchor="middle" font-size="48" font-weight="900" fill="#d1fae5">K</text><path d="M35 38h28M187 106h28" stroke="#087f5b" stroke-width="7" stroke-linecap="round"/></g><g transform="translate(455 185)"><ellipse cx="85" cy="95" rx="88" ry="18" fill="#fbbf24"/><path d="M0 70h170v25H0z" fill="url(#goldFill)" stroke="#fff1b2" stroke-width="4"/><path d="M12 45h146v25H12z" fill="url(#goldFill)" stroke="#fff1b2" stroke-width="4"/><path d="M28 20h118v25H28z" fill="url(#goldFill)" stroke="#fff1b2" stroke-width="4"/><g fill="#9a5b08" font-size="22" font-weight="900" text-anchor="middle"><text x="85" y="64">K</text><text x="85" y="89">K</text><text x="85" y="114">K</text></g></g><g transform="translate(270 190) rotate(-18)"><rect x="0" y="0" width="155" height="88" rx="10" fill="#bbf7d0" stroke="#ecfdf5" stroke-width="4"/><rect x="11" y="10" width="133" height="68" rx="7" fill="none" stroke="#15803d" stroke-width="3"/><circle cx="78" cy="44" r="22" fill="#15803d"/><text x="78" y="54" text-anchor="middle" font-size="28" font-weight="900" fill="#dcfce7">K</text></g><path d="M630 190l36-52 26 25 34-75" fill="none" stroke="#fde68a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M702 88l26 0-7 27" fill="none" stroke="#fde68a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><g fill="#fbbf24"><circle cx="325" cy="55" r="11"/><circle cx="690" cy="270" r="8"/><circle cx="395" cy="30" r="7"/></g></svg></div><div class="auth-intro-copy"><span class="auth-kicker">THE PHONEYA2 AGENT NETWORK</span><h1>Make Money with PhoneYa2</h1><p>Turn your connections into an opportunity. Share PhoneYa2 products, help customers place orders and earn commission on approved sales. Join for free, then track your sales and earnings from your personal dashboard.</p></div></div><div class="card auth"><h2>Welcome to your sales desk</h2><p class="muted">Log in to continue or create your free agent account to get started.</p><div class="tabs"><button id="loginTab" class="active">Log in</button><button id="signupTab">Create account</button></div><form id="authForm"><div id="signupFields" class="hidden"><div class="field"><label>Full name</label><input id="fullName" autocomplete="name"></div><div class="field"><label>Mobile number</label><input id="phone" autocomplete="tel"></div><div class="field"><label for="invitedBy">Who introduced you to PhoneYa2?</label><select id="invitedBy"><option value="">I joined independently</option></select><small class="muted">If another PhoneYa2 agent invited you, select their name. Your referral will be connected after your application is approved.</small></div></div><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="email"></div><div class="field"><label>Password</label><div class="password-entry"><input id="password" type="password" required minlength="10" autocomplete="current-password"><button class="btn light password-toggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div></div><button class="btn" id="authSubmit">Log in</button></form><p id="authMessage" class="muted"></p><button id="retryLoad" class="btn light hidden" type="button">Retry connection</button></div></section>
 <section id="publicProfile" class="card hidden"></section>
