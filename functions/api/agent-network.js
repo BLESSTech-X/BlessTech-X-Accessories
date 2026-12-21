@@ -175,6 +175,9 @@ if(action==="signup"){
   db.prepare("INSERT INTO agent_accounts(id,agent_id,referral_code,email,phone,password_salt,password_hash,status,approved_at,approved_by,referred_by_agent_id,referral_code_used,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',NULL,'',?,?,?,?)").bind(id,agentId,referral,email,phone,record.salt,record.hash,referrer?.agent_id||"",referrer?.referral_code||"",now,now),
   db.prepare("INSERT INTO agent_profiles(agent_id,display_name) VALUES(?,?)").bind(agentId,name)
  ]);
+ try{
+  await db.prepare("INSERT OR IGNORE INTO admin_notifications(id,event_key,category,event_type,title,message,priority,destination,related_id,related_label) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),"agent-application:"+agentId,"agents","agent_application_submitted","New agent application",name+" submitted an Agent Network application"+(referrer?" using "+referrer.agent_id+"'s invitation.":" independently.")+" Review the application in Command Centre → Agents.","high","/admin/command-center.html?tab=agents",agentId,name).run();
+ }catch(error){console.error("Agent application admin notification failed:",String(error).slice(0,180));}
  if(referrer){
   await db.prepare("INSERT OR IGNORE INTO agent_notifications(id,agent_id,event_key,title,message,destination) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),referrer.agent_id,"agent-recruit-applied:"+agentId,"A new agent applied through your invitation",name+" has submitted an application using your referral. PhoneYa2 will review it before adding them to your network.","/agents/network.html?open=network").run();
  }
