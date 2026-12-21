@@ -76,7 +76,7 @@ for (const [label, file, tokens] of [
   ['agent signup offers an active-agent referral selector', 'agents/network.html', ['id="invitedBy"', 'loadAgentReferrers()', 'invited_by:$("invitedBy").value', 'Your application has been submitted']],
   ['agent notifications are acknowledged and refreshed', 'agents/network.html', ['acknowledgeAgentNotice', 'notification.read', 'showRecentAgentNotifications();}catch{}finally', 'py2-agent-seen-store-']],
   ['admin application cards identify referral source', 'agents/admin-network.html', ['referred_by_name', 'Independent application', 'Referred by ']],
-  ['Command Centre exposes agent communications', 'admin/command-center-agents.js', ['data-view=\\\"communications\\\"', 'agent.broadcast', 'referred_by_name', 'Send announcement']],
+  ['Command Centre exposes agent communications', 'admin/command-center-agents.js', ['Agent communications', 'agent.broadcast', 'referred_by_name', 'Send announcement']],
   ['agent growth calculator uses live reward settings', 'functions/api/agent-network.js', ['level1_rate_bps', 'level2_rate_bps', 'settings:{enabled:']],
   ['agent network dashboard includes an earnings simulator', 'agents/network.html', ['networkEarningsSimulator', 'simNetworkTotal', 'Current reward rates:', 'Recruitment by itself does not earn commission']],
   ['administrator broadcast API supports targeted audiences', 'functions/api/agent-network-admin.js', ['agent.broadcast', 'audience==="inactive"', 'audience==="new"', 'audience==="selling"', 'admin-broadcast:']]
