@@ -1527,6 +1527,10 @@ async function showRecentAgentNotifications(){
   let candidates=(data?.notifications||[]).filter(x=>!x.read_at&&!seen.includes(String(x.id))).map(x=>({...x,source:"agent"}));
   const storeSeenKey="py2-agent-store-read-"+String(data?.agent?.agent_id||"guest");let storeSeen=[];try{storeSeen=JSON.parse(localStorage.getItem(storeSeenKey)||"[]");}catch{}
   candidates=candidates.concat((data?.storeNotifications||[]).filter(x=>!storeSeen.includes(String(x.event_key||x.id))&&!seen.includes(String(x.event_key||x.id))).map(x=>({...x,source:"phoneya2"})));
+  try{
+   const activityResponse=await fetch("/api/agent-network?activity=1",{credentials:"same-origin",cache:"no-store"});
+   if(activityResponse.ok){const activityData=await activityResponse.json();(activityData.activity||[]).forEach(event=>{const eventId="activity:"+event.event_id;if(seen.includes(eventId))return;candidates.push({id:eventId,event_key:eventId,source:"activity",title:(event.display_name||"A PhoneYa2 agent")+" made a verified sale",message:"Sold "+Number(event.quantity||1)+" × "+(event.product_name||"PhoneYa2 product")+". This approved activity contributes to the live network rankings.",image_url:event.profile_image_url||"",created_at:event.created_at,agent_id:event.agent_id,product_name:event.product_name,quantity:event.quantity});});}
+  }catch{}
   if(!candidates.length){
    const day=new Date().toISOString().slice(0,10),spotKey="leader:"+day;
    if(!seen.includes(spotKey)){
