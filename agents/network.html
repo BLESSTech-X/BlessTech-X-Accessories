@@ -1710,7 +1710,8 @@ function openAgentNotification(item){
  $("notificationSummary").textContent=allNotifications.filter(x=>!x.read_at).length+" unread · "+allNotifications.length+" total";
  overlay.classList.remove("hidden");
 }
-function closeAgentDetail(){$("agentDetailOverlay").classList.add("hidden");}
+function closeAgentDetail(){const overlay=$("agentDetailOverlay");if(overlay)overlay.classList.add("hidden");}
+window.closeAgentDetail=closeAgentDetail;
 window.py2OpenNotification=openAgentNotification;
 startAgentActivityPolling();
 
@@ -1740,7 +1741,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-view]");if(b)tab(b.da
 $("agentNotifications").onclick=e=>{const card=e.target.closest("[data-open-notification]");if(!card)return;const item=(window.py2AgentNotifications||[]).find(x=>String(x.id||x.event_key||x.created_at+"-"+x.title)===card.dataset.openNotification);if(item)window.py2OpenNotification(item);};
 $("agentNotifications").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-open-notification]")){e.preventDefault();e.target.click();}};
 $("markAllNotificationsRead").onclick=async()=>{const button=$("markAllNotificationsRead");button.disabled=true;button.textContent="Marking…";try{await api("notification.read_all");const key="py2-agent-store-read-"+String(data?.agent?.agent_id||"guest");const seen=JSON.parse(localStorage.getItem(key)||"[]");(data?.storeNotifications||[]).forEach(x=>{const id=String(x.event_key||x.id);if(!seen.includes(id))seen.push(id);});localStorage.setItem(key,JSON.stringify(seen.slice(-200)));await load();button.textContent="✓ All caught up";}catch(error){button.textContent="Try again";alert(error.message||"Could not mark notifications as read.");}finally{button.disabled=false;setTimeout(()=>{if(button.isConnected)button.textContent="✓ Mark all as read";},1800);}};
-$("agentDetailClose").onclick=closeAgentDetail;$("agentDetailOverlay").onclick=e=>{if(e.target===$("agentDetailOverlay"))closeAgentDetail();};
+$("agentDetailClose").onclick=()=>window.closeAgentDetail?.();$("agentDetailOverlay").onclick=e=>{if(e.target===$("agentDetailOverlay"))window.closeAgentDetail?.();};
 $("agentDetailBody").onclick=e=>{const b=e.target.closest("[data-gallery-image]");if(!b)return;const img=$("agentDetailMainImage");if(img)img.src=b.dataset.galleryImage;$("agentDetailBody").querySelectorAll("[data-gallery-image]").forEach(x=>x.classList.toggle("active",x===b));};
 $("agentActivityDismiss").onclick=()=>{$("agentActivityToast").classList.add("hidden");};
 $("notificationFilters").onclick=e=>{const b=e.target.closest("[data-notification-filter]");if(!b)return;window.py2NotificationFilter=b.dataset.notificationFilter;load().catch(()=>{});};$("fulfilmentOrders").onclick=async e=>{const b=e.target.closest("[data-fulfilment]");if(!b)return;try{const d=await api("fulfilment.update",{order_id:b.dataset.fulfilment,status:b.dataset.status});await load();alert(d.message);}catch(x){alert(x.message);}};
