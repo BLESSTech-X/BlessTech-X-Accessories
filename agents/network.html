@@ -1536,7 +1536,7 @@ async function showRecentAgentNotifications(){
    if(!seen.includes(spotKey)){
     const response=await fetch("/api/agent-network?leaderboard=1",{credentials:"same-origin",cache:"no-store"});
     if(response.ok){const result=await response.json(),rows=Array.isArray(result.leaderboard)?result.leaderboard:[],leader=rows[0];
-     if(leader)candidates.push({id:spotKey,event_key:spotKey,source:"spotlight",title:"PhoneYa2 network leader",message:(leader.display_name||"An agent")+" is leading with "+Number(leader.sales||0)+" approved personal sales and "+Number(leader.team_sales||0)+" approved team sales. Rank points: "+Number(leader.rank_score||0).toFixed(1)+".",image_url:leader.profile_image_url||"",created_at:new Date().toISOString()});
+     if(leader)candidates.push({id:spotKey,event_key:spotKey,source:"spotlight",title:"PhoneYa2 network leader",message:(leader.display_name||"An agent")+" is leading with "+Number(leader.sales||0)+" approved personal sales, "+Number(leader.direct_recruits||0)+" direct recruits and "+Number(leader.team_members||0)+" team members. Their team has "+Number(leader.team_sales||0)+" approved sales; rank points: "+Number(leader.rank_score||0).toFixed(1)+".",image_url:leader.profile_image_url||"",created_at:new Date().toISOString()});
     }
    }
   }
