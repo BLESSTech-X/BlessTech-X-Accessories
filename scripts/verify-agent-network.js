@@ -39,6 +39,18 @@ if (!api.includes("status='delivered'") ||
 } else {
   console.log('PASS public profile stats use verified sales and approved earnings.');
 }
+for (const [label, token] of [
+  ['leaderboard includes active agents without profile rows', 'FROM agent_accounts a LEFT JOIN agent_profiles p ON p.agent_id=a.agent_id LEFT JOIN network_sales ns'],
+  ['leaderboard is loaded after authenticated workspace restore', 'loadAgentLeaderboard();if(!networkLoaded)loadNetworkDashboard();'],
+  ['leaderboard loader retries after an authentication or network failure', 'id="retryAgentLeaderboard"'],
+  ['private agents are anonymised in activity notifications', "ELSE 'Private agent' END display_name"]
+]) {
+  const source = label.startsWith('leaderboard') ? fs.readFileSync(path.join(root, 'agents/network.html'), 'utf8') : api;
+  if (!source.includes(token)) {
+    console.error('FAIL', label);
+    failed = true;
+  } else console.log('PASS', label);
+}
 const admin = fs.readFileSync(path.join(root, 'functions/api/agent-network-admin.js'), 'utf8');
 for (const [label, token] of [
   ['admin session protection', 'getAdminSession(request,env)'],
