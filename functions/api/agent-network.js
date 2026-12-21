@@ -165,6 +165,7 @@ if(action==="signup"){
  const name=clean(body.full_name,120),email=clean(body.email,254).toLowerCase(),phone=clean(body.phone,40),password=String(body.password||""),invited=clean(body.invited_by,60).toUpperCase();
  if(name.length<2||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||phone.replace(/\\D/g,"").length<7||password.length<10)return fail("Enter your name, valid email, phone and a password of at least 10 characters.");
  if(await db.prepare("SELECT id FROM agent_accounts WHERE email=?").bind(email).first())return fail("An account with this email already exists.",409);
+ if(await db.prepare("SELECT id FROM agent_accounts WHERE phone=? AND status IN ('pending','active','suspended') LIMIT 1").bind(phone).first())return fail("An Agent Network account already uses this mobile number. Please sign in or contact PhoneYa2 support.",409);
  let referrer=null;
  if(invited){
   referrer=await db.prepare("SELECT agent_id,referral_code FROM agent_accounts WHERE status='active' AND (referral_code=? OR agent_id=?)").bind(invited,invited).first();
