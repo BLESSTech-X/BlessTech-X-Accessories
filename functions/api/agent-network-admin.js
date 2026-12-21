@@ -105,6 +105,7 @@ if(b.action==="agent.broadcast"){
  const title=String(b.title||"").trim().slice(0,100),message=String(b.message||"").trim().slice(0,1200),audience=String(b.audience||"all");
  if(title.length<3||message.length<5)return fail("Enter a clear announcement title and message.");
  if(!["all","inactive","new","selling","individual"].includes(audience))return fail("Choose a valid agent audience.");
+ if(audience==="individual"&&!String(b.agent_id||"").trim())return fail("Choose the agent who should receive this message.");
  let sql="SELECT a.agent_id FROM agent_accounts a WHERE a.status='active'";
  if(audience==="new")sql+=" AND a.created_at>=datetime('now','-30 days')";
  if(audience==="inactive")sql+=" AND NOT EXISTS(SELECT 1 FROM orders o WHERE o.agent_code=a.agent_id AND o.status='delivered' AND o.created_at>=datetime('now','-30 days')) AND NOT EXISTS(SELECT 1 FROM agent_sales s WHERE s.agent_id=a.agent_id AND s.status='verified' AND s.created_at>=datetime('now','-30 days'))";
