@@ -79,7 +79,9 @@ for (const [label, file, tokens] of [
   ['Command Centre exposes agent communications', 'admin/command-center-agents.js', ['Agent communications', 'agent.broadcast', 'referred_by_name', 'Send announcement']],
   ['agent growth calculator uses live reward settings', 'functions/api/agent-network.js', ['level1_rate_bps', 'level2_rate_bps', 'settings:{enabled:']],
   ['agent network dashboard includes an earnings simulator', 'agents/network.html', ['networkEarningsSimulator', 'simNetworkTotal', 'Current reward rates:', 'Recruitment by itself does not earn commission']],
-  ['administrator broadcast API supports targeted audiences', 'functions/api/agent-network-admin.js', ['agent.broadcast', 'audience==="inactive"', 'audience==="new"', 'audience==="selling"', 'admin-broadcast:']]
+  ['administrator broadcast API supports targeted audiences', 'functions/api/agent-network-admin.js', ['agent.broadcast', 'audience==="inactive"', 'audience==="new"', 'audience==="selling"', 'admin-broadcast:']],
+  ['online referral orders notify the selling agent', 'functions/api/orders.js', ['agent-order-attributed:', 'A customer ordered through your link', 'agent_notifications']],
+  ['approved network rewards notify upline agents', 'functions/api/agent-network-admin.js', ['network-reward:sale:', 'network-reward:order:', 'Your network generated a reward']]
 ]) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   for (const token of tokens) {
