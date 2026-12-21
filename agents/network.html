@@ -1245,7 +1245,7 @@ function showAgentNoticeAt(index){
  const dialog=$("agentNoticeOverlay").querySelector(".agent-notice-dialog");if(dialog)dialog.classList.toggle("agent-notice-spotlight",item.source==="spotlight");
  const kicker=$("agentNoticeOverlay").querySelector(".agent-notice-kicker");if(kicker)kicker.textContent=item.source==="spotlight"?"NETWORK SPOTLIGHT":"PHONEYA2 NOTIFICATION";
  const text=String(item.message||"");
- const image=item.image_url||item.hero_image_url||item.image||item.thumbnail_url||"/assets/images/phoneya2-notification.svg";
+ const image=item.image_url||item.hero_image_url||item.image||item.thumbnail_url||(item.source==="spotlight"?"":"/assets/images/phoneya2-notification.svg");
  const safeImage=/^(https:\/\/|\/)/i.test(String(image))?String(image):"";
  const icons={phoneya2:"📣",store:"📣",announcement:"📣",system:"⚙️",sales:"💰",agent:"👤",spotlight:"🏆"};
  const icon=icons[category]||"🔔";
