@@ -75,7 +75,11 @@ for (const [label, file, tokens] of [
   ['referral ownership is created only after approval', 'functions/api/agent-network-admin.js', ['referred_by_agent_id', 'INSERT OR IGNORE INTO agent_network_relationships', 'agent-recruit-approved:', 'agent-recruit-rejected:']],
   ['agent signup offers an active-agent referral selector', 'agents/network.html', ['id="invitedBy"', 'loadAgentReferrers()', 'invited_by:$("invitedBy").value', 'Your application has been submitted']],
   ['agent notifications are acknowledged and refreshed', 'agents/network.html', ['acknowledgeAgentNotice', 'notification.read', 'showRecentAgentNotifications();}catch{}finally', 'py2-agent-seen-store-']],
-  ['admin application cards identify referral source', 'agents/admin-network.html', ['referred_by_name', 'Independent application', 'Referred by ']]
+  ['admin application cards identify referral source', 'agents/admin-network.html', ['referred_by_name', 'Independent application', 'Referred by ']],
+  ['Command Centre exposes agent communications', 'admin/command-center-agents.js', ['data-view=\\\"communications\\\"', 'agent.broadcast', 'referred_by_name', 'Send announcement']],
+  ['agent growth calculator uses live reward settings', 'functions/api/agent-network.js', ['level1_rate_bps', 'level2_rate_bps', 'settings:{enabled:']],
+  ['agent network dashboard includes an earnings simulator', 'agents/network.html', ['networkEarningsSimulator', 'simNetworkTotal', 'Current reward rates:', 'Recruitment by itself does not earn commission']],
+  ['administrator broadcast API supports targeted audiences', 'functions/api/agent-network-admin.js', ['agent.broadcast', 'audience==="inactive"', 'audience==="new"', 'audience==="selling"', 'admin-broadcast:']]
 ]) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   for (const token of tokens) {
@@ -85,6 +89,22 @@ for (const [label, file, tokens] of [
     }
   }
   if (tokens.every(token => source.includes(token))) console.log('PASS', label);
+}
+const nativeModule = fs.readFileSync(path.join(root, 'admin/command-center-agents.js'), 'utf8');
+const runnerMatch = nativeModule.match(/const runnerCode=("(?:\\\\.|[^"\\\\])*");/s);
+if (!runnerMatch) {
+  console.error('FAIL Command Centre Agent Network runner source is missing.');
+  failed = true;
+} else {
+  const runnerSource = JSON.parse(runnerMatch[1]);
+  const syntax = spawnSync(process.execPath, ['--input-type=module', '--check'], {
+    input: runnerSource,
+    encoding: 'utf8'
+  });
+  if (syntax.status !== 0) {
+    console.error('FAIL Command Centre Agent Network runner syntax:', syntax.stderr || syntax.stdout);
+    failed = true;
+  } else console.log('PASS Command Centre Agent Network runner syntax.');
 }
 for (const file of ['agents/network.html', 'agents/admin-network.html']) {
   const html = fs.readFileSync(path.join(root, file), 'utf8');
