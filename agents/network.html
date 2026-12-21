@@ -1189,11 +1189,24 @@ function authMessage(s,cls=""){ $("authMessage").className=cls;$("authMessage").
 let restoreInProgress=false;async function restoreDashboard(){if(restoreInProgress)return;restoreInProgress=true;const retry=$("retryLoad");retry.classList.add("hidden");retry.disabled=true;authMessage("Checking your saved session…","muted");try{await load();showRecentAgentNotifications();let view="home",scroll=0;try{view=new URLSearchParams(location.search).get("open")||sessionStorage.getItem("py2_agent_view")||"home";scroll=Number(sessionStorage.getItem("py2_agent_scroll")||0);}catch{}if(!["home","products","sale","wallet","sales","network","leaderboard","training","notifications","profile"].includes(view))view="home";tab(view,true);requestAnimationFrame(()=>window.scrollTo(0,scroll));}catch(e){if(e.status===401){document.body.classList.add("agent-auth-page");$("auth").classList.remove("hidden");$("app").classList.add("hidden");authMessage("Please log in to access your sales desk.","muted");}else{authMessage(e.message||"Your workspace could not load. Check your connection and retry.","err");retry.classList.remove("hidden");}}finally{retry.disabled=false;restoreInProgress=false;}}$("retryLoad").onclick=()=>restoreDashboard();if(!initialQuery.has("profile"))restoreDashboard();
 async function load(){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);let r;try{r=await fetch("/api/agent-network",{credentials:"same-origin",cache:"no-store",signal:controller.signal});}catch(error){if(error.name==="AbortError")throw new Error("The Agent Network server did not respond within 15 seconds. Check your connection, then try again.");throw new Error("Could not connect to the Agent Network server. Check your connection, then try again.");}finally{clearTimeout(timeout);}let d={};try{d=await r.json();}catch{}if(!r.ok){const error=new Error(d.error||(r.status===401?"Your session has expired. Please log in again.":"Could not restore your agent workspace (HTTP "+r.status+")."));error.status=r.status;throw error;}if(!d.workspace)throw new Error(d.error||"The agent workspace response was incomplete.");const cachedNetwork=data?.network;data=d.workspace;if(cachedNetwork)data.network=cachedNetwork;render();if(!networkLoaded)loadNetworkDashboard();}
 let agentNoticeQueue=[],agentNoticeIndex=0,agentNoticeTimer=null;
-function closeAgentNoticePopup(){if(agentNoticeTimer)clearTimeout(agentNoticeTimer);agentNoticeTimer=null;agentNoticeQueue=[];agentNoticeIndex=0;$("agentNoticeOverlay").classList.add("hidden");}
+function agentNoticeStoreKey(){return "py2-agent-seen-store-"+String(data?.agent?.agent_id||"guest");}
+function acknowledgeAgentNotice(item){
+ if(!item)return;
+ if(item.source==="agent"&&item.id){api("notification.read",{id:item.id}).catch(()=>{});return;}
+ if(item.source==="phoneya2"){
+  try{const key=agentNoticeStoreKey(),seen=JSON.parse(localStorage.getItem(key)||"[]"),id=String(item.event_key||item.id||item.created_at+"-"+item.title);if(!seen.includes(id)){seen.push(id);localStorage.setItem(key,JSON.stringify(seen.slice(-150)));}}catch{}
+ }
+}
+function closeAgentNoticePopup(){
+ agentNoticeQueue.forEach(acknowledgeAgentNotice);
+ if(agentNoticeTimer)clearTimeout(agentNoticeTimer);
+ agentNoticeTimer=null;agentNoticeQueue=[];agentNoticeIndex=0;
+ $("agentNoticeOverlay").classList.add("hidden");
+}
 function showAgentNoticeAt(index){
  if(index>=agentNoticeQueue.length){closeAgentNoticePopup();return;}
  if(agentNoticeTimer)clearTimeout(agentNoticeTimer);
- agentNoticeIndex=index;
+ agentNoticeTimer=null;agentNoticeIndex=index;
  const item=agentNoticeQueue[index],category=String(item.source||"").toLowerCase(),title=item.title||"PhoneYa2 update";
  const text=String(item.message||"");
  const image=item.image_url||item.hero_image_url||item.image||item.thumbnail_url||"/assets/images/phoneya2-notification.svg";
@@ -1211,19 +1224,24 @@ function showAgentNoticeAt(index){
  if(safeLink)$("agentNoticeLink").href=safeLink;
  $("agentNoticeNext").textContent=index===agentNoticeQueue.length-1?"Finish →":"Next notification →";
  $("agentNoticeOverlay").classList.remove("hidden");
- agentNoticeTimer=setTimeout(()=>showAgentNoticeAt(agentNoticeIndex+1),7000);
 }
 function showRecentAgentNotifications(){
- const merged=[...(data?.notifications||[]),...(data?.storeNotifications||[])];
- const unique=new Map();
- merged.forEach((item,i)=>{const key=String(item.id||item.notification_id||item.created_at+"-"+item.title+"-"+i);if(!unique.has(key))unique.set(key,item);});
- agentNoticeQueue=[...unique.values()].sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))).slice(0,3);
+ if(!$("agentNoticeOverlay").classList.contains("hidden"))return;
+ const agentItems=(data?.notifications||[]).filter(item=>!item.read_at).map(item=>({...item,source:"agent"}));
+ let seen=[];try{seen=JSON.parse(localStorage.getItem(agentNoticeStoreKey())||"[]");}catch{}
+ const storeItems=(data?.storeNotifications||[]).filter(item=>!seen.includes(String(item.event_key||item.id||item.created_at+"-"+item.title))).map(item=>({...item,source:"phoneya2"}));
+ const merged=[...agentItems,...storeItems],unique=new Map();
+ merged.forEach((item,i)=>{const key=String(item.id||item.notification_id||item.event_key||item.created_at+"-"+item.title+"-"+i);if(!unique.has(key))unique.set(key,item);});
+ agentNoticeQueue=[...unique.values()].sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))).slice(0,10);
  if(agentNoticeQueue.length)showAgentNoticeAt(0);
 }
-$("agentNoticeNext").onclick=()=>showAgentNoticeAt(agentNoticeIndex+1);
+$("agentNoticeNext").onclick=()=>{acknowledgeAgentNotice(agentNoticeQueue[agentNoticeIndex]);showAgentNoticeAt(agentNoticeIndex+1);};
 $("agentNoticeClose").onclick=closeAgentNoticePopup;
 $("agentNoticeOverlay").addEventListener("click",e=>{if(e.target===$("agentNoticeOverlay"))closeAgentNoticePopup();});
-let lastWorkspaceRefresh=Date.now(),workspaceRefreshBusy=false;async function refreshWorkspaceQuietly(){if(workspaceRefreshBusy||document.hidden||!data)return;const tag=document.activeElement?.tagName;if(["INPUT","TEXTAREA","SELECT"].includes(tag))return;workspaceRefreshBusy=true;try{await load();lastWorkspaceRefresh=Date.now();}catch{}finally{workspaceRefreshBusy=false;}}setInterval(()=>{if(Date.now()-lastWorkspaceRefresh>=60000)refreshWorkspaceQuietly();},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&data&&Date.now()-lastWorkspaceRefresh>60000)refreshWorkspaceQuietly();});
+let lastWorkspaceRefresh=Date.now(),workspaceRefreshBusy=false;
+async function refreshWorkspaceQuietly(){if(workspaceRefreshBusy||document.hidden||!data)return;const tag=document.activeElement?.tagName;if(["INPUT","TEXTAREA","SELECT"].includes(tag))return;workspaceRefreshBusy=true;try{await load();lastWorkspaceRefresh=Date.now();showRecentAgentNotifications();}catch{}finally{workspaceRefreshBusy=false;}}
+setInterval(()=>{if(Date.now()-lastWorkspaceRefresh>=60000)refreshWorkspaceQuietly();},15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&data&&Date.now()-lastWorkspaceRefresh>60000)refreshWorkspaceQuietly();});
 function commissionRulesMarkup(){const bands=Array.isArray(data?.commission?.bands)?[...data.commission.bands].sort((a,b)=>Number(a.up_from_minor||0)-Number(b.up_from_minor||0)):[];if(!bands.length)return '<p class="muted">Commission rates are not configured yet. Please contact PhoneYa2 support.</p>';return '<div class="commission-rules">'+bands.map((x,i)=>'<div class="commission-rule"><span><b>Price from '+money(Number(x.up_from_minor||0))+'</b><small>'+(i===0?'Starting price level':'Applies until the next price level')+'</small></span><strong>'+Number(x.rate||0).toLocaleString("en-ZM",{maximumFractionDigits:2})+'%</strong></div>').join("")+'</div><p class="muted commission-note">A product’s selling price determines which price level applies. The displayed percentage is applied to the eligible sale amount. Higher price levels cannot have a higher commission rate. These rules refresh from the administrator’s saved settings.</p>';}
 function commissionExplanation(){const bands=Array.isArray(data?.commission?.bands)?[...data.commission.bands].sort((a,b)=>Number(a.up_from_minor||0)-Number(b.up_from_minor||0)):[];let band=bands[0];for(const item of bands){if(30000>=Number(item.up_from_minor||0))band=item;else break;}const rate=band?Number(band.rate||0):0;const estimate=Math.round(30000*rate/100);return 'Your product’s selling price selects its commission price level. The matching percentage is applied to the eligible sale amount, with no product-cost deduction. Example: a K300 product at '+rate.toLocaleString("en-ZM",{maximumFractionDigits:2})+'% earns an estimated '+money(estimate)+' commission per unit. Your estimated commission is credited to your earnings after PhoneYa2 approves your submitted sale.';}
 let networkLoadInProgress=false,networkLoaded=false;
