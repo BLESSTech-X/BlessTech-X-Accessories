@@ -10,9 +10,9 @@ The active agent system is part of the PhoneYa2 Cloudflare Pages application.
 
 ## Account lifecycle
 
-1. A person applies with their name, email, phone number and password.
-2. Their account remains pending until a PhoneYa2 administrator approves it.
-3. Approved agents sign in with their individual credentials.
+1. A person applies with their name, email, phone number and password, and may select an active referring agent or choose independent registration.
+2. Every application remains pending until a PhoneYa2 administrator approves or rejects it. Pending applicants cannot sign in.
+3. On approval, the selected referrer is permanently connected to the new agent and both parties receive an in-app notification. Rejected applications never enter the network tree.
 4. Agents complete their public profile, share referral links and record assisted sales.
 5. Customers complete purchases through PhoneYa2 checkout.
 6. Orders are attributed to active agent referral codes for the configured attribution period.
@@ -60,6 +60,7 @@ The Agent Network schema is delivered in these additive migrations:
 - `0032_agent_delivery_status.sql` — agent delivery milestones and admin confirmation.
 - `0033_agent_commission_recovery.sql` — recovery offsets when an already-paid commission is later reversed.
 - `0049_agent_network_rewards.sql` — permanent referral relationships, configurable two-level commission-funded rewards, separate reward wallet and withdrawal ledger, recovery records and cycle protection.
+- `0050_agent_application_referrals.sql` — stores the applicant's intended referrer while the application is pending; permanent network attribution is created only after administrator approval.
 
 Apply all migrations in order only after checking the live D1 migration history. The storefront order API includes a compatibility fallback for older schemas, but Agent Network features require the complete migration set.
 
