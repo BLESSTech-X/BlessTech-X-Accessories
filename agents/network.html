@@ -1225,6 +1225,7 @@ function acknowledgeAgentNotice(item){
  if(item.source==="phoneya2"){
   try{const key=agentNoticeStoreKey(),seen=JSON.parse(localStorage.getItem(key)||"[]"),id=String(item.event_key||item.id||item.created_at+"-"+item.title);if(!seen.includes(id)){seen.push(id);localStorage.setItem(key,JSON.stringify(seen.slice(-150)));}}catch{}
  }
+ if(item.source==="spotlight"){try{localStorage.setItem(item.seen_key,"1");}catch{}}
 }
 function closeAgentNoticePopup(){
  agentNoticeQueue.forEach(acknowledgeAgentNotice);
@@ -1240,7 +1241,7 @@ function showAgentNoticeAt(index){
  const text=String(item.message||"");
  const image=item.image_url||item.hero_image_url||item.image||item.thumbnail_url||"/assets/images/phoneya2-notification.svg";
  const safeImage=/^(https:\/\/|\/)/i.test(String(image))?String(image):"";
- const icons={phoneya2:"📣",store:"📣",announcement:"📣",system:"⚙️",sales:"💰",agent:"👤"};
+ const icons={phoneya2:"📣",store:"📣",announcement:"📣",system:"⚙️",sales:"💰",agent:"👤",spotlight:"🏆"};
  const icon=icons[category]||"🔔";
  $("agentNoticeTitle").textContent=title;
  $("agentNoticeMessage").textContent=text;
@@ -1254,15 +1255,35 @@ function showAgentNoticeAt(index){
  $("agentNoticeNext").textContent=index===agentNoticeQueue.length-1?"Finish →":"Next notification →";
  $("agentNoticeOverlay").classList.remove("hidden");
 }
-function showRecentAgentNotifications(){
- if(!$("agentNoticeOverlay").classList.contains("hidden"))return;
- const agentItems=(data?.notifications||[]).filter(item=>!item.read_at).map(item=>({...item,source:"agent"}));
- let seen=[];try{seen=JSON.parse(localStorage.getItem(agentNoticeStoreKey())||"[]");}catch{}
- const storeItems=(data?.storeNotifications||[]).filter(item=>!seen.includes(String(item.event_key||item.id||item.created_at+"-"+item.title))).map(item=>({...item,source:"phoneya2"}));
- const merged=[...agentItems,...storeItems],unique=new Map();
- merged.forEach((item,i)=>{const key=String(item.id||item.notification_id||item.event_key||item.created_at+"-"+item.title+"-"+i);if(!unique.has(key))unique.set(key,item);});
- agentNoticeQueue=[...unique.values()].sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))).slice(0,10);
- if(agentNoticeQueue.length)showAgentNoticeAt(0);
+let agentSpotlightLoading=false;
+async function showRecentAgentNotifications(){
+ if(agentSpotlightLoading||!$("agentNoticeOverlay").classList.contains("hidden"))return;
+ agentSpotlightLoading=true;
+ try{
+  const agentItems=(data?.notifications||[]).filter(item=>!item.read_at).map(item=>({...item,source:"agent"}));
+  let seen=[];try{seen=JSON.parse(localStorage.getItem(agentNoticeStoreKey())||"[]");}catch{}
+  const storeItems=(data?.storeNotifications||[]).filter(item=>!seen.includes(String(item.event_key||item.id||item.created_at+"-"+item.title))).map(item=>({...item,source:"phoneya2"}));
+  const merged=[...agentItems,...storeItems];
+  const day=new Date().toISOString().slice(0,10),spotlightKey="py2-agent-spotlight-"+String(data?.agent?.agent_id||"guest")+"-"+day;
+  let spotlightSeen=false;try{spotlightSeen=localStorage.getItem(spotlightKey)==="1";}catch{}
+  if(!spotlightSeen){
+   try{
+    const response=await fetch("/api/agent-network?leaderboard=1",{credentials:"same-origin",cache:"no-store"});
+    if(response.ok){
+     const result=await response.json(),rows=Array.isArray(result.leaderboard)?result.leaderboard:[];
+     const leader=rows[0],own=rows.find(x=>String(x.agent_id)===String(data?.agent?.agent_id));
+     if(leader){
+      const rankText=own?" Your current position is #"+Number(own.rank)+" of "+rows.length+".":" Keep building your approved sales record to appear in the rankings.";
+      merged.push({id:spotlightKey,event_key:spotlightKey,source:"spotlight",seen_key:spotlightKey,title:"Network spotlight 🏆",message:(leader.display_name||"A PhoneYa2 agent")+" is currently leading the network with "+Number(leader.sales||0)+" approved sales."+rankText+" Rankings are based on approved sales, not pending submissions.",destination:"/agents/network.html?open=leaderboard",created_at:new Date().toISOString()});
+     }
+    }
+   }catch{}
+  }
+  const unique=new Map();
+  merged.forEach((item,i)=>{const key=String(item.id||item.notification_id||item.event_key||item.created_at+"-"+item.title+"-"+i);if(!unique.has(key))unique.set(key,item);});
+  agentNoticeQueue=[...unique.values()].sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))).slice(0,5);
+  if(agentNoticeQueue.length)showAgentNoticeAt(0);
+ }finally{agentSpotlightLoading=false;}
 }
 $("agentNoticeNext").onclick=()=>{acknowledgeAgentNotice(agentNoticeQueue[agentNoticeIndex]);showAgentNoticeAt(agentNoticeIndex+1);};
 $("agentNoticeLink").onclick=()=>acknowledgeAgentNotice(agentNoticeQueue[agentNoticeIndex]);
