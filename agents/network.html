@@ -1702,7 +1702,7 @@ function renderGrowth(){
  const milestones=[
   {label:"Complete your agent profile",detail:"Set up your name and contact details so customers and your team can recognise you.",done:!!g.profile_complete},
   {label:"Make your first approved sale",detail:"Record a real customer sale and wait for PhoneYa2 approval.",done:personalSales>=1},
-  {label:"Earn your first approved commission",detail:"Your commission counts once the related sale has been approved.",done:Number(data?.stats?.earned||0)>0},
+  {label:"Earn your first approved commission",detail:"Your commission counts once the related sale has been approved.",done:!!journey.find(x=>x.key==="first-commission")?.complete},
   {label:"Become a consistent seller",detail:"Build a steady selling habit. Five approved sales are the current consistency milestone.",done:personalSales>=5},
   {label:"Build an active team",detail:"Invite agents who genuinely want to sell, then help them get started.",done:activeTeam>0},
   {label:"Help your first recruit make a sale",detail:"Support a direct recruit until they record their own approved sale.",done:sellingTeam>0},
