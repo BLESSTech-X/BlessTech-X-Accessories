@@ -184,7 +184,7 @@ if(b.action==="agent.reconnect"){
  if(parentId){
   const parent=await db.prepare("SELECT agent_id FROM agent_accounts WHERE agent_id=? AND status='active'").bind(parentId).first();
   if(!parent)return fail("Choose an active recruiting agent.",404);
-  const cycle=await db.prepare("SELECT 1 FROM agent_network_relationships WHERE parent_agent_id=? AND child_agent_id=? LIMIT 1").bind(childId,parentId).first();
+  const cycle=await db.prepare("WITH RECURSIVE descendants(agent_id) AS (SELECT child_agent_id FROM agent_network_relationships WHERE parent_agent_id=? UNION SELECT r.child_agent_id FROM agent_network_relationships r JOIN descendants d ON r.parent_agent_id=d.agent_id) SELECT 1 FROM descendants WHERE agent_id=? LIMIT 1").bind(childId,parentId).first();
   if(cycle)return fail("That connection would create a circular network relationship.",409);
  }
  await db.prepare("DELETE FROM agent_network_relationships WHERE child_agent_id=?").bind(childId).run();
