@@ -765,6 +765,14 @@ export async function onRequest(context) {
         return json({ error: outcomes.join(" ") }, 502);
       }
       if (request.method === "GET") {
+        // Registered customer accounts are separate from order-derived customer records.
+        if (url.searchParams.get("customers") === "1") {
+          if (!env.DB) throw new Error("PhoneYa2 D1 database binding DB is not configured.");
+          const accounts = await env.DB.prepare(
+            "SELECT id,email,display_name,phone,status,created_at,updated_at FROM customer_accounts ORDER BY created_at DESC LIMIT 5000"
+          ).all();
+          return json({ customers: accounts.results || [] });
+        }
         const limit = 200;
         const offset = Math.max(0, Math.min(1000000, Math.floor(Number(url.searchParams.get("offset")) || 0)));
         const orders = await readD1Orders(env, { limit, offset });
