@@ -1876,12 +1876,12 @@ async function showRecentAgentNotifications(){
   }
   const direct=Array.isArray(data?.network?.direct)?data.network.direct:[];
   const second=Array.isArray(data?.network?.second)?data.network.second:[];
-  const teamMap=new Map([...direct,...second].map(x=>[String(x.agent_id||""),x]));
+  const teamMap=new Map([...direct.map(x=>({...x,network_level:1})),...second.map(x=>({...x,network_level:2}))].map(x=>[String(x.agent_id||""),x]));
   try{
    const ar=await fetch("/api/agent-network?activity=1",{credentials:"same-origin",cache:"no-store"});
    if(ar.ok){
     const activity=await ar.json();
-    (activity.activity||[]).forEach(event=>{
+    (activity.activity||[]).filter(event=>{const age=Date.now()-new Date(event.created_at||0).getTime();return Number.isFinite(age)&&age>=0&&age<=6*60*60*1000;}).slice(0,3).forEach(event=>{
      const eventId="activity:"+event.event_id;
      if(String(event.agent_id||"")===agentId){
       add({id:eventId,source:"activity",priority:12,title:"Your verified sale is on the board!",message:"Your sale of "+Number(event.quantity||1)+" × "+(event.product_name||"PhoneYa2 product")+" has been verified. It now contributes to your personal sales progress and leaderboard score.",image_url:event.profile_image_url||"",created_at:event.created_at,metadata:{product_name:event.product_name,quantity:event.quantity,event_type:event.event_type}});
@@ -1889,7 +1889,7 @@ async function showRecentAgentNotifications(){
      }
      const teammate=teamMap.get(String(event.agent_id||""));
      if(teammate){
-      const level=Number(teammate.level||0)===2?"second-level":"direct";
+      const level=Number(teammate.network_level||0)===2?"second-level":"direct";
       add({id:"team:"+event.event_id,source:"competition",priority:11,title:(teammate.display_name||"Your team member")+" made a verified sale!",message:"Your "+level+" team member sold "+Number(event.quantity||1)+" × "+(event.product_name||"a PhoneYa2 product")+". This approved team sale contributes 0.3 points to your network ranking. Encourage them to keep building their selling momentum.",image_url:teammate.profile_image_url||event.profile_image_url||"",created_at:event.created_at,metadata:{agent_id:event.agent_id,team_member:teammate.display_name||teammate.agent_id,product_name:event.product_name,quantity:event.quantity,team_level:level,rank_points:0.3}});
      }else{
       add({id:eventId,source:"activity",priority:3,title:(event.display_name||"A PhoneYa2 agent")+" made a verified sale",message:"A verified sale of "+Number(event.quantity||1)+" × "+(event.product_name||"PhoneYa2 product")+" has been recorded in the agent community.",image_url:event.profile_image_url||"",created_at:event.created_at,metadata:{product_name:event.product_name,quantity:event.quantity}});
