@@ -1561,6 +1561,40 @@ body:has(.agent-badge-celebration) #agentActivityToast{top:calc(216px + env(safe
 .agent-badge-celebration{display:none!important}
 .achievement-panel{border:1px solid #e1e8f1;border-radius:15px;box-shadow:0 4px 14px #17365d08}
 .achievement-panel h2,.achievement-panel h3{color:#183653}
+
+/* Agent section navigation: keep all six destinations in one clean horizontal row. */
+header.top .header-nav{
+ display:flex!important;
+ flex-flow:row nowrap!important;
+ align-items:center!important;
+ justify-content:stretch!important;
+ gap:6px!important;
+ width:100%!important;
+ overflow-x:auto!important;
+ overflow-y:hidden!important;
+ white-space:nowrap!important;
+}
+header.top .header-nav button{
+ flex:1 1 0!important;
+ min-width:0!important;
+ width:auto!important;
+ white-space:nowrap!important;
+ justify-content:center!important;
+}
+@media(max-width:650px){
+ header.top .header-nav{
+  justify-content:flex-start!important;
+  gap:5px!important;
+  padding-left:2px!important;
+  padding-right:2px!important;
+ }
+ header.top .header-nav button{
+  flex:0 0 auto!important;
+  min-width:max-content!important;
+  padding-left:9px!important;
+  padding-right:9px!important;
+ }
+}
 </style></head><body><header class="top"><div class="top-main"><div class="brand"><img class="brand-logo" src="/icon-512x512.jpg" alt="PhoneYa2 logo"><div class="brand-copy"><b><span class="brand-name">PhoneYa2</span> <span class="brand-network">AGENT NETWORK</span></b><small>Sell smarter. Earn transparently.</small></div></div><div class="header-actions"><button id="logoutButton" class="logout-button" type="button">↪ Logout</button><div class="site-menu-wrap"><button id="siteMenuButton" class="site-menu-button" type="button" aria-expanded="false">☰ Menu</button><div id="siteMenu" class="site-menu hidden"><a href="/">PhoneYa2 Home</a><a href="/shop.html">Shop products</a><a href="/cart.html">Shopping cart</a><a href="/account.html">My account</a><a href="/blog.html">Blog</a><a href="/about.html">About PhoneYa2</a><a href="/contact.html">Contact us</a><a href="/partners/">Partner Network</a></div></div></div></div><nav class="header-nav" id="headerNav" aria-label="More agent tools"><button data-view="sales" aria-label="My sales"><span>▤</span>My Sales</button><button data-view="network" aria-label="My network"><span>◎</span>My Network</button><button data-view="leaderboard" aria-label="Leaderboard"><span>🏆</span>Ranks</button><button data-view="growth" aria-label="My growth"><span>📈</span>My Growth</button><button data-view="training" aria-label="Training"><span>📘</span>Learn</button><button data-view="notifications" class="alert-nav-button" aria-label="Notifications"><span>🔔</span>Alerts <b id="alertCount" class="alert-count" aria-live="polite">0</b></button></nav></header><main class="wrap">
 <section id="auth" class="auth-shell"><div class="auth-intro"><div class="auth-money-art" aria-hidden="true"><svg viewBox="0 0 760 340" role="presentation" focusable="false"><defs><linearGradient id="cashFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a7f3d0"/><stop offset="1" stop-color="#22c55e"/></linearGradient><linearGradient id="goldFill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><g transform="translate(350 52) rotate(-12 130 75)"><rect x="0" y="0" width="250" height="145" rx="15" fill="url(#cashFill)" stroke="#d1fae5" stroke-width="5"/><rect x="17" y="16" width="216" height="113" rx="10" fill="none" stroke="#087f5b" stroke-width="4"/><circle cx="125" cy="72" r="38" fill="#087f5b" opacity=".9"/><text x="125" y="88" text-anchor="middle" font-size="48" font-weight="900" fill="#d1fae5">K</text><path d="M35 38h28M187 106h28" stroke="#087f5b" stroke-width="7" stroke-linecap="round"/></g><g transform="translate(455 185)"><ellipse cx="85" cy="95" rx="88" ry="18" fill="#fbbf24"/><path d="M0 70h170v25H0z" fill="url(#goldFill)" stroke="#fff1b2" stroke-width="4"/><path d="M12 45h146v25H12z" fill="url(#goldFill)" stroke="#fff1b2" stroke-width="4"/><path d="M28 20h118v25H28z" fill="url(#goldFill)" stroke="#fff1b2" stroke-width="4"/><g fill="#9a5b08" font-size="22" font-weight="900" text-anchor="middle"><text x="85" y="64">K</text><text x="85" y="89">K</text><text x="85" y="114">K</text></g></g><g transform="translate(270 190) rotate(-18)"><rect x="0" y="0" width="155" height="88" rx="10" fill="#bbf7d0" stroke="#ecfdf5" stroke-width="4"/><rect x="11" y="10" width="133" height="68" rx="7" fill="none" stroke="#15803d" stroke-width="3"/><circle cx="78" cy="44" r="22" fill="#15803d"/><text x="78" y="54" text-anchor="middle" font-size="28" font-weight="900" fill="#dcfce7">K</text></g><path d="M630 190l36-52 26 25 34-75" fill="none" stroke="#fde68a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><path d="M702 88l26 0-7 27" fill="none" stroke="#fde68a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><g fill="#fbbf24"><circle cx="325" cy="55" r="11"/><circle cx="690" cy="270" r="8"/><circle cx="395" cy="30" r="7"/></g></svg></div><div class="auth-intro-copy"><span class="auth-kicker">THE PHONEYA2 AGENT NETWORK</span><h1>Make Money with PhoneYa2</h1><p>Turn your connections into an opportunity. Share PhoneYa2 products, help customers place orders and earn commission on approved sales. Join for free, then track your sales and earnings from your personal dashboard.</p></div></div><div class="card auth"><h2>Welcome to your sales desk</h2><p class="muted">Log in to continue or create your free agent account to get started.</p><div class="tabs"><button id="loginTab" class="active">Log in</button><button id="signupTab">Create account</button></div><form id="authForm"><div id="signupFields" class="hidden"><div class="field"><label>Full name</label><input id="fullName" autocomplete="name"></div><div class="field"><label>Mobile number</label><input id="phone" autocomplete="tel"></div><div class="field"><label for="invitedBy">Who introduced you to PhoneYa2?</label><select id="invitedBy"><option value="">I joined independently</option></select><small class="muted">If another PhoneYa2 agent invited you, select their name. Your referral will be connected after your application is approved.</small><div id="inviteAttributionNotice" class="invite-attribution-notice hidden" role="status" aria-live="polite"></div></div></div><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="email"></div><div class="field"><label>Password</label><div class="password-entry"><input id="password" type="password" required minlength="10" autocomplete="current-password"><button class="btn light password-toggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div></div><button class="btn" id="authSubmit">Log in</button></form><p id="authMessage" class="muted"></p><button id="retryLoad" class="btn light hidden" type="button">Retry connection</button></div></section>
 <section id="publicProfile" class="card hidden"></section>
