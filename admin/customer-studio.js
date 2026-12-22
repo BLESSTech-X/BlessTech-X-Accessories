@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- let mounted=false,query='',segment='all',allOrders=null,loadError='';
+ let mounted=false,query='',segment='all',allOrders=null,customerAccounts=[],loadError='';
  const DAY=86400000,now=()=>Date.now();
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>'ZMW '+Number(v||0).toLocaleString('en-ZM',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -20,6 +20,13 @@
     for(const item of (Array.isArray(order.order_items)?order.order_items:[])){const slug=String(item.product_slug||item.product_name||'').trim();if(!slug)continue;const stat=c.productStats.get(slug)||{name:String(item.product_name||slug),quantity:0,value:0};stat.quantity+=Math.max(0,Number(item.quantity||0));stat.value+=Number(item.line_total||0);c.productStats.set(slug,stat);}
    }
    if(!c.name&&name)c.name=name;
+  }
+  // Registered customers appear even when they have not placed an order.
+  for(const account of customerAccounts){
+   const email=String(account.email||'').trim().toLowerCase(),phone=String(account.phone||'').trim(),name=String(account.display_name||'').trim();
+   const key=email||phone||name.toLowerCase();if(!key)continue;
+   if(!map.has(key))map.set(key,{key,name:name||'Customer',email,phone,orders:[],activeOrders:[],value:0,lastOrder:null,firstOrder:null,lastContact:account.created_at?new Date(account.created_at):null,productStats:new Map(),accountId:account.id,accountStatus:account.status,registeredAt:account.created_at});
+   else{const c=map.get(key);c.accountId=account.id;c.accountStatus=account.status;c.registeredAt=account.created_at;if(!c.email)c.email=email;if(!c.phone)c.phone=phone;if(!c.name||c.name==='Customer')c.name=name||c.name;}
   }
   const time=now();
   return [...map.values()].map(c=>{
@@ -106,6 +113,10 @@
     if(offset>1000000)throw new Error('The order history is larger than the supported retrieval range.');
    }
    allOrders=collected;
+   const accountResponse=await fetch('/api/orders?admin=1&customers=1',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});
+   let accountPayload={};try{accountPayload=await accountResponse.json();}catch{}
+   if(!accountResponse.ok)throw new Error(accountPayload.error||('Customer account request failed ('+accountResponse.status+').'));
+   customerAccounts=Array.isArray(accountPayload.customers)?accountPayload.customers:[];
   }catch(error){
    loadError=String(error?.message||error||'Unknown loading error');
    if(!Array.isArray(allOrders))allOrders=window.PY2_GET_ORDERS?.()||[];
