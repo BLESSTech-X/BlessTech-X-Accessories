@@ -70,6 +70,27 @@ if(view==="coaching"){
  });
  return json({ok:true,agents,summary:{active_agents:agents.length,new_onboarding:agents.filter(x=>x.stage==='New agent onboarding').length,first_sale_support:agents.filter(x=>x.stage==='Needs first-sale support').length,awaiting_review:agents.filter(x=>x.stage==='Sales awaiting review').length,momentum:agents.filter(x=>x.stage==='Building momentum').length,consistent:agents.filter(x=>x.stage==='Consistent seller').length,reactivation:agents.filter(x=>x.stage==='Needs reactivation').length}});
 }
+if(view==="leadership"){
+ const result=await db.prepare(`
+  SELECT a.agent_id,COALESCE(NULLIF(p.display_name,''),a.agent_id) display_name,a.created_at joined_at,
+   COALESCE((SELECT COUNT(*) FROM agent_sales s WHERE s.agent_id=a.agent_id AND s.status='verified' AND s.created_at>=datetime('now','-30 days')),0)
+    +COALESCE((SELECT COUNT(DISTINCT l.order_id) FROM agent_commission_ledger l WHERE l.agent_id=a.agent_id AND l.status IN ('available','paid') AND l.created_at>=datetime('now','-30 days')),0) approved_30d,
+   COALESCE((SELECT COUNT(*) FROM agent_network_relationships r JOIN agent_accounts child ON child.agent_id=r.child_agent_id WHERE r.parent_agent_id=a.agent_id AND child.status='active'),0) active_recruits,
+   COALESCE((SELECT COUNT(*) FROM agent_network_relationships r JOIN agent_accounts child ON child.agent_id=r.child_agent_id WHERE r.parent_agent_id=a.agent_id AND child.status='active' AND (EXISTS(SELECT 1 FROM agent_sales s WHERE s.agent_id=child.agent_id AND s.status='verified') OR EXISTS(SELECT 1 FROM agent_commission_ledger l WHERE l.agent_id=child.agent_id AND l.status IN ('available','paid')))),0) selling_recruits
+  FROM agent_accounts a LEFT JOIN agent_profiles p ON p.agent_id=a.agent_id
+  WHERE a.status='active' ORDER BY selling_recruits DESC,approved_30d DESC,active_recruits DESC LIMIT 500
+ `).all();
+ const agents=rows(result).map(x=>{
+  const sales=Number(x.approved_30d||0),active=Number(x.active_recruits||0),selling=Number(x.selling_recruits||0);
+  const status=sales>=5&&selling>=1?'Mentor conversation candidate':sales>=5?'Consistent seller · leadership potential':selling>=1?'Developing team mentor':active>=1?'Developing a team':'More evidence needed';
+  const evidence=[];
+  if(sales>=5)evidence.push(sales+' approved sales in the last 30 days');
+  else evidence.push(sales+' approved sales in the last 30 days');
+  evidence.push(active+' active direct recruits',selling+' direct recruits with approved sales');
+  return {...x,approved_30d:sales,active_recruits:active,selling_recruits:selling,readiness:status,evidence};
+ });
+ return json({ok:true,agents,summary:{active_agents:agents.length,mentor_candidates:agents.filter(x=>x.approved_30d>=5&&x.selling_recruits>=1).length,consistent_sellers:agents.filter(x=>x.approved_30d>=5&&x.selling_recruits===0).length,developing_teams:agents.filter(x=>x.active_recruits>0&&x.selling_recruits===0).length,developing_mentors:agents.filter(x=>x.selling_recruits>0&&x.approved_30d<5).length,more_evidence:agents.filter(x=>x.active_recruits===0&&x.approved_30d<5).length}});
+}
 if(view==="performance"){
  const activitySql=(windowRange)=>`SELECT activity.agent_id,COALESCE(MAX(activity.display_name),activity.agent_id) display_name,SUM(activity.approved_sales) approved_sales,SUM(activity.units_sold) units_sold,SUM(activity.sales_value_minor) sales_value_minor FROM (SELECT s.agent_id,p.display_name,COUNT(*) approved_sales,SUM(COALESCE(s.quantity,1)) units_sold,SUM(COALESCE(s.estimated_sale_minor,0)) sales_value_minor FROM agent_sales s LEFT JOIN agent_profiles p ON p.agent_id=s.agent_id WHERE s.status='verified' AND s.created_at>=${windowRange} GROUP BY s.agent_id,p.display_name UNION ALL SELECT l.agent_id,p.display_name,COUNT(DISTINCT l.order_id) approved_sales,SUM(COALESCE(oi.quantity,1)) units_sold,SUM(COALESCE(oi.line_total_minor,0)) sales_value_minor FROM agent_commission_ledger l JOIN order_items oi ON oi.order_id=l.order_id LEFT JOIN agent_profiles p ON p.agent_id=l.agent_id WHERE l.status IN ('available','paid') AND l.created_at>=${windowRange} GROUP BY l.agent_id,p.display_name) activity GROUP BY activity.agent_id ORDER BY approved_sales DESC,sales_value_minor DESC LIMIT 100`;
  const [weekly,monthly,recruiters,support]=await Promise.all([
