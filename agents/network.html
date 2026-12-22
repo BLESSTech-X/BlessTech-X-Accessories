@@ -1863,38 +1863,60 @@ async function showRecentAgentNotifications(){
  if(agentSpotlightLoading||!data||document.hidden)return;
  agentSpotlightLoading=true;
  try{
-  const seenKey="py2-agent-toast-seen-"+String(data?.agent?.agent_id||"guest");let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||"[]");}catch{}
-  let candidates=(data?.notifications||[]).filter(x=>!x.read_at&&!seen.includes(String(x.id))).map(x=>({...x,source:"agent"}));
-  const storeSeenKey="py2-agent-store-read-"+String(data?.agent?.agent_id||"guest");let storeSeen=[];try{storeSeen=JSON.parse(localStorage.getItem(storeSeenKey)||"[]");}catch{}
-  candidates=candidates.concat((data?.storeNotifications||[]).filter(x=>!storeSeen.includes(String(x.event_key||x.id))&&!seen.includes(String(x.event_key||x.id))).map(x=>({...x,source:"phoneya2"})));
+  const agentId=String(data?.agent?.agent_id||"guest"),seenKey="py2-agent-toast-seen-"+agentId;
+  let seen=[];try{seen=JSON.parse(localStorage.getItem(seenKey)||"[]");if(!Array.isArray(seen))seen=[];}catch{}
+  const candidates=[];
+  (data?.notifications||[]).filter(x=>!x.read_at&&!seen.includes(String(x.id))).forEach(x=>candidates.push({...x,source:"agent",priority:10}));
+  const storeSeenKey="py2-agent-store-read-"+agentId;let storeSeen=[];try{storeSeen=JSON.parse(localStorage.getItem(storeSeenKey)||"[]");if(!Array.isArray(storeSeen))storeSeen=[];}catch{}
+  (data?.storeNotifications||[]).filter(x=>!storeSeen.includes(String(x.event_key||x.id))&&!seen.includes(String(x.event_key||x.id))).forEach(x=>candidates.push({...x,source:"phoneya2",priority:5}));
   try{
    const activityResponse=await fetch("/api/agent-network?activity=1",{credentials:"same-origin",cache:"no-store"});
-   if(activityResponse.ok){const activityData=await activityResponse.json();(activityData.activity||[]).forEach(event=>{const eventId="activity:"+event.event_id;if(seen.includes(eventId))return;candidates.push({id:eventId,event_key:eventId,source:"activity",title:(event.display_name||"A PhoneYa2 agent")+" made a verified sale",message:"Sold "+Number(event.quantity||1)+" × "+(event.product_name||"PhoneYa2 product")+". This approved activity contributes to the live network rankings.",image_url:event.profile_image_url||"",created_at:event.created_at,agent_id:event.agent_id,product_name:event.product_name,quantity:event.quantity,metadata:{agent_id:event.agent_id,product_name:event.product_name,quantity:event.quantity,event_type:event.event_type}});});}
-  }catch{}
-  if(!candidates.length){
-   const day=new Date().toISOString().slice(0,10),spotKey="leader:"+day;
-   if(!seen.includes(spotKey)){
-    const response=await fetch("/api/agent-network?leaderboard=1",{credentials:"same-origin",cache:"no-store"});
-    if(response.ok){const result=await response.json(),rows=Array.isArray(result.leaderboard)?result.leaderboard:[],leader=rows[0];
-     if(leader)candidates.push({id:spotKey,event_key:spotKey,source:"spotlight",title:"PhoneYa2 network leader",message:(leader.display_name||"An agent")+" is leading with "+Number(leader.sales||0)+" approved personal sales, "+Number(leader.direct_recruits||0)+" direct recruits and "+Number(leader.team_members||0)+" team members. Their team has "+Number(leader.team_sales||0)+" approved sales; rank points: "+Number(leader.rank_score||0).toFixed(1)+".",image_url:leader.profile_image_url||"",created_at:new Date().toISOString()});
+   if(activityResponse.ok){
+    const activityData=await activityResponse.json();
+    (activityData.activity||[]).forEach(event=>{
+     const eventId="activity:"+event.event_id;if(seen.includes(eventId))return;
+     const isMine=String(event.agent_id||"")===agentId;
+     candidates.push({id:eventId,event_key:eventId,source:"activity",priority:isMine?12:4,title:isMine?"Your verified sale is on the board!":(event.display_name||"A PhoneYa2 agent")+" made a verified sale",message:(isMine?"Your sale":"Sold")+" "+Number(event.quantity||1)+" × "+(event.product_name||"PhoneYa2 product")+". "+(isMine?"Your approved activity is now contributing to your network ranking.":"This approved activity contributes to the live network rankings."),image_url:event.profile_image_url||"",created_at:event.created_at,agent_id:event.agent_id,product_name:event.product_name,quantity:event.quantity,metadata:{agent_id:event.agent_id,product_name:event.product_name,quantity:event.quantity,event_type:event.event_type}});
+    });
+   }
+  }catch(error){console.warn("Agent activity feed unavailable:",error);}
+  try{
+   const response=await fetch("/api/agent-network?leaderboard=1",{credentials:"same-origin",cache:"no-store"});
+   if(response.ok){
+    const result=await response.json(),rows=Array.isArray(result.leaderboard)?result.leaderboard:[],ownIndex=rows.findIndex(x=>String(x.agent_id||"")===agentId),own=ownIndex>=0?rows[ownIndex]:null;
+    if(own){
+     const today=new Date().toISOString().slice(0,10),above=ownIndex>0?rows[ownIndex-1]:null,gap=above?Math.max(0,Number(above.rank_score||0)-Number(own.rank_score||0)):0;
+     const rankKey="competition:"+today+":"+own.rank+":"+(above?gap.toFixed(1):"leader");
+     if(!seen.includes(rankKey)){
+      const name=above?.display_name||"the agent above you";
+      candidates.push({id:rankKey,event_key:rankKey,source:"competition",priority:above?8:7,title:above?"Your next leaderboard target":"You're leading the network",message:above?"You're #"+own.rank+" with "+Number(own.rank_score||0).toFixed(1)+" rank points. You're "+gap.toFixed(1)+" points behind #"+above.rank+" ("+name+"). Every approved personal sale adds 0.7 rank points, while approved team sales add 0.3 each.":"You're #1 with "+Number(own.rank_score||0).toFixed(1)+" rank points. Keep building verified personal sales and helping your team make approved sales to protect your lead.",image_url:above?.profile_image_url||own.profile_image_url||"",created_at:new Date().toISOString(),metadata:{rank:own.rank,rank_score:own.rank_score,gap,above_rank:above?.rank}});
+     }
+     const previousKey="py2-agent-last-rank-"+agentId;let previousRank=0;try{previousRank=Number(localStorage.getItem(previousKey)||0);}catch{}
+     if(previousRank&&Number(own.rank)!==previousRank){
+      const moved=previousRank-Number(own.rank),movementKey="rank-move:"+today+":"+previousRank+":"+own.rank;
+      if(!seen.includes(movementKey))candidates.push({id:movementKey,event_key:movementKey,source:"competition",priority:13,title:moved>0?"You moved up the leaderboard!":"Your leaderboard position changed",message:moved>0?"Great progress — you moved from #"+previousRank+" to #"+own.rank+". Keep your momentum with another approved sale and support your team.":"You moved from #"+previousRank+" to #"+own.rank+". The gap is still within reach: focus on your next approved personal sale and help your team progress.",image_url:own.profile_image_url||"",created_at:new Date().toISOString()});
+     }
+     try{localStorage.setItem(previousKey,String(own.rank));}catch{}
     }
    }
-  }
+  }catch(error){console.warn("Agent competition update unavailable:",error);}
   if(!candidates.length)return;
-  const item=candidates[Math.floor(Math.random()*Math.min(candidates.length,4))],id=String(item.id||item.event_key||item.created_at+item.title);window.py2ToastItem=item;
+  candidates.sort((a,b)=>Number(b.priority||0)-Number(a.priority||0)||String(b.created_at||"").localeCompare(String(a.created_at||"")));
+  const item=candidates[0],id=String(item.id||item.event_key||item.created_at+item.title);window.py2ToastItem=item;
   const avatar=$("agentActivityAvatar"),src=item.image_url||item.hero_image_url||item.image||"";
-  avatar.innerHTML=src&&/^(https:\/\/|\/)/i.test(src)?'<img src="'+esc(src)+'" alt="">':(item.source==="spotlight"?"🏆":item.source==="agent"?"👤":"📣");
-  $("agentActivityToast").dataset.eventId=id;$("agentActivityKicker").textContent=item.source==="spotlight"?"NETWORK LEADERBOARD":"LIVE AGENT ACTIVITY";
+  avatar.innerHTML=(src&&(String(src).startsWith("https://")||String(src).startsWith("/")))?'<img src="'+esc(src)+'" alt="">':(item.source==="competition"||item.source==="spotlight"?"🏆":item.source==="agent"?"👤":"📣");
+  $("agentActivityToast").dataset.eventId=id;
+  $("agentActivityKicker").textContent=item.source==="competition"?"NETWORK COMPETITION":item.source==="spotlight"?"NETWORK LEADERBOARD":item.source==="activity"?"LIVE AGENT ACTIVITY":"PHONEYA2 UPDATE";
   $("agentActivityTitle").textContent=item.title||"PhoneYa2 update";
   $("agentActivityMessage").textContent=item.message||"A new update is available in Alerts.";
   $("agentActivityToast").classList.remove("hidden");
   if(agentToastTimer)clearTimeout(agentToastTimer);
-  agentToastTimer=setTimeout(()=>{$("agentActivityToast").classList.add("hidden");},9000);
-  if(!seen.includes(id)){seen.push(id);try{localStorage.setItem(seenKey,JSON.stringify(seen.slice(-200)));}catch{}}
- }catch{}finally{agentSpotlightLoading=false;}
+  agentToastTimer=setTimeout(()=>{$("agentActivityToast").classList.add("hidden");},10000);
+  if(!seen.includes(id)){seen.push(id);try{localStorage.setItem(seenKey,JSON.stringify(seen.slice(-250)));}catch{}}
+ }catch(error){console.warn("Agent motivation notification check failed:",error);}finally{agentSpotlightLoading=false;}
 }
 $("agentActivityToast").onclick=e=>{if(e.target.closest("#agentActivityDismiss"))return;tab("notifications");const item=window.py2ToastItem||(window.py2AgentNotifications||[]).find(x=>String(x.id||x.event_key)===String(e.currentTarget.dataset.eventId));if(item)window.py2OpenNotification(item);};
-/* Activity checks must never reload the workspace or interrupt section rendering. */
+/* Refresh only lightweight activity and ranking signals; never reload the workspace during section rendering. */
 let agentActivityPoll=null;
 function startAgentActivityPolling(){if(agentActivityPoll)clearInterval(agentActivityPoll);agentActivityPoll=setInterval(()=>{if(!document.hidden&&data)showRecentAgentNotifications();},60000);}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&data)showRecentAgentNotifications();});
