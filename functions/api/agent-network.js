@@ -184,14 +184,14 @@ if(action==="signup"){
   await db.prepare("INSERT OR IGNORE INTO admin_notifications(id,event_key,category,event_type,title,message,priority,destination,related_id,related_label) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),"agent-application:"+agentId,"agents","agent_application_submitted","New agent application",name+" submitted an Agent Network application"+(referrer?" using "+referrer.agent_id+"'s invitation.":" independently.")+" Review the application in Command Centre → Agents.","high","/admin/command-center.html?tab=agents",agentId,name).run();
  }catch(error){console.error("Agent application admin notification failed:",String(error).slice(0,180));}
  if(referrer){
-  await db.prepare("INSERT OR IGNORE INTO agent_notifications(id,agent_id,event_key,title,message,destination) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),referrer.agent_id,"agent-recruit-applied:"+agentId,"A new agent applied through your invitation",name+" has submitted an application using your referral. PhoneYa2 will review it before adding them to your network.","/agents/network.html?open=network").run();
+  await db.prepare("INSERT OR IGNORE INTO agent_notifications(id,agent_id,event_key,title,message,destination) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),referrer.agent_id,"agent-recruit-applied:"+agentId,"A new agent applied through your invitation",name+" has applied through your invitation. Review the application under Applications to approve at the top of My Network.","/agents/network.html?open=network").run();
  }
- return json({ok:true,pending:true,message:"Your application has been submitted for PhoneYa2 administrator approval. You will be able to sign in after it is approved."},202);
+ return json({ok:true,pending:true,message:referrer?"Your application has been sent to the agent who invited you. You can sign in with this email and password after they approve you or PhoneYa2 steps in.":"Your application has been sent to PhoneYa2 for administrator approval. You can sign in with this email and password after it is approved."},202);
 }
 if(action==="login"){
  const email=clean(body.email,254).toLowerCase(),a=await db.prepare("SELECT * FROM agent_accounts WHERE email=?").bind(email).first();
  if(!a||!await checkPassword(String(body.password||""),a.password_salt,a.password_hash))return fail("Email or password is incorrect.",401);
- if(a.status==="pending")return fail("Your agent application is still awaiting administrator approval. Please try again after PhoneYa2 reviews it.",403);
+ if(a.status==="pending")return fail("Your agent application is still awaiting approval from the recruiting agent or PhoneYa2 administrator. You can use the same email and password once approved.",403);
  if(a.status==="rejected")return fail("Your agent application was not approved. Please contact PhoneYa2 support if you need clarification.",403);
  if(a.status!=="active")return fail("Your agent account is not active. Please contact PhoneYa2 support.",403);
  const token=await createSession(db,a.agent_id);return json({ok:true},200,{"set-cookie":setCookie(token)});
