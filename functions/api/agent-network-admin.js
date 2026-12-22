@@ -64,7 +64,7 @@ if(view==="coaching"){
  `).all();
  const agents=rows(result).map(x=>{
   const recent=Number(x.approved_30d||0),life=Number(x.lifetime_approved||0),pending=Number(x.pending_sales||0),days=Number(x.days_in_network||0);
-  const stage=pending>0&&recent===0?'Sales awaiting review':recent>=5?'Consistent seller':recent>=1?'Building momentum':life>0?'Needs reactivation':days<=7?'New agent onboarding':'Needs first-sale support';
+  const stage=pending>0?'Sales awaiting review':recent>=5?'Consistent seller':recent>=1?'Building momentum':life>0?'Needs reactivation':days<=7?'New agent onboarding':'Needs first-sale support';
   const next=pending>0?'Review submitted sales':recent>=5?'Support and mentor others':recent>=1?'Help reach five approved sales':life>0?'Reconnect and restart selling':'Help choose a first product';
   return {...x,approved_30d:recent,lifetime_approved:life,pending_sales:pending,days_in_network:days,active_recruits:Number(x.active_recruits||0),selling_recruits:Number(x.selling_recruits||0),stage,next_step:next};
  });
