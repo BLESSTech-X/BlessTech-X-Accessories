@@ -46,6 +46,30 @@ if(view==="network-rewards"){const [networkSettings,rewards,payouts,relationship
  const agents=rows(result).map(x=>({...x,approved_sales:Number(x.approved_sales||0),pending_sales:Number(x.pending_sales||0),stage:Number(x.approved_sales||0)>=5?'Consistent seller':Number(x.approved_sales||0)>=1?'First sale completed':Number(x.pending_sales||0)>0?'First sale awaiting review':'Needs first sale'}));
  return json({ok:true,agents,summary:{active_agents:agents.length,not_started:agents.filter(x=>x.approved_sales===0&&x.pending_sales===0).length,awaiting_review:agents.filter(x=>x.approved_sales===0&&x.pending_sales>0).length,first_sale:agents.filter(x=>x.approved_sales>=1&&x.approved_sales<5).length,consistent:agents.filter(x=>x.approved_sales>=5).length}});
 }
+if(view==="coaching"){
+ const result=await db.prepare(`
+  SELECT a.agent_id,COALESCE(NULLIF(p.display_name,''),a.agent_id) display_name,a.created_at joined_at,
+   CAST(MAX(0,julianday('now')-julianday(a.created_at)) AS INTEGER) days_in_network,
+   COALESCE((SELECT COUNT(*) FROM agent_sales s WHERE s.agent_id=a.agent_id AND s.status='verified'),0)
+    +COALESCE((SELECT COUNT(DISTINCT l.order_id) FROM agent_commission_ledger l WHERE l.agent_id=a.agent_id AND l.status IN ('available','paid')),0) lifetime_approved,
+   COALESCE((SELECT COUNT(*) FROM agent_sales s WHERE s.agent_id=a.agent_id AND s.status='verified' AND s.created_at>=datetime('now','-30 days')),0)
+    +COALESCE((SELECT COUNT(DISTINCT l.order_id) FROM agent_commission_ledger l WHERE l.agent_id=a.agent_id AND l.status IN ('available','paid') AND l.created_at>=datetime('now','-30 days')),0) approved_30d,
+   COALESCE((SELECT COUNT(*) FROM agent_sales s WHERE s.agent_id=a.agent_id AND s.status='submitted'),0)
+    +COALESCE((SELECT COUNT(*) FROM agent_commission_ledger l WHERE l.agent_id=a.agent_id AND l.status='pending_review'),0) pending_sales,
+   COALESCE((SELECT COUNT(*) FROM agent_network_relationships r JOIN agent_accounts child ON child.agent_id=r.child_agent_id WHERE r.parent_agent_id=a.agent_id AND child.status='active'),0) active_recruits,
+   COALESCE((SELECT COUNT(*) FROM agent_network_relationships r JOIN agent_accounts child ON child.agent_id=r.child_agent_id WHERE r.parent_agent_id=a.agent_id AND child.status='active' AND (EXISTS(SELECT 1 FROM agent_sales s WHERE s.agent_id=child.agent_id AND s.status='verified') OR EXISTS(SELECT 1 FROM agent_commission_ledger l WHERE l.agent_id=child.agent_id AND l.status IN ('available','paid')))),0) selling_recruits
+  FROM agent_accounts a LEFT JOIN agent_profiles p ON p.agent_id=a.agent_id
+  WHERE a.status='active'
+  ORDER BY approved_30d ASC,pending_sales DESC,days_in_network DESC LIMIT 500
+ `).all();
+ const agents=rows(result).map(x=>{
+  const recent=Number(x.approved_30d||0),life=Number(x.lifetime_approved||0),pending=Number(x.pending_sales||0),days=Number(x.days_in_network||0);
+  const stage=pending>0&&recent===0?'Sales awaiting review':recent>=5?'Consistent seller':recent>=1?'Building momentum':life>0?'Needs reactivation':days<=7?'New agent onboarding':'Needs first-sale support';
+  const next=pending>0?'Review submitted sales':recent>=5?'Support and mentor others':recent>=1?'Help reach five approved sales':life>0?'Reconnect and restart selling':'Help choose a first product';
+  return {...x,approved_30d:recent,lifetime_approved:life,pending_sales:pending,days_in_network:days,active_recruits:Number(x.active_recruits||0),selling_recruits:Number(x.selling_recruits||0),stage,next_step:next};
+ });
+ return json({ok:true,agents,summary:{active_agents:agents.length,new_onboarding:agents.filter(x=>x.stage==='New agent onboarding').length,first_sale_support:agents.filter(x=>x.stage==='Needs first-sale support').length,awaiting_review:agents.filter(x=>x.stage==='Sales awaiting review').length,momentum:agents.filter(x=>x.stage==='Building momentum').length,consistent:agents.filter(x=>x.stage==='Consistent seller').length,reactivation:agents.filter(x=>x.stage==='Needs reactivation').length}});
+}
 if(view==="performance"){
  const activitySql=(windowRange)=>`SELECT activity.agent_id,COALESCE(MAX(activity.display_name),activity.agent_id) display_name,SUM(activity.approved_sales) approved_sales,SUM(activity.units_sold) units_sold,SUM(activity.sales_value_minor) sales_value_minor FROM (SELECT s.agent_id,p.display_name,COUNT(*) approved_sales,SUM(COALESCE(s.quantity,1)) units_sold,SUM(COALESCE(s.estimated_sale_minor,0)) sales_value_minor FROM agent_sales s LEFT JOIN agent_profiles p ON p.agent_id=s.agent_id WHERE s.status='verified' AND s.created_at>=${windowRange} GROUP BY s.agent_id,p.display_name UNION ALL SELECT l.agent_id,p.display_name,COUNT(DISTINCT l.order_id) approved_sales,SUM(COALESCE(oi.quantity,1)) units_sold,SUM(COALESCE(oi.line_total_minor,0)) sales_value_minor FROM agent_commission_ledger l JOIN order_items oi ON oi.order_id=l.order_id LEFT JOIN agent_profiles p ON p.agent_id=l.agent_id WHERE l.status IN ('available','paid') AND l.created_at>=${windowRange} GROUP BY l.agent_id,p.display_name) activity GROUP BY activity.agent_id ORDER BY approved_sales DESC,sales_value_minor DESC LIMIT 100`;
  const [weekly,monthly,recruiters,support]=await Promise.all([
