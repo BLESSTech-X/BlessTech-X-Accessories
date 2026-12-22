@@ -175,6 +175,30 @@ if(b.action==="agent.broadcast"){
  await recordAdminActivity(db,{key:"agent-broadcast:"+broadcastId,category:"agents",type:"agent_broadcast_sent",title:"Agent announcement sent: "+title,message:"Sent to "+recipients.length+" active agent(s). Audience: "+audience+".",priority:"normal",destination:"/admin/agents.html",related_label:title});
  return json({ok:true,recipients:recipients.length,broadcast_id:broadcastId});
 }
+if(b.action==="agent.reconnect"){
+ const childId=String(b.agent_id||"").trim().toUpperCase(),parentId=String(b.parent_agent_id||"").trim().toUpperCase();
+ if(!childId)return fail("Choose the agent whose recruiter needs correcting.");
+ const child=await db.prepare("SELECT agent_id,status FROM agent_accounts WHERE agent_id=?").bind(childId).first();
+ if(!child)return fail("Agent not found.",404);
+ if(parentId===childId)return fail("An agent cannot recruit themselves.");
+ if(parentId){
+  const parent=await db.prepare("SELECT agent_id FROM agent_accounts WHERE agent_id=? AND status='active'").bind(parentId).first();
+  if(!parent)return fail("Choose an active recruiting agent.",404);
+  const cycle=await db.prepare("SELECT 1 FROM agent_network_relationships WHERE parent_agent_id=? AND child_agent_id=? LIMIT 1").bind(childId,parentId).first();
+  if(cycle)return fail("That connection would create a circular network relationship.",409);
+ }
+ await db.prepare("DELETE FROM agent_network_relationships WHERE child_agent_id=?").bind(childId).run();
+ await db.prepare("DELETE FROM agent_referrals WHERE recruited_agent_id=? AND status='tracking'").bind(childId).run();
+ await db.prepare("UPDATE agent_accounts SET referred_by_agent_id=?,referral_code_used=COALESCE((SELECT referral_code FROM agent_accounts WHERE agent_id=?),'') ,updated_at=? WHERE agent_id=?").bind(parentId,parentId,now,childId).run();
+ if(parentId){
+  await db.batch([
+   db.prepare("INSERT INTO agent_network_relationships(id,parent_agent_id,child_agent_id,referral_code,source,created_at) SELECT ?,?,?,referral_code,'admin_reconnect',? FROM agent_accounts WHERE agent_id=?").bind(crypto.randomUUID(),parentId,childId,now,parentId),
+   db.prepare("INSERT INTO agent_referrals(id,referrer_agent_id,recruited_agent_id,status,created_at) VALUES(?,?,?,'tracking',?)").bind(crypto.randomUUID(),parentId,childId,now)
+  ]);
+ }
+ await recordAdminActivity(db,{key:"agent-reconnect:"+childId+":"+now,category:"agents",type:"agent_reconnected",title:"Agent recruiter connection corrected",message:"Agent "+childId+" was "+(parentId?"connected to recruiter "+parentId:"set to independent registration")+".",priority:"normal",destination:"/admin/command-center.html?tab=agents",related_id:childId,related_label:childId});
+ return json({ok:true,message:parentId?"Agent connected to the selected recruiter.":"Agent set to independent registration."});
+}
 if(b.action==="agent.review"){
  const id=String(b.agent_id||"").trim().toUpperCase(),status=b.status;
  if(!["active","rejected","suspended"].includes(status))return fail("Invalid agent status.");
