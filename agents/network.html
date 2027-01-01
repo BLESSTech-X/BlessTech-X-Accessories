@@ -1971,7 +1971,7 @@ async function loadNetworkDashboard(force=false){
   finally{clearTimeout(timer);}
   let result={};try{result=await response.json();}catch{}
   if(!response.ok||!result.network)throw new Error(result.error||"Your network report is temporarily unavailable.");
-  data.network=result.network;data.applications=Array.isArray(result.applications)?result.applications:[];try{const boardResponse=await fetch("/api/agent-network?leaderboard=1",{credentials:"same-origin",cache:"no-store"});if(boardResponse.ok){const board=await boardResponse.json(),rankMap=new Map((board.leaderboard||[]).map(x=>[String(x.agent_id),x]));data.network.members=(data.network.members||[]).map(x=>({...x,rank_info:rankMap.get(String(x.agent_id))||null}));data.network.direct=(data.network.direct||[]).map(x=>({...x,rank_info:rankMap.get(String(x.agent_id))||null}));data.network.second=(data.network.second||[]).map(x=>({...x,rank_info:rankMap.get(String(x.agent_id))||null}));}}catch(error){console.warn("Network member rankings unavailable:",error);}networkLoaded=true;renderNetworkDashboard();if(!$("view-growth").classList.contains("hidden"))renderGrowth();
+  data.network=result.network;data.applications=Array.isArray(result.applications)?result.applications:[];networkLoaded=true;renderNetworkDashboard();if(!$("view-growth").classList.contains("hidden"))renderGrowth();
  }catch(error){
   $("networkAgents").innerHTML='<div class="network-empty"><b>Network report unavailable</b><p>'+esc(error.name==="AbortError"?"The network report is taking longer than expected.":error.message)+'</p><button class="btn light" type="button" data-retry-network>Try again</button></div>';
  }finally{networkLoadInProgress=false;}
@@ -1996,6 +1996,7 @@ async function reviewRecruitmentApplication(agentId,decision,button){
 }
 function renderNetworkDashboard(){
  const n=data.network,t=n?.totals||{},members=Array.isArray(n?.members)?n.members:[];
+ const teamArea=$("networkAgents")?.closest(".mn-team-area"),applicationArea=$("networkApplications");if(teamArea&&applicationArea&&teamArea.parentElement===applicationArea.parentElement)applicationArea.parentElement.insertBefore(teamArea,applicationArea);
  renderRecruitmentApplications();
  if(!n){$("networkMemberCount").textContent="Loading";$("networkMetrics").innerHTML="";$("networkAgents").innerHTML='<div class="network-empty">Loading your team…</div>';return;}
  $("networkMemberCount").textContent=Number(t.members||0)+" people";$("overviewActiveRecruits").textContent=Number(t.active||0).toLocaleString("en-ZM");
@@ -2020,7 +2021,7 @@ function renderNetworkDashboard(){
  const rankValue=x=>Number(x.rank_info?.rank||999999),ranked=members.slice().sort((a,b)=>rankValue(a)-rankValue(b)||Number(b.approved_sales||0)-Number(a.approved_sales||0));
  const podium=ranked.slice(0,3),podiumHtml=podium.length?'<section class="mn-ranked-network"><div class="mn-group-heading"><div><b>Top three in your network</b><small>Ranked by the official PhoneYa2 performance score</small></div><span>TOP 3</span></div><div class="mn-network-podium">'+podium.map((x,i)=>'<article class="mn-network-podium-card rank-'+(i+1)+'"><span>'+(i===0?"👑":i===1?"🥈":"🥉")+'</span><b>#'+(x.rank_info?.rank||i+1)+' · '+esc(x.display_name||"PhoneYa2 Agent")+'</b><small>'+Number(x.rank_info?.sales??x.approved_sales??0)+' personal sales · '+Number(x.rank_info?.team_sales||0)+' team sales</small><strong>'+Number(x.rank_info?.rank_score||0).toFixed(1)+' points</strong></article>').join("")+'</div></section>':"";
  const rankedHtml='<section class="mn-ranked-list"><div class="mn-group-heading"><div><b>All your agents · official ranking</b><small>Every direct and second-level agent, strongest to lowest</small></div><span>'+ranked.length+' agents</span></div>'+(ranked.length?ranked.map(x=>'<article class="mn-ranked-agent"><span class="mn-ranked-position">#'+(x.rank_info?.rank||"—")+'</span><span class="mn-ranked-name"><b>'+esc(x.display_name||"PhoneYa2 Agent")+'</b><small>'+esc(x.agent_id)+' · '+(Number(x.level)===1?"Direct agent":"Second-level agent")+'</small></span><span class="mn-ranked-stats"><b>'+Number(x.approved_sales||0)+' sales</b><small>'+Number(x.rank_info?.rank_score||0).toFixed(1)+' rank points</small></span></article>').join(""):'<div class="mn-empty">Your approved agents will appear here, ranked as they build their sales.</div>')+'</section>';
- $("networkAgents").innerHTML=podiumHtml+rankedHtml+group("People you invited","Your direct team",direct.slice().sort((a,b)=>rankValue(a)-rankValue(b)),1)+group("People your team invited","Your extended team",second.slice().sort((a,b)=>rankValue(a)-rankValue(b)),2);$("networkAgents").after($("networkApplications"));
+ $("networkAgents").innerHTML=podiumHtml+rankedHtml+group("People you invited","Your direct team",direct.slice().sort((a,b)=>rankValue(a)-rankValue(b)),1)+group("People your team invited","Your extended team",second.slice().sort((a,b)=>rankValue(a)-rankValue(b)),2);
  applyNetworkFilters();
 }function renderNetworkEarningsSimulator(){
  const host=$("networkEarningsSimulator");if(!host)return;
