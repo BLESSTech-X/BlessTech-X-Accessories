@@ -377,6 +377,19 @@ if(b.action==="product.rules.save"){
  const product=await db.prepare("SELECT product_slug,product_name FROM agent_product_codes WHERE product_slug=?").bind(slug).first();
  if(!product)return fail("Product not found.",404);
  await db.prepare("INSERT INTO agent_product_rules(product_slug,cost_minor,commission_profit_cap_pct,commission_enabled,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(product_slug) DO UPDATE SET cost_minor=excluded.cost_minor,commission_profit_cap_pct=excluded.commission_profit_cap_pct,commission_enabled=excluded.commission_enabled,updated_at=excluded.updated_at").bind(slug,cost,cap,enabled,now).run();
+ const blockedOrders=await db.prepare("SELECT * FROM agent_commission_ledger WHERE status='needs_cost' ORDER BY created_at ASC").all();
+ for(const entry of rows(blockedOrders)){
+  let snapshot={};try{snapshot=JSON.parse(entry.rule_snapshot_json||"{}");}catch{}
+  const items=Array.isArray(snapshot.items)?snapshot.items:[];if(!items.length)continue;
+  let totalCost=0,totalCommission=0,allKnown=true;const revised=[];
+  for(const item of items){
+   const itemRule=await db.prepare("SELECT cost_minor,commission_profit_cap_pct,commission_enabled FROM agent_product_rules WHERE product_slug=?").bind(item.product_slug).first();
+   if(!itemRule||itemRule.cost_minor===null||itemRule.cost_minor===undefined){allKnown=false;break;}
+   const qty=Math.max(1,Number(item.quantity||1)),line=Math.max(0,Number(item.line_total_minor||0)),raw=Math.max(0,Number(item.calculated_commission_minor??item.commission_minor??0)),cost=Math.max(0,Number(itemRule.cost_minor))*qty,profit=line-cost,capPct=Number(itemRule.commission_profit_cap_pct??30),approved=Number(itemRule.commission_enabled??1)===1?Math.min(raw,Math.max(0,Math.floor(profit*capPct/100))):0;
+   totalCost+=cost;totalCommission+=approved;revised.push({...item,quantity:qty,unit_cost_minor:Number(itemRule.cost_minor),calculated_commission_minor:raw,commission_profit_cap_pct:capPct,commission_enabled:Number(itemRule.commission_enabled??1)===1,commission_minor:approved});
+  }
+  if(allKnown){snapshot.items=revised;snapshot.cost_status="verified";snapshot.method="selling_price_bands_capped_by_product_gross_profit";await db.prepare("UPDATE agent_commission_ledger SET product_cost_minor=?,gross_profit_minor=?,commission_minor=?,status='pending_review',rule_snapshot_json=?,admin_note='Actual product costs verified; commission is awaiting administrator approval.' WHERE id=? AND status='needs_cost'").bind(totalCost,Number(entry.sale_amount_minor||0)-totalCost,totalCommission,JSON.stringify(snapshot),entry.id).run();}
+ }
  const legacySales=await db.prepare("SELECT * FROM agent_sales WHERE product_slug=? AND status='verified' AND commission_status='needs_cost'").bind(slug).all();
  for(const sale of rows(legacySales)){
   const saleAmount=Math.max(0,Number(sale.estimated_sale_minor||0)),unitCost=Math.max(0,cost),qty=Math.max(1,Number(sale.quantity||1)),totalCost=unitCost*qty,grossProfit=saleAmount-totalCost,raw=Math.max(0,Number(sale.estimated_commission_minor||0)),approved=enabled?Math.min(raw,Math.max(0,Math.floor(grossProfit*cap/100))):0;
