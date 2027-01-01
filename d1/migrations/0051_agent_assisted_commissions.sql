@@ -48,3 +48,16 @@ CREATE TABLE IF NOT EXISTS agent_assisted_adjustment_recoveries (
 );
 CREATE INDEX IF NOT EXISTS idx_agent_assisted_adjustments_owner
  ON agent_assisted_wallet_adjustments(agent_id,status,created_at);
+
+-- Allow previously paid online commissions to be recovered from later assisted-sale earnings.
+CREATE TABLE IF NOT EXISTS agent_cross_commission_recoveries (
+ id TEXT PRIMARY KEY,
+ adjustment_id TEXT NOT NULL,
+ sale_id TEXT NOT NULL,
+ amount_minor INTEGER NOT NULL CHECK(amount_minor>0),
+ created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ UNIQUE(adjustment_id,sale_id),
+ FOREIGN KEY(adjustment_id) REFERENCES agent_wallet_adjustments(id) ON DELETE RESTRICT,
+ FOREIGN KEY(sale_id) REFERENCES agent_sales(id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_agent_cross_recovery_sale ON agent_cross_commission_recoveries(sale_id);
