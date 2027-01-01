@@ -73,7 +73,6 @@ function achievementSummary(sales,productCount,rank=0){
  return{badges,xp,level,next_level_xp:next,progress_pct:Math.min(100,Math.round(xp/next*100)),product_count:p};
 }
 async function getAgentNetworkWallet(db,agentId){
- const empty={deductions:0,earned:0,available:0,pending:0,paid:0,debt:0,recovered:0,ledger:[],payouts:[]};
  try{
   await applyAgentNetworkRecoveries(db,agentId);
   const [deductions,rewards,reserved,paid,recovered,debt,pending,payouts,ledger]=await Promise.all([
@@ -89,7 +88,7 @@ async function getAgentNetworkWallet(db,agentId){
   ]);
   const total=Number(rewards?.n||0),reservedMinor=Number(reserved?.n||0),paidMinor=Number(paid?.n||0),recoveredMinor=Number(recovered?.n||0);
   return{deductions:Number(deductions?.n||0),earned:total,available:Math.max(0,total-reservedMinor-paidMinor-recoveredMinor),pending:Number(pending?.n||0),paid:paidMinor,debt:Number(debt?.n||0),recovered:recoveredMinor,ledger:ledger.results||[],payouts:payouts.results||[]};
- }catch{return empty;}
+ }catch(error){console.error("Agent network wallet query failed:",String(error).slice(0,240));throw new Error("Agent network wallet is temporarily unavailable. Refresh later; no wallet balance has been changed.");}
 }
 async function getAgentNetworkPerformance(db,agentId){
  const rows=await db.prepare(`
