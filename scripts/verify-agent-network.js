@@ -64,6 +64,26 @@ for (const [label, token] of [
   } else console.log('PASS', label);
 }
 
+const migration = fs.readFileSync(path.join(root, 'd1/migrations/0051_agent_assisted_commissions.sql'), 'utf8');
+for (const [label, source, tokens] of [
+  ['personal and network withdrawal actions are distinct', api, ['if(action==="payout.request")', 'if(action==="network-payout.request")']],
+  ['personal wallet includes approved assisted commissions', api, ["commission_status='available'", 'agent_assisted_payout_allocations']],
+  ['assisted sale payouts are traceable', admin, ['agent_assisted_payout_allocations', 'agent_assisted_adjustment_recoveries']],
+  ['assisted sale reversals create recovery balances', admin, ['agent_assisted_wallet_adjustments', "commission_status='reversed'"]],
+  ['product cost and profit-cap controls are enforced', admin, ['agent_product_rules', 'commission_profit_cap_pct', 'status="needs_cost"']],
+  ['product costs can be configured by an administrator', admin, ['product.rules.save', 'agent_product_commission_rule_updated']],
+  ['assisted accounting migration creates allocation and recovery tables', migration, ['agent_assisted_payout_allocations', 'agent_assisted_wallet_adjustments', 'agent_assisted_adjustment_recoveries']],
+  ['admin interface exposes product cost controls', fs.readFileSync(path.join(root, 'agents/admin-network.html'), 'utf8'), ['data-cost-product', 'product.rules.save']]
+]) {
+  for (const token of tokens) {
+    if (!source.includes(token)) {
+      console.error('FAIL', label, 'missing:', token);
+      failed = true;
+    }
+  }
+  if (tokens.every(token => source.includes(token))) console.log('PASS', label);
+}
+
 const finance = fs.readFileSync(path.join(root, 'functions/_agent-finance.js'), 'utf8');
 for (const [label, token] of [
   ['idempotent reward inserts', 'INSERT OR IGNORE INTO agent_network_reward_ledger'],
