@@ -1968,7 +1968,7 @@ async function loadNetworkDashboard(force=false){
   finally{clearTimeout(timer);}
   let result={};try{result=await response.json();}catch{}
   if(!response.ok||!result.network)throw new Error(result.error||"Your network report is temporarily unavailable.");
-  data.network=result.network;networkLoaded=true;renderNetworkDashboard();if(!$("view-growth").classList.contains("hidden"))renderGrowth();
+  data.network=result.network;data.applications=Array.isArray(result.applications)?result.applications:[];networkLoaded=true;renderNetworkDashboard();if(!$("view-growth").classList.contains("hidden"))renderGrowth();
  }catch(error){
   $("networkAgents").innerHTML='<div class="network-empty"><b>Network report unavailable</b><p>'+esc(error.name==="AbortError"?"The network report is taking longer than expected.":error.message)+'</p><button class="btn light" type="button" data-retry-network>Try again</button></div>';
  }finally{networkLoadInProgress=false;}
