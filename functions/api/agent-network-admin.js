@@ -199,6 +199,34 @@ if(b.action==="agent.reconnect"){
  await recordAdminActivity(db,{key:"agent-reconnect:"+childId+":"+now,category:"agents",type:"agent_reconnected",title:"Agent recruiter connection corrected",message:"Agent "+childId+" was "+(parentId?"connected to recruiter "+parentId:"set to independent registration")+".",priority:"normal",destination:"/admin/command-center.html?tab=agents",related_id:childId,related_label:childId});
  return json({ok:true,message:parentId?"Agent connected to the selected recruiter.":"Agent set to independent registration."});
 }
+if(b.action==="agent.delete"){
+ const id=String(b.agent_id||"").trim().toUpperCase();
+ if(!id||String(b.confirmation||"").trim().toUpperCase()!==id)return fail("Deletion confirmation did not match the agent ID.");
+ const target=await db.prepare("SELECT agent_id FROM agent_accounts WHERE agent_id=?").bind(id).first();
+ if(!target)return fail("Agent not found.",404);
+ const statements=[
+  db.prepare("UPDATE agent_product_codes SET stock=stock+COALESCE((SELECT SUM(i.quantity) FROM agent_inventory i WHERE i.agent_id=? AND i.product_slug=agent_product_codes.product_slug AND i.ownership='phoneya2'),0) WHERE EXISTS(SELECT 1 FROM agent_inventory i WHERE i.agent_id=? AND i.product_slug=agent_product_codes.product_slug AND i.ownership='phoneya2')").bind(id,id),
+  db.prepare("UPDATE orders SET agent_code=CASE WHEN agent_code=? THEN '' ELSE agent_code END,agent_referral_code=CASE WHEN agent_code=? THEN '' ELSE agent_referral_code END,fulfilment_agent_id=CASE WHEN fulfilment_agent_id=? THEN '' ELSE fulfilment_agent_id END WHERE agent_code=? OR fulfilment_agent_id=?").bind(id,id,id,id,id),
+  db.prepare("UPDATE agent_accounts SET referred_by_agent_id='',referral_code_used='' WHERE referred_by_agent_id=?").bind(id),
+  db.prepare("DELETE FROM agent_network_adjustment_recoveries WHERE adjustment_id IN (SELECT id FROM agent_network_wallet_adjustments WHERE agent_id=?) OR reward_id IN (SELECT id FROM agent_network_reward_ledger WHERE earning_agent_id=? OR recipient_agent_id=?)").bind(id,id,id),
+  db.prepare("DELETE FROM agent_network_payout_allocations WHERE payout_id IN (SELECT id FROM agent_network_payout_requests WHERE agent_id=?) OR reward_id IN (SELECT id FROM agent_network_reward_ledger WHERE earning_agent_id=? OR recipient_agent_id=?)").bind(id,id,id),
+  db.prepare("DELETE FROM agent_adjustment_recoveries WHERE adjustment_id IN (SELECT id FROM agent_wallet_adjustments WHERE agent_id=?) OR commission_id IN (SELECT id FROM agent_commission_ledger WHERE agent_id=?)").bind(id,id),
+  db.prepare("DELETE FROM agent_payout_allocations WHERE payout_id IN (SELECT id FROM agent_payout_requests WHERE agent_id=?) OR commission_id IN (SELECT id FROM agent_commission_ledger WHERE agent_id=?)").bind(id,id),
+  db.prepare("DELETE FROM agent_network_wallet_adjustments WHERE agent_id=? OR source_commission_id IN (SELECT id FROM agent_commission_ledger WHERE agent_id=?) OR source_sale_id IN (SELECT id FROM agent_sales WHERE agent_id=?)").bind(id,id,id),
+  db.prepare("DELETE FROM agent_network_payout_requests WHERE agent_id=?").bind(id),
+  db.prepare("DELETE FROM agent_network_reward_ledger WHERE earning_agent_id=? OR recipient_agent_id=? OR source_commission_id IN (SELECT id FROM agent_commission_ledger WHERE agent_id=?) OR source_sale_id IN (SELECT id FROM agent_sales WHERE agent_id=?)").bind(id,id,id,id),
+  db.prepare("DELETE FROM agent_network_relationships WHERE parent_agent_id=? OR child_agent_id=?").bind(id,id),
+  db.prepare("DELETE FROM agent_wallet_adjustments WHERE agent_id=?").bind(id),
+  db.prepare("DELETE FROM agent_payout_requests WHERE agent_id=?").bind(id),
+  db.prepare("DELETE FROM agent_commission_ledger WHERE agent_id=?").bind(id),
+  db.prepare("DELETE FROM agent_sales WHERE agent_id=?").bind(id),
+  db.prepare("DELETE FROM admin_notifications WHERE related_id=? OR event_key=?").bind(id,"agent-application:"+id),
+  db.prepare("DELETE FROM agent_accounts WHERE agent_id=?").bind(id)
+ ];
+ await db.batch(statements);
+ await recordAdminActivity(db,{key:"agent-permanently-deleted:"+id+":"+now,category:"agents",type:"agent_permanently_deleted",title:"Agent account permanently deleted",message:"Agent account "+id+" was permanently deleted by "+actor+". Account-linked profile, access, network, sales and wallet records were removed. PhoneYa2-owned stock was returned to central inventory; existing customer orders were retained without agent attribution.",priority:"high",destination:"/admin/command-center.html?tab=agents",related_id:id,related_label:id});
+ return json({ok:true,message:"Agent account and its associated Agent Network records were permanently deleted."});
+}
 if(b.action==="agent.review"){
  const id=String(b.agent_id||"").trim().toUpperCase(),status=b.status;
  if(!["active","rejected","suspended"].includes(status))return fail("Invalid agent status.");
