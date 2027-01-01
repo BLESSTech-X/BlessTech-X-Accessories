@@ -69,6 +69,7 @@ for (const [label, token] of [
   ['idempotent reward inserts', 'INSERT OR IGNORE INTO agent_network_reward_ledger'],
   ['commission-funded network rewards', 'buildAgentNetworkRewardStatements'],
   ['network reward chain falls back to approved account referral links', 'COALESCE(r1.parent_agent_id,a.referred_by_agent_id) level1'],
+  ['network wallet query failures cannot silently report zero balances', 'Agent network wallet is temporarily unavailable. Refresh later; no wallet balance has been changed.'],
   ['network reward reversals', 'reverseAgentNetworkRewards'],
   ['network reward debt recovery', 'applyAgentNetworkRecoveries'],
   ['pending withdrawals cancelled when paid rewards are reversed', "Automatically cancelled because a network reward reversal created a recovery balance"]
