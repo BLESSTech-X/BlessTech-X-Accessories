@@ -68,6 +68,7 @@ const finance = fs.readFileSync(path.join(root, 'functions/_agent-finance.js'), 
 for (const [label, token] of [
   ['idempotent reward inserts', 'INSERT OR IGNORE INTO agent_network_reward_ledger'],
   ['commission-funded network rewards', 'buildAgentNetworkRewardStatements'],
+  ['network reward chain falls back to approved account referral links', 'COALESCE(r1.parent_agent_id,a.referred_by_agent_id) level1'],
   ['network reward reversals', 'reverseAgentNetworkRewards'],
   ['network reward debt recovery', 'applyAgentNetworkRecoveries'],
   ['pending withdrawals cancelled when paid rewards are reversed', "Automatically cancelled because a network reward reversal created a recovery balance"]
