@@ -4,6 +4,13 @@ ALTER TABLE agent_sales ADD COLUMN gross_profit_minor INTEGER;
 ALTER TABLE agent_sales ADD COLUMN commission_status TEXT NOT NULL DEFAULT 'needs_cost'
  CHECK(commission_status IN ('needs_cost','pending_review','available','reversed'));
 
+-- Earlier reconciliation wrote zero product cost while leaving commissions reviewable.
+-- Hold those entries until a real per-product cost is supplied by an administrator.
+UPDATE agent_commission_ledger
+ SET status='needs_cost',product_cost_minor=NULL,gross_profit_minor=NULL,commission_minor=0,
+     admin_note='Actual product cost must be configured before this commission can be approved.'
+ WHERE status='pending_review' AND COALESCE(product_cost_minor,0)=0;
+
 CREATE TABLE IF NOT EXISTS agent_assisted_payout_allocations (
  id TEXT PRIMARY KEY,
  payout_id TEXT NOT NULL,
