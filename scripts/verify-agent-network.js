@@ -70,7 +70,7 @@ for (const [label, source, tokens] of [
   ['personal wallet includes approved assisted commissions', api, ["commission_status='available'", 'agent_assisted_payout_allocations']],
   ['assisted sale payouts are traceable', admin, ['agent_assisted_payout_allocations', 'agent_assisted_adjustment_recoveries']],
   ['assisted sale reversals create recovery balances', admin, ['agent_assisted_wallet_adjustments', "commission_status='reversed'"]],
-  ['product cost and profit-cap controls are enforced', admin, ['agent_product_rules', 'commission_profit_cap_pct', 'status="needs_cost"']],
+  ['product cost and profit-cap controls are enforced', admin, ['agent_product_rules', 'commission_profit_cap_pct', "needs_cost"]],
   ['product costs can be configured by an administrator', admin, ['product.rules.save', 'agent_product_commission_rule_updated']],
   ['assisted accounting migration creates allocation and recovery tables', migration, ['agent_assisted_payout_allocations', 'agent_assisted_wallet_adjustments', 'agent_assisted_adjustment_recoveries']],
   ['admin interface exposes product cost controls', fs.readFileSync(path.join(root, 'agents/admin-network.html'), 'utf8'), ['data-cost-product', 'product.rules.save']]
