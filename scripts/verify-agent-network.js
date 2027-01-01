@@ -68,11 +68,11 @@ const migration = fs.readFileSync(path.join(root, 'd1/migrations/0051_agent_assi
 for (const [label, source, tokens] of [
   ['personal and network withdrawal actions are distinct', api, ['if(action==="payout.request")', 'if(action==="network-payout.request")']],
   ['personal wallet includes approved assisted commissions', api, ["commission_status='available'", 'agent_assisted_payout_allocations']],
-  ['assisted sale payouts are traceable', admin, ['agent_assisted_payout_allocations', 'agent_assisted_adjustment_recoveries']],
+  ['assisted sale payouts are traceable', admin, ['agent_assisted_payout_allocations', 'agent_assisted_adjustment_recoveries', 'agent_cross_commission_recoveries']],
   ['assisted sale reversals create recovery balances', admin, ['agent_assisted_wallet_adjustments', "commission_status='reversed'"]],
   ['product cost and profit-cap controls are enforced', admin, ['agent_product_rules', 'commission_profit_cap_pct', "needs_cost"]],
   ['product costs can be configured by an administrator', admin, ['product.rules.save', 'agent_product_commission_rule_updated']],
-  ['assisted accounting migration creates allocation and recovery tables', migration, ['agent_assisted_payout_allocations', 'agent_assisted_wallet_adjustments', 'agent_assisted_adjustment_recoveries']],
+  ['assisted accounting migration creates allocation and recovery tables', migration, ['agent_assisted_payout_allocations', 'agent_assisted_wallet_adjustments', 'agent_assisted_adjustment_recoveries', 'agent_cross_commission_recoveries']],
   ['admin interface exposes product cost controls', fs.readFileSync(path.join(root, 'agents/admin-network.html'), 'utf8'), ['data-cost-product', 'product.rules.save']]
 ]) {
   for (const token of tokens) {
@@ -92,6 +92,7 @@ for (const [label, token] of [
   ['network wallet query failures cannot silently report zero balances', 'Agent network wallet is temporarily unavailable. Refresh later; no wallet balance has been changed.'],
   ['assisted-sale network deductions are kept separate from online commission deductions', "source_type='assisted_sale' AND status='available'"],
   ['network reward reversals', 'reverseAgentNetworkRewards'],
+  ['online commission debt can recover from assisted sales', 'agent_cross_commission_recoveries'],
   ['network reward debt recovery', 'applyAgentNetworkRecoveries'],
   ['pending withdrawals cancelled when paid rewards are reversed', "Automatically cancelled because a network reward reversal created a recovery balance"]
 ]) {
