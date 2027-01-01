@@ -70,6 +70,7 @@ for (const [label, token] of [
   ['commission-funded network rewards', 'buildAgentNetworkRewardStatements'],
   ['network reward chain falls back to approved account referral links', 'COALESCE(r1.parent_agent_id,a.referred_by_agent_id) level1'],
   ['network wallet query failures cannot silently report zero balances', 'Agent network wallet is temporarily unavailable. Refresh later; no wallet balance has been changed.'],
+  ['assisted-sale network deductions are kept separate from online commission deductions', "source_type='assisted_sale' AND status='available'"],
   ['network reward reversals', 'reverseAgentNetworkRewards'],
   ['network reward debt recovery', 'applyAgentNetworkRecoveries'],
   ['pending withdrawals cancelled when paid rewards are reversed', "Automatically cancelled because a network reward reversal created a recovery balance"]
