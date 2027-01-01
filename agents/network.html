@@ -1891,7 +1891,7 @@ async function showRecentAgentNotifications(){
    const ar=await fetch("/api/agent-network?activity=1",{credentials:"same-origin",cache:"no-store"});
    if(ar.ok){
     const activity=await ar.json();
-    (activity.activity||[]).filter(event=>{const age=Date.now()-new Date(event.created_at||0).getTime();return Number.isFinite(age)&&age>=0&&age<=6*60*60*1000;}).slice(0,3).forEach(event=>{
+    (activity.activity||[]).filter(event=>{const created=Date.parse(event.created_at||"");const age=Date.now()-created,baseline=Date.parse(data?.notifications_started_at||"");return Number.isFinite(created)&&Number.isFinite(age)&&age>=0&&age<=6*60*60*1000&&(!Number.isFinite(baseline)||created>=baseline);}).slice(0,3).forEach(event=>{
      const eventId="activity:"+event.event_id;
      if(String(event.agent_id||"")===agentId){
       add({id:eventId,source:"activity",priority:12,title:"Your verified sale is on the board!",message:"Your sale of "+Number(event.quantity||1)+" × "+(event.product_name||"PhoneYa2 product")+" has been verified. It now contributes to your personal sales progress and leaderboard score.",image_url:event.profile_image_url||"",created_at:event.created_at,metadata:{product_name:event.product_name,quantity:event.quantity,event_type:event.event_type}});
@@ -1916,6 +1916,8 @@ async function showRecentAgentNotifications(){
      const rank=Number(own.rank||ownIndex+1),score=Number(own.rank_score||0),above=ownIndex>0?rows[ownIndex-1]:null;
      const gap=above?Math.max(0,Number(above.rank_score||0)-score):0;
      let previous={};try{previous=JSON.parse(localStorage.getItem(snapshotKey)||"{}")||{};}catch{}
+     const baseline=Date.parse(data?.notifications_started_at||""),snapshotAt=Date.parse(previous.checked_at||"");
+     if(Number.isFinite(baseline)&&(!Number.isFinite(snapshotAt)||snapshotAt<baseline)){previous={rank,sales:Number(own.sales||0),team_sales:Number(own.team_sales||0),checked_at:new Date().toISOString()};try{localStorage.setItem(snapshotKey,JSON.stringify(previous));localStorage.removeItem(pendingKey);}catch{}}
      if(Number(previous.rank)>0&&Number(previous.rank)!==rank){
       const oldRank=Number(previous.rank),improved=rank<oldRank;
       const passed=improved?rows[Math.min(rows.length-1,oldRank-1)]:above;
