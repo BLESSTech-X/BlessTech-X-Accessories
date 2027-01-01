@@ -22,7 +22,7 @@ export async function buildAgentNetworkRewardStatements(db,source){
  if(!source?.id||!source?.agent_id)return[];
  let settings;try{settings=await db.prepare("SELECT enabled,level1_rate_bps,level2_rate_bps FROM agent_network_settings WHERE id=1").first();}catch{return[];}
  if(!settings||Number(settings.enabled)!==1)return[];
- const chain=await db.prepare("SELECT r1.parent_agent_id level1,r2.parent_agent_id level2 FROM agent_network_relationships r1 LEFT JOIN agent_network_relationships r2 ON r2.child_agent_id=r1.parent_agent_id WHERE r1.child_agent_id=?").bind(source.agent_id).first();
+ const chain=await db.prepare("SELECT COALESCE(r1.parent_agent_id,a.referred_by_agent_id) level1,COALESCE(r2.parent_agent_id,p.referred_by_agent_id) level2 FROM agent_accounts a LEFT JOIN agent_network_relationships r1 ON r1.child_agent_id=a.agent_id LEFT JOIN agent_accounts p ON p.agent_id=COALESCE(r1.parent_agent_id,a.referred_by_agent_id) LEFT JOIN agent_network_relationships r2 ON r2.child_agent_id=p.agent_id WHERE a.agent_id=?").bind(source.agent_id).first();
  if(!chain)return[];
  const base=Math.max(0,Number(source.commission_minor)||0),sourceType=source.source_type==="assisted_sale"?"assisted_sale":"order_commission",statements=[];
  for(const [level,recipient,rate] of [[1,chain.level1,Number(settings.level1_rate_bps)||0],[2,chain.level2,Number(settings.level2_rate_bps)||0]]){
