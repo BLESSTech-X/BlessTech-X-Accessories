@@ -167,9 +167,18 @@ if((request.headers.get("content-type")||"").includes("multipart/form-data")){
 let body;try{body=await request.json();}catch{return fail("Invalid request body.");}const action=clean(body.action,50);
 if(action==="signup"){
  const name=clean(body.full_name,120),email=clean(body.email,254).toLowerCase(),phone=clean(body.phone,40),password=String(body.password||""),invited=clean(body.invited_by,60).toUpperCase();
- if(name.length<2||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||phone.replace(/\\D/g,"").length<7||password.length<10)return fail("Enter your name, valid email, phone and a password of at least 10 characters.");
+ const emailAt=email.indexOf("@"),emailDomain=email.slice(emailAt+1);
+ const validEmail=emailAt>0&&emailAt===email.lastIndexOf("@")&&emailDomain.includes(".")&&!email.includes(" ")&&!emailDomain.startsWith(".")&&!emailDomain.endsWith(".");
+ const phoneDigits=phone.replace(/[^0-9]/g,"");
+ let nationalPhone=phoneDigits;
+ if(nationalPhone.startsWith("260"))nationalPhone=nationalPhone.slice(3);
+ if(nationalPhone.startsWith("0"))nationalPhone=nationalPhone.slice(1);
+ if(name.length<1||!validEmail||nationalPhone.length!==9||password.length===0||password.length>256)return fail("Enter your name, a valid email, a 9-digit Zambian mobile number and a password.");
  if(await db.prepare("SELECT id FROM agent_accounts WHERE email=?").bind(email).first())return fail("An account with this email already exists.",409);
- if(await db.prepare("SELECT id FROM agent_accounts WHERE phone=? AND status IN ('pending','active','suspended') LIMIT 1").bind(phone).first())return fail("An Agent Network account already uses this mobile number. Please sign in or contact PhoneYa2 support.",409);
+ const existingPhones=await db.prepare("SELECT phone FROM agent_accounts WHERE status IN ('pending','active','suspended')").all();
+ const phoneTaken=(existingPhones.results||[]).some(row=>{let digits=String(row.phone||"").replace(/[^0-9]/g,"");if(digits.startsWith("260"))digits=digits.slice(3);if(digits.startsWith("0"))digits=digits.slice(1);return digits===nationalPhone;});
+ if(phoneTaken)return fail("An Agent Network account already uses this mobile number. Please sign in or contact PhoneYa2 support.",409);
+ const normalizedPhone="+260"+nationalPhone;
  let referrer=null;
  if(invited){
   referrer=await db.prepare("SELECT agent_id,referral_code FROM agent_accounts WHERE status='active' AND (referral_code=? OR agent_id=?)").bind(invited,invited).first();
@@ -177,7 +186,7 @@ if(action==="signup"){
  }
  const id=crypto.randomUUID(),agentId="AG-"+crypto.randomUUID().replace(/-/g,"").slice(0,8).toUpperCase(),referral="PY2A-"+crypto.randomUUID().replace(/-/g,"").slice(0,8).toUpperCase(),record=await passwordRecord(password),now=new Date().toISOString();
  await db.batch([
-  db.prepare("INSERT INTO agent_accounts(id,agent_id,referral_code,email,phone,password_salt,password_hash,status,approved_at,approved_by,referred_by_agent_id,referral_code_used,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',NULL,'',?,?,?,?)").bind(id,agentId,referral,email,phone,record.salt,record.hash,referrer?.agent_id||"",referrer?.referral_code||"",now,now),
+  db.prepare("INSERT INTO agent_accounts(id,agent_id,referral_code,email,phone,password_salt,password_hash,status,approved_at,approved_by,referred_by_agent_id,referral_code_used,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',NULL,'',?,?,?,?)").bind(id,agentId,referral,email,normalizedPhone,record.salt,record.hash,referrer?.agent_id||"",referrer?.referral_code||"",now,now),
   db.prepare("INSERT INTO agent_profiles(agent_id,display_name) VALUES(?,?)").bind(agentId,name)
  ]);
  try{
