@@ -1,7 +1,7 @@
 -- Complete assisted-sale accounting: product-cost evidence, payout allocations and recovery history.
 ALTER TABLE agent_sales ADD COLUMN product_cost_minor INTEGER;
 ALTER TABLE agent_sales ADD COLUMN gross_profit_minor INTEGER;
-ALTER TABLE agent_sales ADD COLUMN commission_status TEXT NOT NULL DEFAULT 'pending_review'
+ALTER TABLE agent_sales ADD COLUMN commission_status TEXT NOT NULL DEFAULT 'needs_cost'
  CHECK(commission_status IN ('needs_cost','pending_review','available','reversed'));
 
 CREATE TABLE IF NOT EXISTS agent_assisted_payout_allocations (
