@@ -1,8 +1,9 @@
 // Shared, auditable agent commission recovery helpers.
 const rows=r=>r?.results||[];
 export async function applyAgentCommissionRecoveries(db,agentId){
- const adjustments=await db.prepare("SELECT a.id,a.amount_minor,COALESCE((SELECT SUM(r.amount_minor) FROM agent_adjustment_recoveries r WHERE r.adjustment_id=a.id),0) recovered FROM agent_wallet_adjustments a WHERE a.agent_id=? ORDER BY a.created_at ASC").bind(agentId).all();
- let commissions;try{commissions=await db.prepare("SELECT l.id,l.commission_minor,COALESCE((SELECT SUM(pa.amount_minor) FROM agent_payout_allocations pa JOIN agent_payout_requests pr ON pr.id=pa.payout_id WHERE pa.commission_id=l.id AND pr.status='paid'),0) paid,COALESCE((SELECT SUM(ar.amount_minor) FROM agent_adjustment_recoveries ar WHERE ar.commission_id=l.id),0) recovered,COALESCE((SELECT SUM(n.reward_minor) FROM agent_network_reward_ledger n WHERE n.source_commission_id=l.id AND n.status='available'),0) network_deducted FROM agent_commission_ledger l WHERE l.agent_id=? AND l.status='available' ORDER BY l.created_at ASC").bind(agentId).all();}catch{commissions=await db.prepare("SELECT l.id,l.commission_minor,COALESCE((SELECT SUM(pa.amount_minor) FROM agent_payout_allocations pa JOIN agent_payout_requests pr ON pr.id=pa.payout_id WHERE pa.commission_id=l.id AND pr.status='paid'),0) paid,COALESCE((SELECT SUM(ar.amount_minor) FROM agent_adjustment_recoveries ar WHERE ar.commission_id=l.id),0) recovered FROM agent_commission_ledger l WHERE l.agent_id=? AND l.status='available' ORDER BY l.created_at ASC").bind(agentId).all();}
+ const adjustments=await db.prepare("SELECT a.id,a.amount_minor,COALESCE((SELECT SUM(r.amount_minor) FROM agent_adjustment_recoveries r WHERE r.adjustment_id=a.id),0)+COALESCE((SELECT SUM(x.amount_minor) FROM agent_cross_commission_recoveries x WHERE x.adjustment_id=a.id),0) recovered FROM agent_wallet_adjustments a WHERE a.agent_id=? ORDER BY a.created_at ASC").bind(agentId).all();
+ const commissions=await db.prepare("SELECT l.id,l.commission_minor,COALESCE((SELECT SUM(pa.amount_minor) FROM agent_payout_allocations pa JOIN agent_payout_requests pr ON pr.id=pa.payout_id WHERE pa.commission_id=l.id AND pr.status='paid'),0) paid,COALESCE((SELECT SUM(ar.amount_minor) FROM agent_adjustment_recoveries ar WHERE ar.commission_id=l.id),0) recovered,COALESCE((SELECT SUM(n.reward_minor) FROM agent_network_reward_ledger n WHERE n.source_commission_id=l.id AND n.status='available'),0) network_deducted FROM agent_commission_ledger l WHERE l.agent_id=? AND l.status='available' ORDER BY l.created_at ASC").bind(agentId).all();
+ const assisted=await db.prepare("SELECT s.id,s.estimated_commission_minor,COALESCE((SELECT SUM(a.amount_minor) FROM agent_assisted_payout_allocations a JOIN agent_payout_requests p ON p.id=a.payout_id WHERE a.sale_id=s.id AND p.status='paid'),0) paid,COALESCE((SELECT SUM(x.amount_minor) FROM agent_cross_commission_recoveries x WHERE x.sale_id=s.id),0) recovered,COALESCE((SELECT SUM(n.reward_minor) FROM agent_network_reward_ledger n WHERE n.source_sale_id=s.id AND n.status='available'),0) network_deducted FROM agent_sales s WHERE s.agent_id=? AND s.status='verified' AND s.linked_order_id IS NULL AND s.commission_status='available' ORDER BY s.created_at ASC").bind(agentId).all();
  const recoveryStatements=[];
  for(const adjustment of rows(adjustments)){
   let debt=Math.max(0,Number(adjustment.amount_minor)-Number(adjustment.recovered||0));
@@ -12,8 +13,13 @@ export async function applyAgentCommissionRecoveries(db,agentId){
    const take=Math.min(free,debt);
    if(take>0){recoveryStatements.push(db.prepare("INSERT OR IGNORE INTO agent_adjustment_recoveries(id,adjustment_id,commission_id,amount_minor) VALUES(?,?,?,?)").bind(crypto.randomUUID(),adjustment.id,commission.id,take));commission.recovered=Number(commission.recovered||0)+take;debt-=take;}
   }
-  if(debt<=0)recoveryStatements.push(db.prepare("UPDATE agent_wallet_adjustments SET status='recovered',recovered_at=? WHERE id=?").bind(new Date().toISOString(),adjustment.id));
-  else recoveryStatements.push(db.prepare("UPDATE agent_wallet_adjustments SET status='open',recovered_at=NULL WHERE id=?").bind(adjustment.id));
+  for(const sale of rows(assisted)){
+   if(debt<=0)break;
+   const free=Math.max(0,Number(sale.estimated_commission_minor)-Number(sale.paid||0)-Number(sale.recovered||0)-Number(sale.network_deducted||0));
+   const take=Math.min(free,debt);
+   if(take>0){recoveryStatements.push(db.prepare("INSERT OR IGNORE INTO agent_cross_commission_recoveries(id,adjustment_id,sale_id,amount_minor) VALUES(?,?,?,?)").bind(crypto.randomUUID(),adjustment.id,sale.id,take));sale.recovered=Number(sale.recovered||0)+take;debt-=take;}
+  }
+  recoveryStatements.push(db.prepare("UPDATE agent_wallet_adjustments SET status=?,recovered_at=? WHERE id=?").bind(debt<=0?"recovered":"open",debt<=0?new Date().toISOString():null,adjustment.id));
  }
  if(recoveryStatements.length)await db.batch(recoveryStatements);
 }
