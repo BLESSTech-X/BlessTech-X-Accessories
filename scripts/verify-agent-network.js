@@ -75,7 +75,8 @@ for (const [label, token] of [
   ['network reward debt recovery', 'applyAgentNetworkRecoveries'],
   ['pending withdrawals cancelled when paid rewards are reversed', "Automatically cancelled because a network reward reversal created a recovery balance"]
 ]) {
-  if (!finance.includes(token)) {
+  const source = label.startsWith('network wallet query') || label.startsWith('assisted-sale network deductions') ? api : finance;
+  if (!source.includes(token)) {
     console.error('FAIL missing:', label);
     failed = true;
   } else console.log('PASS', label);
