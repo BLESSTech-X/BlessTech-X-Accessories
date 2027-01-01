@@ -1,0 +1,44 @@
+name: PhoneYa2 production D1 migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_database:
+        description: "Type phoneya2-core to confirm the production database"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  apply-migrations:
+    if: ${{ inputs.confirm_production_database == 'phoneya2-core' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify Cloudflare credentials are configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN in GitHub repository Actions secrets before running this workflow."
+            exit 1
+          fi
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply pending migrations to the configured remote D1 database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.176.2 d1 migrations apply phoneya2-core --remote --config wrangler.jsonc
+      - name: Verify expected financial tables exist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx --yes wrangler@4.176.2 d1 execute phoneya2-core --remote --config wrangler.jsonc --command "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('agent_assisted_payout_allocations','agent_assisted_wallet_adjustments','agent_assisted_adjustment_recoveries','agent_cross_commission_recoveries') ORDER BY name;"
